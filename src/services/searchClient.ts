@@ -4,10 +4,21 @@ import {
   BIBLE_TEACHINGS,
   CURATED_THEMES,
   expandQueryTerms,
+  getCuratedFallbackChapterIndex,
   getThemeSynonyms,
 } from '../data';
-import { loadBibleSearchIndex, parseScriptureRef } from '../data/bibleLoader';
-import type { BibleVerseTeaching, Lesson, SermonMoment } from '../data/types';
+import {
+  BOOK_BY_SLUG,
+  getCachedBibleTeachingsIndex,
+  loadBibleSearchIndex,
+  parseScriptureRef,
+} from '../data/bibleLoader';
+import type {
+  BiblePassageTeaching,
+  BibleTeachingsIndexFile,
+  Lesson,
+  SermonMoment,
+} from '../data/types';
 import {
   type BibleSearchHit,
   type BibleSearchResponse,
@@ -61,9 +72,12 @@ export async function searchBibleVerses(
 
 export interface ExploreBibleMatch {
   chapterId: string;
-  verseNum: number;
+  bookSlug: string;
+  chapter: number;
+  verseNum: number | null;
+  verseEnd: number | null;
   ref: string;
-  entry: BibleVerseTeaching;
+  entry: BiblePassageTeaching;
   score: number;
 }
 
@@ -86,6 +100,7 @@ export interface ExploreSearchResult {
 export function searchExploreCorpus(
   rawQuery: string,
   teacherFilter = 'All Teachers',
+  compiledIndex?: BibleTeachingsIndexFile | null,
 ): ExploreSearchResult {
   const q = rawQuery.trim();
   if (!q) {
@@ -143,26 +158,59 @@ export function searchExploreCorpus(
   }
   scoredMoments.sort((a, b) => b.score - a.score);
 
-  // 2. Bible teaching annotations
+  // 2. Compiled Study Bible passage annotations (with curated fallback before async load finishes)
   const bibleMatches: ExploreBibleMatch[] = [];
-  for (const [chapterId, chData] of Object.entries(BIBLE_TEACHINGS)) {
-    const parts = chapterId.split('-');
-    const chNum = parts.pop() || '1';
-    const bookPretty = parts
-      .map((p) => (p.length <= 2 ? p : p[0].toUpperCase() + p.slice(1)))
-      .join(' ');
-    for (const [vStr, entries] of Object.entries(chData.verses || {})) {
-      for (const entry of entries) {
-        if (!teacherMatches(entry.teacher)) continue;
-        const ref = `${bookPretty} ${chNum}:${vStr}`;
-        const hay = `${ref} ${entry.title} ${entry.summary} ${(entry.themes || []).join(' ')} ${chData.summary}`;
-        let score = scoreText(hay);
-        if (parsedRef && chapterId === `${parsedRef.bookSlug}-${parsedRef.chapter}`) {
-          score += parsedRef.verseStart && Number(vStr) === parsedRef.verseStart ? 20 : 8;
+  const activeIndex = compiledIndex ?? getCachedBibleTeachingsIndex();
+  const chapterEntries = activeIndex
+    ? Object.entries(activeIndex.chapters)
+    : Object.keys(BIBLE_TEACHINGS)
+        .map((chId) => {
+          const fallback = getCuratedFallbackChapterIndex(chId);
+          return fallback ? ([chId, fallback] as const) : null;
+        })
+        .filter((x): x is readonly [string, NonNullable<ReturnType<typeof getCuratedFallbackChapterIndex>>] => x !== null);
+
+  for (const [chapterId, chData] of chapterEntries) {
+    const lastDash = chapterId.lastIndexOf('-');
+    if (lastDash === -1) continue;
+    const bookSlug = chapterId.slice(0, lastDash);
+    const chNum = Number(chapterId.slice(lastDash + 1)) || 1;
+    const bookPretty =
+      BOOK_BY_SLUG.get(bookSlug)?.name ||
+      bookSlug
+        .split('-')
+        .map((p) => (p.length <= 2 ? p : p[0].toUpperCase() + p.slice(1)))
+        .join(' ');
+
+    for (const entry of chData.passages || []) {
+      if (!teacherMatches(entry.teacher)) continue;
+      const ref =
+        entry.verseStart == null
+          ? `${bookPretty} ${chNum} (Whole chapter)`
+          : `${bookPretty} ${entry.label}`;
+      const hay = `${ref} ${entry.title} ${entry.summary} ${entry.quote || ''} ${(entry.themes || []).join(' ')} ${chData.summary}`;
+      let score = scoreText(hay);
+      if (parsedRef && chapterId === `${parsedRef.bookSlug}-${parsedRef.chapter}`) {
+        if (parsedRef.verseStart != null && entry.verseStart != null) {
+          const end = entry.verseEnd ?? entry.verseStart;
+          const coversVerse =
+            parsedRef.verseStart >= entry.verseStart && parsedRef.verseStart <= end;
+          score += coversVerse ? 22 : 8;
+        } else {
+          score += 12;
         }
-        if (score > 0) {
-          bibleMatches.push({ chapterId, verseNum: Number(vStr), ref, entry, score });
-        }
+      }
+      if (score > 0) {
+        bibleMatches.push({
+          chapterId,
+          bookSlug,
+          chapter: chNum,
+          verseNum: entry.verseStart,
+          verseEnd: entry.verseEnd,
+          ref,
+          entry,
+          score,
+        });
       }
     }
   }

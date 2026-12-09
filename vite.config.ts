@@ -17,6 +17,17 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         runtimeCaching: [
           {
+            urlPattern: ({ url }) => url.pathname === '/data/bible/teachings-index.json',
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'rcn-bible-teachings-index-v1',
+              expiration: {
+                maxEntries: 4,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+            },
+          },
+          {
             urlPattern: ({ url }) => url.pathname.startsWith('/data/'),
             handler: 'CacheFirst',
             options: {

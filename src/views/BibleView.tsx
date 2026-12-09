@@ -1,32 +1,42 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   MessageSquare,
+  Play,
   Search,
   Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
 import {
-  BIBLE_TEACHINGS,
+  BIBLE_TEACHINGS_MAP,
   WELL_KNOWN_PASSAGES,
   buildYoutubeWatchUrl,
   formatSeconds,
+  getChapterRangePills,
+  getCuratedFallbackChapterIndex,
   getLessonById,
+  getPassagesForVerse,
   getTaughtChaptersMap,
+  isVerseTaughtInMap,
 } from '../data';
 import {
   BIBLE_BOOKS,
   BOOK_BY_SLUG,
+  getCachedBibleTeachingsIndex,
   loadBibleBook,
+  loadBibleTeachingsIndex,
   lookupStrongsEntry,
   parseScriptureRef,
 } from '../data/bibleLoader';
 import type {
   ActiveVideoState,
   BibleBookData,
+  BibleTeachingsIndexFile,
   BibleVerse,
   HighlightCategory,
   PhraseHighlight,
@@ -149,10 +159,16 @@ export const BibleView: React.FC<BibleViewProps> = ({
 
   const [bookData, setBookData] = useState<BibleBookData | null>(null);
   const [loadingBook, setLoadingBook] = useState(true);
+  const [teachingsIndex, setTeachingsIndex] = useState<BibleTeachingsIndexFile | null>(() =>
+    getCachedBibleTeachingsIndex(),
+  );
   const [activeVerseNum, setActiveVerseNum] = useState<number>(selectedVerse || 1);
   const [sidebarTab, setSidebarTab] = useState<'teaching' | 'word'>(
     selectedStrongs ? 'word' : 'teaching',
   );
+  const [teacherFilter, setTeacherFilter] = useState<string>('All');
+  const [showAllTeachings, setShowAllTeachings] = useState<boolean>(false);
+  const [openCompanionClips, setOpenCompanionClips] = useState<Record<string, boolean>>({});
   const [strongsEntry, setStrongsEntry] = useState<StrongsEntry | null>(null);
   const [selectedSurfaceWord, setSelectedSurfaceWord] = useState<string>('');
   const [loadingStrongs, setLoadingStrongs] = useState(false);
@@ -177,6 +193,22 @@ export const BibleView: React.FC<BibleViewProps> = ({
   } | null>(null);
 
   const taughtMap = useMemo(() => getTaughtChaptersMap(), []);
+
+  useEffect(() => {
+    let active = true;
+    if (!teachingsIndex) {
+      loadBibleTeachingsIndex()
+        .then((idx) => {
+          if (active) setTeachingsIndex(idx);
+        })
+        .catch(() => {
+          // Graceful fallback to curated notes + compact map if offline before first cache
+        });
+    }
+    return () => {
+      active = false;
+    };
+  }, [teachingsIndex]);
 
   useEffect(() => {
     if (!pickerOpen && !searchOpen) return;
@@ -212,6 +244,12 @@ export const BibleView: React.FC<BibleViewProps> = ({
   }, [bookMeta.slug, safeChapter, selectedVerse]);
 
   useEffect(() => {
+    setTeacherFilter('All');
+    setShowAllTeachings(false);
+    setOpenCompanionClips({});
+  }, [chapterId, activeVerseNum]);
+
+  useEffect(() => {
     const key = `${chapterId}:${activeVerseNum}`;
     setNoteDraft(state.verseNotes[key]?.text || '');
   }, [chapterId, activeVerseNum, state.verseNotes]);
@@ -240,20 +278,40 @@ export const BibleView: React.FC<BibleViewProps> = ({
     () => bookData?.chapters[String(safeChapter)] || [],
     [bookData, safeChapter],
   );
-  const chapterTeaching = BIBLE_TEACHINGS[chapterId];
-  const taughtVerseNums = useMemo(
-    () =>
-      chapterTeaching
-        ? Object.keys(chapterTeaching.verses || {})
-            .map(Number)
-            .sort((a, b) => a - b)
-        : [],
+  const compactChapter = BIBLE_TEACHINGS_MAP.chapters?.[chapterId];
+  const chapterTeaching = useMemo(
+    () => teachingsIndex?.chapters?.[chapterId] ?? getCuratedFallbackChapterIndex(chapterId),
+    [teachingsIndex, chapterId],
+  );
+  const chapterSummary = chapterTeaching?.summary || compactChapter?.summary;
+  const passagePills = useMemo(
+    () => getChapterRangePills(chapterTeaching),
     [chapterTeaching],
   );
 
   const activeVerseKey = `${chapterId}:${activeVerseNum}`;
   const activeVerseObj = verses.find((v) => v.v === activeVerseNum) || verses[0];
-  const activeVerseTeachings = chapterTeaching?.verses?.[String(activeVerseNum)] || [];
+  const activeVerseTeachings = useMemo(
+    () => getPassagesForVerse(chapterTeaching, activeVerseNum, true),
+    [chapterTeaching, activeVerseNum],
+  );
+  const teachersForActiveVerse = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of activeVerseTeachings) {
+      counts.set(p.teacher, (counts.get(p.teacher) || 0) + 1);
+    }
+    return [...counts.entries()];
+  }, [activeVerseTeachings]);
+  const filteredActiveTeachings = useMemo(
+    () =>
+      teacherFilter === 'All'
+        ? activeVerseTeachings
+        : activeVerseTeachings.filter((p) => p.teacher === teacherFilter),
+    [activeVerseTeachings, teacherFilter],
+  );
+  const visibleActiveTeachings = showAllTeachings
+    ? filteredActiveTeachings
+    : filteredActiveTeachings.slice(0, 3);
   const activeVerseHighlight = state.bibleHighlights[activeVerseKey];
   const activeVersePhrases = state.phraseHighlights.filter(
     (p) => p.verseKey === activeVerseKey,
@@ -439,14 +497,14 @@ export const BibleView: React.FC<BibleViewProps> = ({
             <h1 style={{ fontSize: 'clamp(30px, 4vw, 40px)', marginTop: 4 }}>
               {bookMeta.name} {safeChapter}
             </h1>
-            {chapterTeaching?.summary && (
+            {chapterSummary && (
               <p style={{ color: 'var(--muted)', fontSize: 15, marginTop: 6 }}>
-                {chapterTeaching.summary}
+                {chapterSummary}
               </p>
             )}
           </div>
 
-          {state.showTeachings && taughtVerseNums.length > 0 && (
+          {state.showTeachings && passagePills.length > 0 && (
             <div
               className="card"
               style={{
@@ -456,24 +514,51 @@ export const BibleView: React.FC<BibleViewProps> = ({
                 borderColor: 'var(--gold)',
               }}
             >
-              <span className="eyebrow" style={{ color: 'var(--gold)' }}>
-                Taught in this chapter
-              </span>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <span className="eyebrow" style={{ color: 'var(--gold)' }}>
+                  Taught in this chapter
+                </span>
+                <span className="mono" style={{ fontSize: 11.5, color: 'var(--muted)' }}>
+                  {chapterTeaching?.passages.length || compactChapter?.count || passagePills.length}{' '}
+                  {(chapterTeaching?.passages.length || 0) === 1 ? 'teaching' : 'teachings'}
+                </span>
+              </div>
               <div className="chip-row" style={{ marginTop: 8 }}>
-                {taughtVerseNums.map((vn) => (
-                  <button
-                    key={vn}
-                    type="button"
-                    className={`chip ${activeVerseNum === vn ? 'active' : ''}`}
-                    onClick={() => {
-                      setActiveVerseNum(vn);
-                      setSidebarTab('teaching');
-                      onNavigateBible(bookMeta.slug, safeChapter, vn, selectedStrongs);
-                    }}
-                  >
-                    {safeChapter}:{vn}
-                  </button>
-                ))}
+                {passagePills.map((pill) => {
+                  const isActivePill = pill.isWholeChapter
+                    ? activeVerseTeachings.some((p) => p.verseStart == null)
+                    : pill.verseStart != null &&
+                      activeVerseNum >= pill.verseStart &&
+                      activeVerseNum <= (pill.verseEnd ?? pill.verseStart);
+                  return (
+                    <button
+                      key={pill.key}
+                      type="button"
+                      className={`chip ${isActivePill ? 'active' : ''}`}
+                      onClick={() => {
+                        const targetVerse = pill.verseStart ?? 1;
+                        setActiveVerseNum(targetVerse);
+                        setSidebarTab('teaching');
+                        onNavigateBible(bookMeta.slug, safeChapter, targetVerse, selectedStrongs);
+                      }}
+                    >
+                      <span>{pill.label}</span>
+                      {pill.count > 1 && (
+                        <span className="mono" style={{ opacity: 0.72, fontSize: 11 }}>
+                          ·{pill.count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -486,7 +571,7 @@ export const BibleView: React.FC<BibleViewProps> = ({
               style={{ padding: 24, fontFamily: 'var(--serif)', fontSize: fontSizePx, lineHeight: 1.78 }}
             >
               {verses.map((v) => {
-                const isTaught = state.showTeachings && Boolean(chapterTeaching?.verses?.[String(v.v)]);
+                const isTaught = state.showTeachings && isVerseTaughtInMap(chapterId, v.v);
                 const hl = state.bibleHighlights[`${chapterId}:${v.v}`];
                 const ph = state.phraseHighlights.filter((p) => p.verseKey === `${chapterId}:${v.v}`);
                 return (
@@ -525,7 +610,7 @@ export const BibleView: React.FC<BibleViewProps> = ({
             <div>
               {verses.map((v) => {
                 const isSelected = activeVerseNum === v.v;
-                const isTaught = state.showTeachings && Boolean(chapterTeaching?.verses?.[String(v.v)]);
+                const isTaught = state.showTeachings && isVerseTaughtInMap(chapterId, v.v);
                 const hl = state.bibleHighlights[`${chapterId}:${v.v}`];
                 const hasNote = Boolean(state.verseNotes[`${chapterId}:${v.v}`]);
                 const ph = state.phraseHighlights.filter((p) => p.verseKey === `${chapterId}:${v.v}`);
@@ -804,79 +889,277 @@ export const BibleView: React.FC<BibleViewProps> = ({
 
                 {/* Teaching Annotations for this Verse */}
                 {activeVerseTeachings.length > 0 ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                    {activeVerseTeachings.map((t, idx) => {
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span className="eyebrow" style={{ color: 'var(--gold)' }}>
+                        Teachings on this passage ({activeVerseTeachings.length})
+                      </span>
+                    </div>
+
+                    {teachersForActiveVerse.length > 1 && (
+                      <div className="chip-row" aria-label="Filter teachings by speaker">
+                        <button
+                          type="button"
+                          className={`chip ${teacherFilter === 'All' ? 'active' : ''}`}
+                          style={{ padding: '4px 10px', fontSize: 12 }}
+                          onClick={() => {
+                            setTeacherFilter('All');
+                            setShowAllTeachings(false);
+                          }}
+                        >
+                          All ({activeVerseTeachings.length})
+                        </button>
+                        {teachersForActiveVerse.map(([teacherName, count]) => (
+                          <button
+                            key={teacherName}
+                            type="button"
+                            className={`chip ${teacherFilter === teacherName ? 'active' : ''}`}
+                            style={{ padding: '4px 10px', fontSize: 12 }}
+                            onClick={() => {
+                              setTeacherFilter(teacherName);
+                              setShowAllTeachings(false);
+                            }}
+                          >
+                            {teacherName} ({count})
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {visibleActiveTeachings.map((t) => {
                       const linkedLesson = t.lessonId ? getLessonById(t.lessonId) : undefined;
+                      const isCoreTrack = t.sourceKind === 'core-lesson';
+                      const companionExpanded = Boolean(openCompanionClips[t.id]);
+                      const startSec = t.startSeconds ?? 0;
+                      const endSec = t.clipEnd ?? startSec + 55;
+
                       return (
                         <div
-                          key={idx}
-                          className="card"
+                          key={t.id}
+                          className="card bb-teaching-card"
                           style={{ padding: 14, background: 'var(--surface-elevated)' }}
                         >
+                          <div className="chip-row" style={{ marginBottom: 6 }}>
+                            <span className="pill-badge pill-badge--gold mono">{t.label}</span>
+                            <span
+                              className={`pill-badge ${isCoreTrack ? 'pill-badge--primary' : ''}`}
+                            >
+                              {t.sourceLabel}
+                            </span>
+                          </div>
+
                           <span className="eyebrow" style={{ color: 'var(--gold)' }}>
-                            What {t.teacher} teaches here
+                            {isCoreTrack
+                              ? `Core Track · ${t.teacherFull}`
+                              : `What ${t.teacherFull} teaches here`}
                           </span>
-                          <h4 style={{ fontSize: 18, margin: '4px 0 6px' }}>{t.title}</h4>
+                          <h4 style={{ fontSize: 17, margin: '4px 0 6px', lineHeight: 1.3 }}>
+                            {t.title}
+                          </h4>
                           <p style={{ fontSize: 13.5, color: 'var(--muted)', marginBottom: 10 }}>
                             {t.summary}
                           </p>
+
+                          {t.quote && (
+                            <blockquote className="bb-teaching-quote">
+                              &ldquo;{t.quote}&rdquo;
+                            </blockquote>
+                          )}
+
                           {t.themes && t.themes.length > 0 && (
                             <div className="chip-row" style={{ marginBottom: 10 }}>
-                              {t.themes.map((th) => (
+                              {t.themes.slice(0, 4).map((th) => (
                                 <span key={th} className="pill-badge">
                                   {th}
                                 </span>
                               ))}
                             </div>
                           )}
-                          <VideoPlayer
-                            videoId={t.videoId}
-                            startSeconds={t.startSeconds}
-                            clipEnd={t.clipEnd ?? t.startSeconds + 55}
-                            title={t.title}
-                            posterLabel={`Play clip ${formatSeconds(t.startSeconds)}`}
-                            onDockToTop={() =>
-                              onDockVideo({
-                                videoId: t.videoId,
-                                startSeconds: t.startSeconds,
-                                clipEnd: t.clipEnd ?? t.startSeconds + 55,
-                                title: t.title,
-                                teacher: t.teacher,
-                              })
-                            }
-                            onOpenWatch={() => onOpenWatch(t.videoId, t.startSeconds)}
-                          />
-                          <div className="chip-row" style={{ marginTop: 8 }}>
-                            <a
-                              href={buildYoutubeWatchUrl(t.videoId, t.startSeconds)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="link-btn"
-                              style={{ fontSize: 12.5 }}
-                            >
-                              Full message ›
-                            </a>
-                            {linkedLesson && (
-                              <button
-                                type="button"
-                                className="link-btn"
-                                style={{ fontSize: 12.5 }}
-                                onClick={() => onOpenLesson(linkedLesson.pathId, linkedLesson.id)}
-                              >
-                                Open lesson ›
-                              </button>
-                            )}
-                          </div>
+
+                          {isCoreTrack ? (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                              <div className="chip-row">
+                                {linkedLesson && (
+                                  <button
+                                    type="button"
+                                    className="btn secondary sm"
+                                    onClick={() =>
+                                      onOpenLesson(linkedLesson.pathId, linkedLesson.id)
+                                    }
+                                  >
+                                    <BookOpen size={13} /> Open Core Lesson ›
+                                  </button>
+                                )}
+                                {t.videoId && (
+                                  <button
+                                    type="button"
+                                    className="link-btn"
+                                    style={{ fontSize: 12.5 }}
+                                    aria-expanded={companionExpanded}
+                                    onClick={() =>
+                                      setOpenCompanionClips((prev) => ({
+                                        ...prev,
+                                        [t.id]: !prev[t.id],
+                                      }))
+                                    }
+                                  >
+                                    <Play size={12} />
+                                    {companionExpanded
+                                      ? 'Hide companion clip'
+                                      : `Watch companion clip${t.companionTeacher ? ` (${t.companionTeacher})` : ''}`}
+                                  </button>
+                                )}
+                              </div>
+
+                              {companionExpanded && t.videoId && (
+                                <div style={{ marginTop: 4 }}>
+                                  {t.companionTitle && (
+                                    <p
+                                      style={{
+                                        fontSize: 12,
+                                        color: 'var(--muted)',
+                                        marginBottom: 6,
+                                      }}
+                                    >
+                                      Companion faculty message: <strong>{t.companionTitle}</strong>
+                                      {t.companionTeacher ? ` · ${t.companionTeacher}` : ''}
+                                    </p>
+                                  )}
+                                  <VideoPlayer
+                                    videoId={t.videoId}
+                                    startSeconds={startSec}
+                                    clipEnd={endSec}
+                                    title={t.companionTitle || t.title}
+                                    posterLabel={`Play companion clip ${formatSeconds(startSec)}`}
+                                    onDockToTop={() =>
+                                      onDockVideo({
+                                        videoId: t.videoId!,
+                                        startSeconds: startSec,
+                                        clipEnd: endSec,
+                                        title: t.companionTitle || t.title,
+                                        teacher: t.companionTeacher || t.teacherFull,
+                                        lessonId: t.lessonId,
+                                      })
+                                    }
+                                    onOpenWatch={() => onOpenWatch(t.videoId!, startSec)}
+                                  />
+                                  <div className="chip-row" style={{ marginTop: 6 }}>
+                                    <a
+                                      href={buildYoutubeWatchUrl(t.videoId, startSec)}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="link-btn"
+                                      style={{ fontSize: 12.5 }}
+                                    >
+                                      Full companion message ›
+                                    </a>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <>
+                              {t.videoId && (
+                                <VideoPlayer
+                                  videoId={t.videoId}
+                                  startSeconds={startSec}
+                                  clipEnd={endSec}
+                                  title={t.title}
+                                  posterLabel={`Play clip ${formatSeconds(startSec)}`}
+                                  onDockToTop={() =>
+                                    onDockVideo({
+                                      videoId: t.videoId!,
+                                      startSeconds: startSec,
+                                      clipEnd: endSec,
+                                      title: t.title,
+                                      teacher: t.teacherFull,
+                                      lessonId: t.lessonId,
+                                    })
+                                  }
+                                  onOpenWatch={() => onOpenWatch(t.videoId!, startSec)}
+                                />
+                              )}
+                              <div className="chip-row" style={{ marginTop: 8 }}>
+                                {t.videoId && (
+                                  <a
+                                    href={buildYoutubeWatchUrl(t.videoId, startSec)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="link-btn"
+                                    style={{ fontSize: 12.5 }}
+                                  >
+                                    Full message ›
+                                  </a>
+                                )}
+                                {linkedLesson && (
+                                  <button
+                                    type="button"
+                                    className="link-btn"
+                                    style={{ fontSize: 12.5 }}
+                                    onClick={() =>
+                                      onOpenLesson(linkedLesson.pathId, linkedLesson.id)
+                                    }
+                                  >
+                                    Open lesson ›
+                                  </button>
+                                )}
+                              </div>
+                            </>
+                          )}
                         </div>
                       );
                     })}
+
+                    {filteredActiveTeachings.length > 3 && (
+                      <button
+                        type="button"
+                        className="btn secondary sm"
+                        onClick={() => setShowAllTeachings((prev) => !prev)}
+                      >
+                        {showAllTeachings ? (
+                          <>
+                            <ChevronUp size={14} /> Show fewer teachings
+                          </>
+                        ) : (
+                          <>
+                            <ChevronDown size={14} /> Show {filteredActiveTeachings.length - 3} more{' '}
+                            {filteredActiveTeachings.length - 3 === 1 ? 'teaching' : 'teachings'}
+                          </>
+                        )}
+                      </button>
+                    )}
                   </div>
                 ) : (
-                  <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>
-                    No sermon annotation is indexed on this exact verse yet. Turn on{' '}
-                    <strong>Word study</strong> above to inspect any Greek or Hebrew word, or ask
-                    our teachers below.
-                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>
+                      No teaching is indexed on this exact verse yet. Turn on{' '}
+                      <strong>Word study</strong> above to inspect any Greek or Hebrew word, or ask
+                      our teachers below.
+                    </p>
+                    {passagePills.length > 0 && (
+                      <button
+                        type="button"
+                        className="link-btn"
+                        style={{ fontSize: 13, alignSelf: 'flex-start' }}
+                        onClick={() => {
+                          const first = passagePills[0];
+                          const target = first.verseStart ?? 1;
+                          setActiveVerseNum(target);
+                          onNavigateBible(bookMeta.slug, safeChapter, target, selectedStrongs);
+                        }}
+                      >
+                        Jump to {bookMeta.name} {passagePills[0].label} (taught in this chapter) ›
+                      </button>
+                    )}
+                  </div>
                 )}
 
                 <button
@@ -1064,7 +1347,11 @@ export const BibleView: React.FC<BibleViewProps> = ({
           >
             <div className="dialog-head">
               <div>
-                <span className="eyebrow">66 Books · 1,189 Chapters</span>
+                <span className="eyebrow">
+                  66 Books · {BIBLE_TEACHINGS_MAP.stats.books} books &amp;{' '}
+                  {BIBLE_TEACHINGS_MAP.stats.chapters} chapters taught (
+                  {BIBLE_TEACHINGS_MAP.stats.distinctVerses}+ verses)
+                </span>
                 <h3 style={{ fontSize: 22 }}>
                   {pickerSelectedBook ? pickerSelectedBook.name : 'Choose a book'}
                 </h3>
@@ -1267,10 +1554,9 @@ export const BibleView: React.FC<BibleViewProps> = ({
                   </p>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     {searchHits.map((hit) => {
-                      const hasTeaching = Boolean(
-                        BIBLE_TEACHINGS[`${hit.bookSlug}-${hit.chapter}`]?.verses?.[
-                          String(hit.verse)
-                        ],
+                      const hasTeaching = isVerseTaughtInMap(
+                        `${hit.bookSlug}-${hit.chapter}`,
+                        hit.verse,
                       );
                       return (
                         <button

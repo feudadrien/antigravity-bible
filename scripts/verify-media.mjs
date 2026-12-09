@@ -200,7 +200,59 @@ async function main() {
     else refsVerified++;
   }
 
-  // 4. Verify inline Strong's codes mentioned in devotions and bible annotations
+  // 4. Verify compiled Study Bible teachings index (KJV verse bounds, lesson IDs, video IDs, coverage)
+  const [compiledTeachings, compactTeachingsMap] = await Promise.all([
+    readJson(path.join(PUBLIC_DATA, 'bible', 'teachings-index.json')),
+    readJson(path.join(EXTRACTED, 'bible-teachings-map.json')),
+  ]);
+
+  const maxVerseByChapter = new Map();
+  await Promise.all(
+    bibleBooks.map(async (b) => {
+      const bookJson = await readJson(path.join(PUBLIC_DATA, 'bible', 'books', `${b.slug}.json`));
+      for (const [chStr, vList] of Object.entries(bookJson.chapters || {})) {
+        const maxV = vList.reduce((acc, v) => Math.max(acc, Number(v.v) || 0), 0);
+        maxVerseByChapter.set(`${b.slug}-${chStr}`, maxV);
+      }
+    }),
+  );
+
+  let compiledPassagesChecked = 0;
+  for (const [chId, chData] of Object.entries(compiledTeachings.chapters || {})) {
+    const maxV = maxVerseByChapter.get(chId);
+    if (!maxV) {
+      errors.push(`Compiled teachings index contains unknown chapterId: ${chId}`);
+      continue;
+    }
+    for (const p of chData.passages || []) {
+      compiledPassagesChecked++;
+      if (p.verseStart != null) {
+        const vEnd = p.verseEnd ?? p.verseStart;
+        if (p.verseStart < 1 || p.verseStart > maxV || vEnd < p.verseStart || vEnd > maxV) {
+          errors.push(`Out-of-bounds compiled passage ${p.id}: ${chId}:${p.verseStart}-${vEnd} (max ${maxV})`);
+        }
+      }
+      if (p.lessonId && !lessonIds.has(p.lessonId)) {
+        errors.push(`Compiled passage ${p.id} references unknown lessonId: ${p.lessonId}`);
+      }
+      if (p.videoId && !videoIds.has(p.videoId)) {
+        errors.push(`Compiled passage ${p.id} references unverified videoId: ${p.videoId}`);
+      }
+    }
+  }
+
+  const cStats = compiledTeachings.stats || {};
+  if ((cStats.books || 0) < 48) errors.push(`Compiled Bible index books below threshold: ${cStats.books}`);
+  if ((cStats.chapters || 0) < 230) errors.push(`Compiled Bible index chapters below threshold: ${cStats.chapters}`);
+  if ((cStats.distinctVerses || 0) < 700) errors.push(`Compiled Bible index distinctVerses below threshold: ${cStats.distinctVerses}`);
+  if ((cStats.byTeacher?.['Arome Osayi'] || 0) < 300) {
+    errors.push(`Compiled Bible index Apostle Arome Osayi passages below threshold: ${cStats.byTeacher?.['Arome Osayi']}`);
+  }
+  if (Object.keys(compactTeachingsMap.chapters || {}).length !== Object.keys(compiledTeachings.chapters || {}).length) {
+    errors.push('Compact bible-teachings-map.json is out of sync with public/data/bible/teachings-index.json');
+  }
+
+  // 5. Verify inline Strong's codes mentioned in devotions and bible annotations
   const strongsIds = new Set();
   const extractStrongs = (text) => {
     for (const m of String(text || '').matchAll(/\b([GH]\d{1,5})\b/g)) {
@@ -226,6 +278,7 @@ async function main() {
   console.log(`- YouTube videos verified via oEmbed: ${ytOk}/${ids.length}`);
   console.log(`- Paths: ${paths.length}, Core Lessons: ${Object.keys(coreLessons).length}, Expanded Lessons: ${expandedLessons.length}`);
   console.log(`- Scripture references verified: ${refsVerified}/${refsToCheck.size}`);
+  console.log(`- Compiled Bible index verified: ${compiledPassagesChecked} passages across ${cStats.books} books / ${cStats.chapters} chapters / ${cStats.distinctVerses} distinct verses`);
   console.log(`- Strong's citations verified: ${strongsVerified}/${strongsIds.size}`);
 
   if (errors.length > 0) {

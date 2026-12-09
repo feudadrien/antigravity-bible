@@ -1,0 +1,3584 @@
+{
+  "version": 1,
+  "stats": {
+    "books": 49,
+    "chapters": 235,
+    "distinctVerses": 737,
+    "passages": 869,
+    "rangePassages": 295,
+    "wholeChapterPassages": 2,
+    "byTeacher": {
+      "Gideon Odoma": 197,
+      "Arome Osayi": 342,
+      "Ezekiel Oiganji": 56,
+      "Tolu Agboola": 47,
+      "Daniel Ogidi": 205,
+      "Tony George Audu": 22
+    },
+    "bySource": {
+      "curated": 71,
+      "moment": 388,
+      "devotion": 7,
+      "expanded-lesson": 59,
+      "core-lesson": 341,
+      "supplement": 3
+    }
+  },
+  "books": {
+    "genesis": {
+      "chapters": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        12,
+        17,
+        18,
+        32
+      ],
+      "passageCount": 26
+    },
+    "exodus": {
+      "chapters": [
+        20,
+        30,
+        32
+      ],
+      "passageCount": 3
+    },
+    "leviticus": {
+      "chapters": [
+        6,
+        10
+      ],
+      "passageCount": 12
+    },
+    "numbers": {
+      "chapters": [
+        6
+      ],
+      "passageCount": 1
+    },
+    "deuteronomy": {
+      "chapters": [
+        6,
+        8,
+        13,
+        32
+      ],
+      "passageCount": 4
+    },
+    "joshua": {
+      "chapters": [
+        1,
+        3,
+        24
+      ],
+      "passageCount": 5
+    },
+    "judges": {
+      "chapters": [
+        6,
+        16
+      ],
+      "passageCount": 6
+    },
+    "1-samuel": {
+      "chapters": [
+        13
+      ],
+      "passageCount": 1
+    },
+    "2-samuel": {
+      "chapters": [
+        21
+      ],
+      "passageCount": 1
+    },
+    "1-kings": {
+      "chapters": [
+        6,
+        19
+      ],
+      "passageCount": 3
+    },
+    "2-kings": {
+      "chapters": [
+        2
+      ],
+      "passageCount": 1
+    },
+    "1-chronicles": {
+      "chapters": [
+        12
+      ],
+      "passageCount": 4
+    },
+    "nehemiah": {
+      "chapters": [
+        2,
+        8
+      ],
+      "passageCount": 2
+    },
+    "job": {
+      "chapters": [
+        3,
+        22
+      ],
+      "passageCount": 4
+    },
+    "psalms": {
+      "chapters": [
+        1,
+        8,
+        16,
+        19,
+        27,
+        29,
+        31,
+        55,
+        62,
+        66,
+        84,
+        89,
+        92,
+        100,
+        103,
+        107,
+        115,
+        119,
+        133,
+        141,
+        144
+      ],
+      "passageCount": 30
+    },
+    "proverbs": {
+      "chapters": [
+        3,
+        4,
+        6,
+        11,
+        14,
+        18,
+        20,
+        22,
+        25,
+        28
+      ],
+      "passageCount": 17
+    },
+    "ecclesiastes": {
+      "chapters": [
+        3
+      ],
+      "passageCount": 4
+    },
+    "isaiah": {
+      "chapters": [
+        6,
+        26,
+        28,
+        29,
+        40,
+        41,
+        43,
+        53,
+        58,
+        62
+      ],
+      "passageCount": 12
+    },
+    "jeremiah": {
+      "chapters": [
+        6,
+        17,
+        20,
+        23
+      ],
+      "passageCount": 9
+    },
+    "ezekiel": {
+      "chapters": [
+        8,
+        22
+      ],
+      "passageCount": 10
+    },
+    "daniel": {
+      "chapters": [
+        6,
+        7,
+        9,
+        10
+      ],
+      "passageCount": 12
+    },
+    "hosea": {
+      "chapters": [
+        4
+      ],
+      "passageCount": 1
+    },
+    "obadiah": {
+      "chapters": [
+        1
+      ],
+      "passageCount": 10
+    },
+    "habakkuk": {
+      "chapters": [
+        2
+      ],
+      "passageCount": 10
+    },
+    "zechariah": {
+      "chapters": [
+        3,
+        4
+      ],
+      "passageCount": 4
+    },
+    "malachi": {
+      "chapters": [
+        3,
+        4
+      ],
+      "passageCount": 3
+    },
+    "matthew": {
+      "chapters": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        11,
+        12,
+        16,
+        18,
+        26,
+        28
+      ],
+      "passageCount": 50
+    },
+    "mark": {
+      "chapters": [
+        1,
+        3,
+        11
+      ],
+      "passageCount": 5
+    },
+    "luke": {
+      "chapters": [
+        1,
+        4,
+        5,
+        6,
+        9,
+        10,
+        11,
+        14,
+        16,
+        17,
+        18,
+        24
+      ],
+      "passageCount": 73
+    },
+    "john": {
+      "chapters": [
+        4,
+        5,
+        8,
+        10,
+        12,
+        15,
+        16,
+        17,
+        19
+      ],
+      "passageCount": 45
+    },
+    "acts": {
+      "chapters": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        9,
+        10,
+        13,
+        14,
+        16,
+        17,
+        19,
+        20,
+        26
+      ],
+      "passageCount": 58
+    },
+    "romans": {
+      "chapters": [
+        1,
+        3,
+        5,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "passageCount": 76
+    },
+    "1-corinthians": {
+      "chapters": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        9,
+        10,
+        12,
+        13,
+        14,
+        15
+      ],
+      "passageCount": 44
+    },
+    "2-corinthians": {
+      "chapters": [
+        2,
+        3,
+        4,
+        5,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "passageCount": 34
+    },
+    "galatians": {
+      "chapters": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "passageCount": 27
+    },
+    "ephesians": {
+      "chapters": [
+        1,
+        2,
+        4,
+        5,
+        6
+      ],
+      "passageCount": 48
+    },
+    "philippians": {
+      "chapters": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "passageCount": 13
+    },
+    "colossians": {
+      "chapters": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "passageCount": 24
+    },
+    "1-thessalonians": {
+      "chapters": [
+        5
+      ],
+      "passageCount": 5
+    },
+    "1-timothy": {
+      "chapters": [
+        2,
+        3,
+        4
+      ],
+      "passageCount": 19
+    },
+    "2-timothy": {
+      "chapters": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "passageCount": 48
+    },
+    "titus": {
+      "chapters": [
+        2,
+        3
+      ],
+      "passageCount": 3
+    },
+    "hebrews": {
+      "chapters": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "passageCount": 27
+    },
+    "james": {
+      "chapters": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "passageCount": 12
+    },
+    "1-peter": {
+      "chapters": [
+        1,
+        2,
+        3,
+        5
+      ],
+      "passageCount": 18
+    },
+    "2-peter": {
+      "chapters": [
+        1,
+        3
+      ],
+      "passageCount": 4
+    },
+    "1-john": {
+      "chapters": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "passageCount": 17
+    },
+    "jude": {
+      "chapters": [
+        1
+      ],
+      "passageCount": 5
+    },
+    "revelation": {
+      "chapters": [
+        2,
+        5,
+        8,
+        12,
+        19
+      ],
+      "passageCount": 19
+    }
+  },
+  "chapters": {
+    "genesis-1": {
+      "summary": "In the beginning: God’s creative word and the design and purpose of man in His image.",
+      "count": 4,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          1
+        ],
+        [
+          26,
+          28
+        ]
+      ]
+    },
+    "genesis-2": {
+      "summary": "Taught across 2 passages (Discernment · Behold The Man) by Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          9,
+          9
+        ],
+        [
+          15,
+          15
+        ]
+      ]
+    },
+    "genesis-3": {
+      "summary": "Taught across 2 passages (Discernment · Mastery over the Flesh) by Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          4,
+          6
+        ]
+      ]
+    },
+    "genesis-4": {
+      "summary": "Enos and the dawning of humanity calling upon the name of the Lord.",
+      "count": 5,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          10,
+          10
+        ],
+        [
+          17,
+          26
+        ]
+      ]
+    },
+    "genesis-5": {
+      "summary": "Taught across 1 passage (Walking with God) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          24,
+          24
+        ]
+      ]
+    },
+    "genesis-12": {
+      "summary": "Taught across 2 passages (Journey of Faith · Faith & Obedience · Walking with God) by Daniel Ogidi & Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          4
+        ]
+      ]
+    },
+    "genesis-17": {
+      "summary": "Taught across 2 passages (El Shaddai · Journey of Faith · Walking with God) by Daniel Ogidi & Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    "genesis-18": {
+      "summary": "Taught across 1 passage (The Life of Prayer) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          23,
+          32
+        ]
+      ]
+    },
+    "genesis-32": {
+      "summary": "Jacob at Peniel—dealing with God until natural strength yields to covenant identity.",
+      "count": 7,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          24,
+          31
+        ]
+      ]
+    },
+    "exodus-20": {
+      "summary": "Taught across 1 passage (The Strong Man) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          5,
+          6
+        ]
+      ]
+    },
+    "exodus-30": {
+      "summary": "Taught across 1 passage (Incense & Worship · Holiness & Purity) by Gideon Odoma.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          7,
+          9
+        ]
+      ]
+    },
+    "exodus-32": {
+      "summary": "Taught across 1 passage (The Life of Prayer) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          11,
+          14
+        ]
+      ]
+    },
+    "leviticus-6": {
+      "summary": "Priestly protocols for setting up and maintaining a burning prayer altar that never goes out.",
+      "count": 11,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          10,
+          13
+        ]
+      ]
+    },
+    "leviticus-10": {
+      "summary": "Taught across 1 passage (Incense & Worship · Holiness & Purity) by Gideon Odoma.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          2
+        ]
+      ]
+    },
+    "numbers-6": {
+      "summary": "Taught across 1 passage (Impartation · Calling & Commissioning) by Tony George Audu.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          24,
+          26
+        ]
+      ]
+    },
+    "deuteronomy-6": {
+      "summary": "Taught across 1 passage (Behold The Man) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          13,
+          13
+        ]
+      ]
+    },
+    "deuteronomy-8": {
+      "summary": "Taught across 1 passage (Walking with God) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          17,
+          18
+        ]
+      ]
+    },
+    "deuteronomy-13": {
+      "summary": "Taught across 1 passage (Discernment) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          3
+        ]
+      ]
+    },
+    "deuteronomy-32": {
+      "summary": "Taught across 1 passage (The Life of Prayer) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          30,
+          30
+        ]
+      ]
+    },
+    "joshua-1": {
+      "summary": "Taught across 2 passages (Bible Study Habits · Mind Renewal · Fear & Courage) by Gideon Odoma.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          8,
+          9
+        ]
+      ]
+    },
+    "joshua-3": {
+      "summary": "Taught across 1 passage (Consecration · Calling & Commissioning) by Gideon Odoma.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          5,
+          5
+        ]
+      ]
+    },
+    "joshua-24": {
+      "summary": "Taught across 2 passages (Family Altars · Prayer Altar Protocols · The Strong Man) by Daniel Ogidi & Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          15,
+          15
+        ]
+      ]
+    },
+    "judges-6": {
+      "summary": "Gideon tears down the altar of Baal before leading Israel into victory.",
+      "count": 5,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          25,
+          27
+        ]
+      ]
+    },
+    "judges-16": {
+      "summary": "Taught across 1 passage (The Anointing and Power) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          20,
+          20
+        ]
+      ]
+    },
+    "1-samuel-13": {
+      "summary": "Taught across 1 passage (The Anointing and Power) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          8,
+          13
+        ]
+      ]
+    },
+    "2-samuel-21": {
+      "summary": "Taught across 1 passage (Altars & Covenants · Generational Patterns) by Ezekiel Oiganji.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    "1-kings-6": {
+      "summary": "Taught across 2 passages (Quarry Site · Spiritual Warfare · Endurance in Ministry) by Ezekiel Oiganji.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          7,
+          7
+        ]
+      ]
+    },
+    "1-kings-19": {
+      "summary": "Taught across 1 passage (Discernment) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          11,
+          12
+        ]
+      ]
+    },
+    "2-kings-2": {
+      "summary": "Taught across 1 passage (The Anointing and Power) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          9,
+          10
+        ]
+      ]
+    },
+    "1-chronicles-12": {
+      "summary": "Taught across 4 passages (Issachar Anointing · Discernment · Vigilance in Prayer) by Gideon Odoma, Tolu Agboola +1.",
+      "count": 4,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          32,
+          32
+        ]
+      ]
+    },
+    "nehemiah-2": {
+      "summary": "Taught across 1 passage (Spiritual Mapping · Workplace Presence) by Ezekiel Oiganji.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          12,
+          15
+        ]
+      ]
+    },
+    "nehemiah-8": {
+      "summary": "Taught across 1 passage (Biblical Hermeneutics · Exegesis & Context · Pulpit Stewardship) by Daniel Ogidi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          8,
+          8
+        ]
+      ]
+    },
+    "job-3": {
+      "summary": "Taught across 1 passage (Fear & Courage · Legal Ground in Warfare) by Gideon Odoma.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          25,
+          25
+        ]
+      ]
+    },
+    "job-22": {
+      "summary": "Taught across 3 passages (Rank, Law & Warfare) by Arome Osayi.",
+      "count": 3,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          27,
+          28
+        ]
+      ]
+    },
+    "psalms-1": {
+      "summary": "Taught across 1 passage (Bible Study Habits · Mind Renewal) by Gideon Odoma.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    "psalms-8": {
+      "summary": "Taught across 2 passages (Behold The Man · Rank, Law & Warfare) by Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          4,
+          6
+        ]
+      ]
+    },
+    "psalms-16": {
+      "summary": "Taught across 1 passage (Walking with God) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          8,
+          8
+        ]
+      ]
+    },
+    "psalms-19": {
+      "summary": "Taught across 1 passage (The Power of Your Words) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          14,
+          14
+        ]
+      ]
+    },
+    "psalms-27": {
+      "summary": "Taught across 1 passage (The Anointing and Power) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          14,
+          14
+        ]
+      ]
+    },
+    "psalms-29": {
+      "summary": "Taught across 1 passage (Behold The Man) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          2,
+          2
+        ]
+      ]
+    },
+    "psalms-31": {
+      "summary": "Taught across 1 passage (Walking with God) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          15,
+          15
+        ]
+      ]
+    },
+    "psalms-55": {
+      "summary": "Taught across 1 passage (Walking with God) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          22,
+          22
+        ]
+      ]
+    },
+    "psalms-62": {
+      "summary": "Taught across 1 passage (Walking with God) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          8,
+          8
+        ]
+      ]
+    },
+    "psalms-66": {
+      "summary": "Taught across 1 passage (The Power of Your Words) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          16,
+          16
+        ]
+      ]
+    },
+    "psalms-84": {
+      "summary": "Taught across 1 passage (Walking with God) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          11,
+          11
+        ]
+      ]
+    },
+    "psalms-89": {
+      "summary": "Taught across 1 passage (Rank, Law & Warfare) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          14,
+          14
+        ]
+      ]
+    },
+    "psalms-92": {
+      "summary": "Flourishing in the courts of God and being anointed with fresh oil for new assignments.",
+      "count": 4,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          10,
+          10
+        ]
+      ]
+    },
+    "psalms-100": {
+      "summary": "Taught across 1 passage (The Power of Your Words) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          4,
+          4
+        ]
+      ]
+    },
+    "psalms-103": {
+      "summary": "Taught across 1 passage (Discernment) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          7,
+          7
+        ]
+      ]
+    },
+    "psalms-107": {
+      "summary": "Taught across 1 passage (The Power of Your Words) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          2
+        ]
+      ]
+    },
+    "psalms-115": {
+      "summary": "Taught across 2 passages (The Life of Prayer · Rank, Law & Warfare) by Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          16,
+          16
+        ]
+      ]
+    },
+    "psalms-119": {
+      "summary": "Taught across 2 passages (Christological Lens · Holy Spirit Fellowship · Mind Renewal) by Gideon Odoma & Daniel Ogidi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          18,
+          18
+        ],
+        [
+          105,
+          105
+        ]
+      ]
+    },
+    "psalms-133": {
+      "summary": "Taught across 1 passage (The Life of Prayer) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          3
+        ]
+      ]
+    },
+    "psalms-141": {
+      "summary": "Taught across 4 passages (Incense & Worship · Intercession · The Life of Prayer) by Gideon Odoma & Arome Osayi.",
+      "count": 4,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    "psalms-144": {
+      "summary": "Taught across 1 passage (Spiritual Warfare · Corporate Prayer) by Ezekiel Oiganji.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    "proverbs-3": {
+      "summary": "Taught across 2 passages (Preferred Interpretation · Offense & Clarity · Hearing God) by Daniel Ogidi & Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          5,
+          6
+        ]
+      ]
+    },
+    "proverbs-4": {
+      "summary": "Taught across 2 passages (Guarding the Heart · Confession & Faith · The Power of Your Words) by Daniel Ogidi & Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          23,
+          23
+        ]
+      ]
+    },
+    "proverbs-6": {
+      "summary": "Taught across 1 passage (The Power of Your Words) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          2,
+          2
+        ]
+      ]
+    },
+    "proverbs-11": {
+      "summary": "Taught across 2 passages (Counseling Boundaries · Accountability · Ministerial Ethics) by Daniel Ogidi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          13,
+          14
+        ]
+      ]
+    },
+    "proverbs-14": {
+      "summary": "Taught across 1 passage (Discernment) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          12,
+          12
+        ]
+      ]
+    },
+    "proverbs-18": {
+      "summary": "Taught across 5 passages (Walking with God · Idle Words · Deliverance) by Arome Osayi & Daniel Ogidi.",
+      "count": 5,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          10,
+          10
+        ],
+        [
+          21,
+          21
+        ]
+      ]
+    },
+    "proverbs-20": {
+      "summary": "Taught across 1 passage (Behold The Man) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          21,
+          21
+        ]
+      ]
+    },
+    "proverbs-22": {
+      "summary": "Taught across 1 passage (Ancient Paths · First Love) by Daniel Ogidi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          28,
+          28
+        ]
+      ]
+    },
+    "proverbs-25": {
+      "summary": "Taught across 1 passage (Mastery over the Flesh) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          28,
+          28
+        ]
+      ]
+    },
+    "proverbs-28": {
+      "summary": "Taught across 1 passage (The Strong Man) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          13,
+          13
+        ]
+      ]
+    },
+    "ecclesiastes-3": {
+      "summary": "Taught across 4 passages (Issachar Anointing · Discernment · Alignment with Heaven) by Gideon Odoma & Arome Osayi.",
+      "count": 4,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          1
+        ],
+        [
+          11,
+          11
+        ]
+      ]
+    },
+    "isaiah-6": {
+      "summary": "Taught across 1 passage (The Anointing and Power) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          5,
+          7
+        ]
+      ]
+    },
+    "isaiah-26": {
+      "summary": "Taught across 1 passage (Fear & Courage · Mind Renewal) by Gideon Odoma.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    "isaiah-28": {
+      "summary": "Taught across 1 passage (Walking with God) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          16,
+          16
+        ]
+      ]
+    },
+    "isaiah-29": {
+      "summary": "Taught across 1 passage (The Power of Your Words) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          13,
+          13
+        ]
+      ]
+    },
+    "isaiah-40": {
+      "summary": "Taught across 1 passage (The Anointing and Power) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          31,
+          31
+        ]
+      ]
+    },
+    "isaiah-41": {
+      "summary": "Taught across 1 passage (Rank, Law & Warfare) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          21,
+          21
+        ]
+      ]
+    },
+    "isaiah-43": {
+      "summary": "Taught across 3 passages (Walking with God · Issachar Anointing · Hearing God) by Arome Osayi & Gideon Odoma.",
+      "count": 3,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          2,
+          2
+        ],
+        [
+          19,
+          19
+        ],
+        [
+          26,
+          26
+        ]
+      ]
+    },
+    "isaiah-53": {
+      "summary": "Taught across 1 passage (The Strong Man) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          12,
+          12
+        ]
+      ]
+    },
+    "isaiah-58": {
+      "summary": "Taught across 1 passage (The Strong Man) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          12,
+          12
+        ]
+      ]
+    },
+    "isaiah-62": {
+      "summary": "Taught across 1 passage (Intercession · Vigilance in Prayer) by Ezekiel Oiganji.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          6,
+          7
+        ]
+      ]
+    },
+    "jeremiah-6": {
+      "summary": "Standing at the crossroads to ask for the ancient paths where rest for the soul is found.",
+      "count": 6,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          16,
+          16
+        ]
+      ]
+    },
+    "jeremiah-17": {
+      "summary": "Taught across 1 passage (Discernment) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          9,
+          9
+        ]
+      ]
+    },
+    "jeremiah-20": {
+      "summary": "Taught across 1 passage (The Anointing and Power) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          9,
+          9
+        ]
+      ]
+    },
+    "jeremiah-23": {
+      "summary": "Taught across 1 passage (Prophetic Accuracy · Prophetic Posture) by Gideon Odoma.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          28,
+          28
+        ]
+      ]
+    },
+    "ezekiel-8": {
+      "summary": "God brings Ezekiel through the wall to see hidden spiritual realities in the land.",
+      "count": 7,
+      "wholeChapter": true,
+      "ranges": [
+        [
+          5,
+          16
+        ]
+      ]
+    },
+    "ezekiel-22": {
+      "summary": "Taught across 3 passages (Intercession · Spiritual Mapping · Vigilance in Prayer) by Ezekiel Oiganji & Arome Osayi.",
+      "count": 3,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          30,
+          30
+        ]
+      ]
+    },
+    "daniel-6": {
+      "summary": "Taught across 3 passages (Workplace Presence · Blameless Character · Prayer Altar Protocols) by Daniel Ogidi & Arome Osayi.",
+      "count": 3,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          3,
+          4
+        ],
+        [
+          10,
+          10
+        ]
+      ]
+    },
+    "daniel-7": {
+      "summary": "Taught across 1 passage (Rank, Law & Warfare) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          9,
+          10
+        ]
+      ]
+    },
+    "daniel-9": {
+      "summary": "Taught across 1 passage (The Life of Prayer) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    "daniel-10": {
+      "summary": "Fasting, persevering prayer, and contending with territorial spiritual resistance.",
+      "count": 7,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          12,
+          14
+        ]
+      ]
+    },
+    "hosea-4": {
+      "summary": "Taught across 1 passage (Biblical Hermeneutics · Accountability · Pulpit Stewardship) by Daniel Ogidi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          6,
+          6
+        ]
+      ]
+    },
+    "obadiah-1": {
+      "summary": "Deliverance, holiness, and possessing our Kingdom inheritance upon Mount Zion.",
+      "count": 10,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          17,
+          17
+        ]
+      ]
+    },
+    "habakkuk-2": {
+      "summary": "Standing upon the prophetic watchtower in humility to see what God will speak.",
+      "count": 10,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          4
+        ]
+      ]
+    },
+    "zechariah-3": {
+      "summary": "Taught across 1 passage (Rank, Law & Warfare) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          4
+        ]
+      ]
+    },
+    "zechariah-4": {
+      "summary": "Taught across 3 passages (The Anointing and Power · Walking with God) by Arome Osayi.",
+      "count": 3,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          6,
+          6
+        ],
+        [
+          10,
+          10
+        ]
+      ]
+    },
+    "malachi-3": {
+      "summary": "Taught across 2 passages (The Anointing and Power · Discernment) by Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          2,
+          3
+        ],
+        [
+          6,
+          6
+        ]
+      ]
+    },
+    "malachi-4": {
+      "summary": "Taught across 1 passage (Apostolic Blueprint · Humility in Leadership) by Tony George Audu.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          6,
+          6
+        ]
+      ]
+    },
+    "matthew-3": {
+      "summary": "Taught across 2 passages (Baptism of Fire · Pentecostal Fire · The Anointing and Power) by Gideon Odoma & Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          11,
+          12
+        ]
+      ]
+    },
+    "matthew-4": {
+      "summary": "Taught across 3 passages (Behold The Man) by Arome Osayi.",
+      "count": 3,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          8,
+          10
+        ]
+      ]
+    },
+    "matthew-5": {
+      "summary": "Taught across 1 passage (Cultural Compromise · Mind Renewal) by Tolu Agboola.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          13,
+          16
+        ]
+      ]
+    },
+    "matthew-6": {
+      "summary": "The inner chamber and the architecture of the Lord’s Prayer.",
+      "count": 13,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          5,
+          13
+        ],
+        [
+          16,
+          18
+        ]
+      ]
+    },
+    "matthew-7": {
+      "summary": "Taught across 2 passages (Discernment) by Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          5
+        ],
+        [
+          15,
+          20
+        ]
+      ]
+    },
+    "matthew-8": {
+      "summary": "Taught across 1 passage (Rank, Law & Warfare) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          8,
+          9
+        ]
+      ]
+    },
+    "matthew-11": {
+      "summary": "Taught across 1 passage (Ancient Paths · Holiness & Purity) by Daniel Ogidi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          28,
+          29
+        ]
+      ]
+    },
+    "matthew-12": {
+      "summary": "Binding the strong man and accounting for every idle word.",
+      "count": 19,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          28,
+          30
+        ],
+        [
+          34,
+          37
+        ]
+      ]
+    },
+    "matthew-16": {
+      "summary": "Taught across 2 passages (Rank, Law & Warfare · Mastery over the Flesh) by Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          19,
+          19
+        ],
+        [
+          22,
+          24
+        ]
+      ]
+    },
+    "matthew-18": {
+      "summary": "Taught across 3 passages (Guarding the Flock · Church Governance · Corporate Prayer) by Daniel Ogidi, Gideon Odoma +1.",
+      "count": 3,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          15,
+          17
+        ],
+        [
+          19,
+          20
+        ]
+      ]
+    },
+    "matthew-26": {
+      "summary": "Taught across 2 passages (Preferred Interpretation · Consecration · Vigilance in Prayer) by Daniel Ogidi & Ezekiel Oiganji.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          39,
+          39
+        ],
+        [
+          41,
+          41
+        ]
+      ]
+    },
+    "matthew-28": {
+      "summary": "Taught across 1 passage (Calling & Commissioning · Kingdom Stewardship) by Daniel Ogidi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          18,
+          20
+        ]
+      ]
+    },
+    "mark-1": {
+      "summary": "Taught across 2 passages (Inner Chamber · Prayer Altar Protocols · The Life of Prayer) by Tolu Agboola & Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          35,
+          35
+        ]
+      ]
+    },
+    "mark-3": {
+      "summary": "Taught across 2 passages (The Strong Man) by Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          27,
+          27
+        ]
+      ]
+    },
+    "mark-11": {
+      "summary": "Taught across 1 passage (The Power of Your Words) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          23,
+          23
+        ]
+      ]
+    },
+    "luke-1": {
+      "summary": "Taught across 2 passages (Apologetics · Exegesis & Context · Walking with God) by Daniel Ogidi & Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          4
+        ],
+        [
+          80,
+          80
+        ]
+      ]
+    },
+    "luke-4": {
+      "summary": "Taught across 4 passages (Rank, Law & Warfare · Behold The Man · The Anointing and Power) by Arome Osayi.",
+      "count": 4,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          5,
+          8
+        ],
+        [
+          18,
+          19
+        ]
+      ]
+    },
+    "luke-5": {
+      "summary": "Taught across 2 passages (Walking with God · The Life of Prayer) by Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          5,
+          5
+        ],
+        [
+          16,
+          16
+        ]
+      ]
+    },
+    "luke-6": {
+      "summary": "Taught across 2 passages (The Power of Your Words · Substructure vs Superstructure · Apostolic Blueprint) by Arome Osayi & Gideon Odoma.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          45,
+          45
+        ],
+        [
+          48,
+          48
+        ]
+      ]
+    },
+    "luke-9": {
+      "summary": "Taught across 7 passages (Fallen Self · Cross & Self-Denial · First Love) by Gideon Odoma, Tolu Agboola +1.",
+      "count": 7,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          23,
+          24
+        ],
+        [
+          62,
+          62
+        ]
+      ]
+    },
+    "luke-10": {
+      "summary": "Taught across 7 passages (Binding the Strong Man · Authority in the Spirit · Dual-Realm Citizenship) by Daniel Ogidi, Gideon Odoma +1.",
+      "count": 7,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          19,
+          20
+        ],
+        [
+          33,
+          34
+        ]
+      ]
+    },
+    "luke-11": {
+      "summary": "The pattern of prayer, the finger of God, and keeping the house occupied.",
+      "count": 21,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          1
+        ],
+        [
+          14,
+          22
+        ],
+        [
+          24,
+          26
+        ]
+      ]
+    },
+    "luke-14": {
+      "summary": "Taught across 1 passage (Mastery over the Flesh) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          27,
+          27
+        ]
+      ]
+    },
+    "luke-16": {
+      "summary": "Taught across 1 passage (Mastery over the Flesh) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          10,
+          10
+        ]
+      ]
+    },
+    "luke-17": {
+      "summary": "Taught across 1 passage (The Power of Your Words) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          15,
+          19
+        ]
+      ]
+    },
+    "luke-18": {
+      "summary": "The persistent widow and why men ought always to pray and not faint.",
+      "count": 15,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          1
+        ],
+        [
+          7,
+          8
+        ]
+      ]
+    },
+    "luke-24": {
+      "summary": "Taught across 10 passages (Christological Lens · Exegesis & Context · Walking with God) by Gideon Odoma, Tony George Audu +1.",
+      "count": 10,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          25,
+          27
+        ],
+        [
+          44,
+          45
+        ],
+        [
+          49,
+          49
+        ]
+      ]
+    },
+    "john-4": {
+      "summary": "Taught across 1 passage (Behold The Man) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          23,
+          24
+        ]
+      ]
+    },
+    "john-5": {
+      "summary": "Jesus heals at Bethesda and reveals that all Scripture testifies of Him.",
+      "count": 7,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          19,
+          19
+        ],
+        [
+          39,
+          39
+        ]
+      ]
+    },
+    "john-8": {
+      "summary": "Taught across 3 passages (Deliverance · No Vacancy Consecration · The Strong Man) by Daniel Ogidi & Arome Osayi.",
+      "count": 3,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          31,
+          32
+        ],
+        [
+          44,
+          44
+        ]
+      ]
+    },
+    "john-10": {
+      "summary": "Taught across 5 passages (Justification by Faith · Salvation by Grace · Behold The Man) by Daniel Ogidi & Arome Osayi.",
+      "count": 5,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          1
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          27,
+          27
+        ]
+      ]
+    },
+    "john-12": {
+      "summary": "Taught across 1 passage (Mastery over the Flesh) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          24,
+          25
+        ]
+      ]
+    },
+    "john-15": {
+      "summary": "The True Vine, the Husbandman, and abiding in organic union with Christ.",
+      "count": 16,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          2
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          7,
+          8
+        ]
+      ]
+    },
+    "john-16": {
+      "summary": "Jesus forewarns His disciples against offense and promises the Spirit of truth.",
+      "count": 9,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          4
+        ],
+        [
+          13,
+          13
+        ]
+      ]
+    },
+    "john-17": {
+      "summary": "Taught across 1 passage (Knowledge of the Father · Discernment) by Daniel Ogidi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    "john-19": {
+      "summary": "Taught across 2 passages (Pattern Man · Church Governance · Behold The Man) by Gideon Odoma & Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          5,
+          5
+        ]
+      ]
+    },
+    "acts-1": {
+      "summary": "Taught across 7 passages (The Anointing and Power · Anointing & Power · Holy Spirit Fellowship) by Arome Osayi, Gideon Odoma +1.",
+      "count": 7,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          4,
+          5
+        ],
+        [
+          8,
+          8
+        ],
+        [
+          14,
+          14
+        ]
+      ]
+    },
+    "acts-2": {
+      "summary": "The Day of Pentecost—tarrying in unity, rushing fire, and apostolic witness.",
+      "count": 11,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          4
+        ],
+        [
+          14,
+          14
+        ],
+        [
+          36,
+          36
+        ],
+        [
+          42,
+          42
+        ]
+      ]
+    },
+    "acts-3": {
+      "summary": "Taught across 1 passage (The Anointing and Power) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          12,
+          13
+        ]
+      ]
+    },
+    "acts-4": {
+      "summary": "Taught across 9 passages (The Power of Your Words · The Life of Prayer · Pentecostal Fire) by Arome Osayi, Gideon Odoma +1.",
+      "count": 9,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          19,
+          20
+        ],
+        [
+          24,
+          31
+        ],
+        [
+          33,
+          33
+        ]
+      ]
+    },
+    "acts-6": {
+      "summary": "Protecting apostolic priorities: continual prayer and the ministry of the Word.",
+      "count": 8,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          4
+        ]
+      ]
+    },
+    "acts-9": {
+      "summary": "Taught across 1 passage (Bridge Technology · Alignment with Heaven · Inner Chamber) by Tolu Agboola.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          6,
+          6
+        ]
+      ]
+    },
+    "acts-10": {
+      "summary": "Taught across 1 passage (The Anointing and Power) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          38,
+          38
+        ]
+      ]
+    },
+    "acts-13": {
+      "summary": "Taught across 2 passages (Alignment with Heaven · Impartation · Calling & Commissioning) by Tony George Audu & Daniel Ogidi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    "acts-14": {
+      "summary": "Taught across 1 passage (The Anointing and Power) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          14,
+          15
+        ]
+      ]
+    },
+    "acts-16": {
+      "summary": "Taught across 1 passage (The Strong Man) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          31,
+          31
+        ]
+      ]
+    },
+    "acts-17": {
+      "summary": "Taught across 3 passages (Bible Study Habits · Exegesis & Context · Discernment) by Gideon Odoma & Daniel Ogidi.",
+      "count": 3,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          11,
+          11
+        ],
+        [
+          22,
+          31
+        ]
+      ]
+    },
+    "acts-19": {
+      "summary": "Paul in Ephesus—discipleship, spiritual confrontation, and the prevailing Word.",
+      "count": 9,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          13,
+          16
+        ],
+        [
+          18,
+          20
+        ]
+      ]
+    },
+    "acts-20": {
+      "summary": "Taught across 3 passages (Doctrinal Soundness · Exegesis & Context · Calling & Commissioning) by Daniel Ogidi.",
+      "count": 3,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          27,
+          28
+        ]
+      ]
+    },
+    "acts-26": {
+      "summary": "Taught across 1 passage (The Strong Man) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          18,
+          18
+        ]
+      ]
+    },
+    "romans-1": {
+      "summary": "Taught across 2 passages (Behold The Man) by Arome Osayi & Daniel Ogidi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          16,
+          16
+        ]
+      ]
+    },
+    "romans-3": {
+      "summary": "Taught across 3 passages (Behold The Man · Justification by Faith · Consecration) by Arome Osayi & Daniel Ogidi.",
+      "count": 3,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          23,
+          24
+        ]
+      ]
+    },
+    "romans-5": {
+      "summary": "Taught across 6 passages (Justification by Faith · Salvation by Grace · Behold The Man) by Daniel Ogidi & Arome Osayi.",
+      "count": 6,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          2
+        ],
+        [
+          8,
+          8
+        ],
+        [
+          12,
+          12
+        ]
+      ]
+    },
+    "romans-6": {
+      "summary": "Taught across 6 passages (Mastery over the Flesh · The Consecrated Life · The Strong Man) by Arome Osayi.",
+      "count": 6,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          6,
+          7
+        ],
+        [
+          11,
+          13
+        ]
+      ]
+    },
+    "romans-7": {
+      "summary": "Taught across 1 passage (Mastery over the Flesh) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          18,
+          19
+        ]
+      ]
+    },
+    "romans-8": {
+      "summary": "Walking after the Spirit, mortifying the deeds of the body, and being conformed to Christ.",
+      "count": 20,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          2
+        ],
+        [
+          5,
+          8
+        ],
+        [
+          13,
+          14
+        ],
+        [
+          16,
+          16
+        ],
+        [
+          26,
+          27
+        ],
+        [
+          29,
+          29
+        ],
+        [
+          33,
+          34
+        ]
+      ]
+    },
+    "romans-10": {
+      "summary": "Taught across 4 passages (Idle Words · Confession & Faith · The Power of Your Words) by Daniel Ogidi & Arome Osayi.",
+      "count": 4,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          9,
+          10
+        ],
+        [
+          17,
+          17
+        ]
+      ]
+    },
+    "romans-11": {
+      "summary": "Taught across 1 passage (Behold The Man) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          36,
+          36
+        ]
+      ]
+    },
+    "romans-12": {
+      "summary": "Consecration of the body and renewal of the mind as reasonable spiritual service.",
+      "count": 29,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          2
+        ],
+        [
+          11,
+          11
+        ]
+      ]
+    },
+    "romans-13": {
+      "summary": "Taught across 2 passages (Mastery over the Flesh) by Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          14,
+          14
+        ]
+      ]
+    },
+    "romans-14": {
+      "summary": "Taught across 1 passage (The Strong Man) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          17,
+          17
+        ]
+      ]
+    },
+    "romans-15": {
+      "summary": "Taught across 1 passage (Prescription vs Description · Exegesis & Context) by Gideon Odoma.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          4,
+          4
+        ]
+      ]
+    },
+    "1-corinthians-1": {
+      "summary": "Taught across 1 passage (The Anointing and Power) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          27,
+          29
+        ]
+      ]
+    },
+    "1-corinthians-2": {
+      "summary": "Taught across 2 passages (The Anointing and Power · Hearing God · Holy Spirit Fellowship) by Arome Osayi & Daniel Ogidi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          4,
+          5
+        ],
+        [
+          12,
+          12
+        ]
+      ]
+    },
+    "1-corinthians-3": {
+      "summary": "Wise masterbuilding—laying the one foundation which is Jesus Christ.",
+      "count": 15,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          5,
+          15
+        ]
+      ]
+    },
+    "1-corinthians-4": {
+      "summary": "Taught across 1 passage (Ministerial Ethics · Calling & Commissioning) by Daniel Ogidi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          2
+        ]
+      ]
+    },
+    "1-corinthians-6": {
+      "summary": "Taught across 4 passages (Mastery over the Flesh · Behold The Man · The Consecrated Life) by Arome Osayi.",
+      "count": 4,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          12,
+          12
+        ],
+        [
+          17,
+          17
+        ],
+        [
+          19,
+          20
+        ]
+      ]
+    },
+    "1-corinthians-9": {
+      "summary": "Taught across 5 passages (Mastery over the Flesh · Spiritual Mapping · Spiritual Warfare) by Arome Osayi, Ezekiel Oiganji +1.",
+      "count": 5,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          24,
+          27
+        ]
+      ]
+    },
+    "1-corinthians-10": {
+      "summary": "Taught across 2 passages (The Power of Your Words · Prescription vs Description · Bible Study Habits) by Arome Osayi & Gideon Odoma.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          10,
+          11
+        ]
+      ]
+    },
+    "1-corinthians-12": {
+      "summary": "Taught across 1 passage (Discernment) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    "1-corinthians-13": {
+      "summary": "Taught across 1 passage (Discernment) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          4,
+          7
+        ]
+      ]
+    },
+    "1-corinthians-14": {
+      "summary": "Taught across 8 passages (The Life of Prayer · Praying in Tongues · Cycle of Prayer) by Arome Osayi, Gideon Odoma +1.",
+      "count": 8,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          2,
+          2
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          14,
+          15
+        ],
+        [
+          29,
+          29
+        ],
+        [
+          40,
+          40
+        ]
+      ]
+    },
+    "1-corinthians-15": {
+      "summary": "Taught across 4 passages (Apologetics · Exegesis & Context · Walking with God) by Daniel Ogidi & Arome Osayi.",
+      "count": 4,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          3,
+          8
+        ],
+        [
+          10,
+          10
+        ],
+        [
+          45,
+          49
+        ]
+      ]
+    },
+    "2-corinthians-2": {
+      "summary": "Taught across 1 passage (The Strong Man) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          11,
+          11
+        ]
+      ]
+    },
+    "2-corinthians-3": {
+      "summary": "Taught across 2 passages (Walking with God · Holy Spirit Fellowship · Consecration) by Arome Osayi & Gideon Odoma.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          5,
+          5
+        ],
+        [
+          18,
+          18
+        ]
+      ]
+    },
+    "2-corinthians-4": {
+      "summary": "Taught across 5 passages (Pulpit Stewardship · Blameless Character · Personal Deliverance) by Daniel Ogidi, Ezekiel Oiganji +2.",
+      "count": 5,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          2,
+          2
+        ],
+        [
+          7,
+          7
+        ],
+        [
+          13,
+          13
+        ]
+      ]
+    },
+    "2-corinthians-5": {
+      "summary": "Taught across 3 passages (Walking with God · The Consecrated Life · Mastery over the Flesh) by Arome Osayi.",
+      "count": 3,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          7,
+          7
+        ],
+        [
+          15,
+          15
+        ],
+        [
+          17,
+          17
+        ]
+      ]
+    },
+    "2-corinthians-8": {
+      "summary": "Taught across 2 passages (Accountability · Church Governance · Ministerial Ethics) by Daniel Ogidi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          21,
+          21
+        ]
+      ]
+    },
+    "2-corinthians-9": {
+      "summary": "Taught across 1 passage (Walking with God) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          8,
+          8
+        ]
+      ]
+    },
+    "2-corinthians-10": {
+      "summary": "Mighty spiritual weapons pulling down strongholds and casting down imaginations.",
+      "count": 13,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          3,
+          5
+        ]
+      ]
+    },
+    "2-corinthians-11": {
+      "summary": "Taught across 2 passages (Doctrinal Soundness · Freshness of Truth · Discernment) by Gideon Odoma & Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          3,
+          3
+        ],
+        [
+          14,
+          14
+        ]
+      ]
+    },
+    "2-corinthians-12": {
+      "summary": "Taught across 5 passages (Peniel Encounters · Humility in Leadership · Enos & Calling on God) by Gideon Odoma, Tolu Agboola +1.",
+      "count": 5,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          9,
+          10
+        ]
+      ]
+    },
+    "galatians-1": {
+      "summary": "Taught across 1 passage (Substructure vs Superstructure · Consecration) by Gideon Odoma.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          17,
+          18
+        ]
+      ]
+    },
+    "galatians-2": {
+      "summary": "Taught across 4 passages (Mastery of Flesh · Appetite Mastery · Behold The Man) by Gideon Odoma & Arome Osayi.",
+      "count": 4,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          20,
+          20
+        ]
+      ]
+    },
+    "galatians-3": {
+      "summary": "Taught across 2 passages (The Consecrated Life · The Strong Man) by Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          2,
+          3
+        ],
+        [
+          13,
+          14
+        ]
+      ]
+    },
+    "galatians-4": {
+      "summary": "Taught across 6 passages (Issachar Anointing · Alignment with Heaven · Walking with God) by Gideon Odoma & Arome Osayi.",
+      "count": 6,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          4,
+          4
+        ],
+        [
+          19,
+          19
+        ]
+      ]
+    },
+    "galatians-5": {
+      "summary": "Walking in the Spirit so we do not fulfill the lust of the flesh.",
+      "count": 12,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          1
+        ],
+        [
+          16,
+          17
+        ],
+        [
+          19,
+          25
+        ]
+      ]
+    },
+    "galatians-6": {
+      "summary": "Taught across 2 passages (Guarding the Flock · Church Governance · Mastery over the Flesh) by Daniel Ogidi & Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          2
+        ],
+        [
+          14,
+          14
+        ]
+      ]
+    },
+    "ephesians-1": {
+      "summary": "Taught across 1 passage (Rank, Law & Warfare) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          20,
+          22
+        ]
+      ]
+    },
+    "ephesians-2": {
+      "summary": "Seated together in heavenly places and built upon the foundation of apostles and prophets.",
+      "count": 13,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          5,
+          6
+        ],
+        [
+          8,
+          10
+        ],
+        [
+          20,
+          22
+        ]
+      ]
+    },
+    "ephesians-4": {
+      "summary": "Taught across 12 passages (The Life of Prayer · Apostolic Blueprint · Behold the Man) by Arome Osayi, Gideon Odoma +2.",
+      "count": 12,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          3,
+          3
+        ],
+        [
+          11,
+          15
+        ],
+        [
+          22,
+          24
+        ],
+        [
+          26,
+          27
+        ],
+        [
+          29,
+          29
+        ]
+      ]
+    },
+    "ephesians-5": {
+      "summary": "Taught across 4 passages (Issachar Anointing · Vigilance in Prayer · Consecration) by Gideon Odoma, Daniel Ogidi +1.",
+      "count": 4,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          15,
+          18
+        ]
+      ]
+    },
+    "ephesians-6": {
+      "summary": "Standing in the whole armour of God against spiritual wickedness in high places.",
+      "count": 18,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          10,
+          18
+        ]
+      ]
+    },
+    "philippians-1": {
+      "summary": "Taught across 1 passage (Discernment) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          9,
+          10
+        ]
+      ]
+    },
+    "philippians-2": {
+      "summary": "Taught across 5 passages (Mastery over the Flesh · Behold The Man · The Power of Your Words) by Arome Osayi.",
+      "count": 5,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          3,
+          9
+        ],
+        [
+          14,
+          15
+        ]
+      ]
+    },
+    "philippians-3": {
+      "summary": "Taught across 2 passages (Product-Based Christianity · Cross & Self-Denial · Rank, Law & Warfare) by Tolu Agboola & Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          7,
+          10
+        ],
+        [
+          20,
+          20
+        ]
+      ]
+    },
+    "philippians-4": {
+      "summary": "Taught across 5 passages (Cycle of Prayer · Intercession · Mind Renewal) by Gideon Odoma & Arome Osayi.",
+      "count": 5,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          6,
+          8
+        ],
+        [
+          19,
+          19
+        ]
+      ]
+    },
+    "colossians-1": {
+      "summary": "Taught across 2 passages (The Strong Man · Celebrity Culture · Humility in Leadership) by Arome Osayi & Tolu Agboola.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          13,
+          13
+        ],
+        [
+          18,
+          18
+        ]
+      ]
+    },
+    "colossians-2": {
+      "summary": "Taught across 7 passages (Doctrinal Soundness · Freshness of Truth · Apostolic Blueprint) by Gideon Odoma, Arome Osayi +1.",
+      "count": 7,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          8,
+          8
+        ],
+        [
+          14,
+          15
+        ],
+        [
+          20,
+          23
+        ]
+      ]
+    },
+    "colossians-3": {
+      "summary": "Setting affections above and carrying divine presence into daily marketplace labor.",
+      "count": 13,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          3
+        ],
+        [
+          9,
+          12
+        ],
+        [
+          16,
+          16
+        ],
+        [
+          23,
+          24
+        ]
+      ]
+    },
+    "colossians-4": {
+      "summary": "Taught across 2 passages (Acts 6:4 Order · Pulpit Stewardship · Endurance in Ministry) by Tolu Agboola & Tony George Audu.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          2,
+          4
+        ],
+        [
+          17,
+          17
+        ]
+      ]
+    },
+    "1-thessalonians-5": {
+      "summary": "Taught across 5 passages (Workplace Presence · Cycle of Prayer · Alignment with Heaven) by Daniel Ogidi, Gideon Odoma +1.",
+      "count": 5,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          17,
+          17
+        ],
+        [
+          20,
+          21
+        ]
+      ]
+    },
+    "1-timothy-2": {
+      "summary": "Taught across 1 passage (The Life of Prayer) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          4
+        ]
+      ]
+    },
+    "1-timothy-3": {
+      "summary": "Character qualifications for spiritual oversight in the household of God.",
+      "count": 14,
+      "wholeChapter": true,
+      "ranges": [
+        [
+          1,
+          7
+        ]
+      ]
+    },
+    "1-timothy-4": {
+      "summary": "Taught across 4 passages (Mastery over the Flesh · Impartation · Consecration) by Arome Osayi, Tony George Audu +1.",
+      "count": 4,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          4,
+          5
+        ],
+        [
+          14,
+          14
+        ],
+        [
+          16,
+          16
+        ]
+      ]
+    },
+    "2-timothy-1": {
+      "summary": "Stirring up the gift of God and refusing the spirit of fear.",
+      "count": 10,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          6,
+          8
+        ]
+      ]
+    },
+    "2-timothy-2": {
+      "summary": "Rightly dividing the word of truth and consecrating oneself as a vessel unto honour.",
+      "count": 30,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          2,
+          4
+        ],
+        [
+          14,
+          15
+        ],
+        [
+          20,
+          21
+        ],
+        [
+          24,
+          25
+        ]
+      ]
+    },
+    "2-timothy-3": {
+      "summary": "Taught across 3 passages (Product-Based Christianity · Cross & Self-Denial · Bible Study Habits) by Tolu Agboola & Gideon Odoma.",
+      "count": 3,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          12,
+          12
+        ],
+        [
+          16,
+          17
+        ]
+      ]
+    },
+    "2-timothy-4": {
+      "summary": "Taught across 5 passages (Calling & Commissioning · Impartation · Pulpit Stewardship) by Tony George Audu, Daniel Ogidi +1.",
+      "count": 5,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          5
+        ],
+        [
+          13,
+          13
+        ]
+      ]
+    },
+    "titus-2": {
+      "summary": "Taught across 2 passages (Pulpit Stewardship · Blameless Character · Mastery over the Flesh) by Daniel Ogidi & Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          7,
+          8
+        ],
+        [
+          11,
+          12
+        ]
+      ]
+    },
+    "titus-3": {
+      "summary": "Taught across 1 passage (The Consecrated Life) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          5,
+          5
+        ]
+      ]
+    },
+    "hebrews-1": {
+      "summary": "Taught across 2 passages (Hearing God · Discernment · Prescription vs Description) by Daniel Ogidi & Gideon Odoma.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          2
+        ]
+      ]
+    },
+    "hebrews-2": {
+      "summary": "Taught across 1 passage (Rank, Law & Warfare) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          6,
+          9
+        ]
+      ]
+    },
+    "hebrews-3": {
+      "summary": "Taught across 1 passage (The Power of Your Words) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    "hebrews-4": {
+      "summary": "Taught across 2 passages (Bible Study Habits · Doctrinal Soundness · Walking with God) by Gideon Odoma & Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          12,
+          12
+        ],
+        [
+          16,
+          16
+        ]
+      ]
+    },
+    "hebrews-5": {
+      "summary": "Taught across 3 passages (Discernment · Faith & Obedience) by Daniel Ogidi & Arome Osayi.",
+      "count": 3,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          14,
+          14
+        ]
+      ]
+    },
+    "hebrews-8": {
+      "summary": "Taught across 1 passage (Apostolic Blueprint · Substructure vs Superstructure) by Gideon Odoma.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          5,
+          5
+        ]
+      ]
+    },
+    "hebrews-9": {
+      "summary": "Taught across 1 passage (The Consecrated Life) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          13,
+          14
+        ]
+      ]
+    },
+    "hebrews-10": {
+      "summary": "Taught across 3 passages (The Consecrated Life · The Power of Your Words · The Strong Man) by Arome Osayi.",
+      "count": 3,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          14,
+          14
+        ],
+        [
+          23,
+          23
+        ],
+        [
+          38,
+          39
+        ]
+      ]
+    },
+    "hebrews-11": {
+      "summary": "The Hall of Faith—walking out in obedience like Abraham toward God’s city.",
+      "count": 8,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          6,
+          6
+        ],
+        [
+          8,
+          10
+        ]
+      ]
+    },
+    "hebrews-12": {
+      "summary": "Taught across 2 passages (Behold The Man · Rank, Law & Warfare) by Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          2,
+          2
+        ],
+        [
+          24,
+          24
+        ]
+      ]
+    },
+    "hebrews-13": {
+      "summary": "Taught across 3 passages (Blameless Character · Accountability · The Power of Your Words) by Daniel Ogidi, Arome Osayi +1.",
+      "count": 3,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          4,
+          4
+        ],
+        [
+          15,
+          15
+        ],
+        [
+          20,
+          21
+        ]
+      ]
+    },
+    "james-1": {
+      "summary": "Taught across 3 passages (Clinical Referral Boundaries · Counseling Boundaries · Discernment) by Daniel Ogidi, Arome Osayi +1.",
+      "count": 3,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          5,
+          5
+        ],
+        [
+          14,
+          15
+        ],
+        [
+          22,
+          22
+        ]
+      ]
+    },
+    "james-2": {
+      "summary": "Taught across 1 passage (Walking with God) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          17,
+          18
+        ]
+      ]
+    },
+    "james-3": {
+      "summary": "Taught across 6 passages (Pulpit Stewardship · Doctrinal Soundness · Ministerial Ethics) by Daniel Ogidi & Arome Osayi.",
+      "count": 6,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          2
+        ],
+        [
+          5,
+          10
+        ]
+      ]
+    },
+    "james-4": {
+      "summary": "Taught across 2 passages (Preferred Interpretation · Consecration · Personal Deliverance) by Daniel Ogidi & Ezekiel Oiganji.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          3,
+          3
+        ],
+        [
+          7,
+          7
+        ]
+      ]
+    },
+    "1-peter-1": {
+      "summary": "Taught across 1 passage (The Strong Man) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          18,
+          19
+        ]
+      ]
+    },
+    "1-peter-2": {
+      "summary": "Taught across 3 passages (Quarry Site · Consecration · The Consecrated Life) by Ezekiel Oiganji, Arome Osayi +1.",
+      "count": 3,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          5,
+          5
+        ],
+        [
+          9,
+          9
+        ]
+      ]
+    },
+    "1-peter-3": {
+      "summary": "Sanctifying the Lord God in the heart and giving a reasoned answer for Christian hope.",
+      "count": 5,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          7,
+          7
+        ],
+        [
+          15,
+          15
+        ]
+      ]
+    },
+    "1-peter-5": {
+      "summary": "Taught across 9 passages (Calling & Commissioning · Humility in Leadership · Counseling Boundaries) by Daniel Ogidi, Arome Osayi +1.",
+      "count": 9,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          2,
+          4
+        ],
+        [
+          6,
+          8
+        ],
+        [
+          10,
+          10
+        ]
+      ]
+    },
+    "2-peter-1": {
+      "summary": "Taught across 2 passages (Mastery over the Flesh · Biblical Hermeneutics · Exegesis & Context) by Arome Osayi & Daniel Ogidi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          5,
+          7
+        ],
+        [
+          20,
+          21
+        ]
+      ]
+    },
+    "2-peter-3": {
+      "summary": "Taught across 2 passages (Doctrinal Soundness · Exegesis & Context · Biblical Hermeneutics) by Daniel Ogidi & Gideon Odoma.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          15,
+          16
+        ]
+      ]
+    },
+    "1-john-2": {
+      "summary": "The abiding inward unction that teaches all things and guards believers in truth.",
+      "count": 9,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          2
+        ],
+        [
+          15,
+          17
+        ],
+        [
+          20,
+          20
+        ],
+        [
+          27,
+          27
+        ]
+      ]
+    },
+    "1-john-3": {
+      "summary": "Taught across 1 passage (The Strong Man) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          8,
+          8
+        ]
+      ]
+    },
+    "1-john-4": {
+      "summary": "Taught across 5 passages (Discernment · Faith & Obedience · Rank, Law & Warfare) by Daniel Ogidi & Arome Osayi.",
+      "count": 5,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          1,
+          3
+        ],
+        [
+          18,
+          18
+        ]
+      ]
+    },
+    "1-john-5": {
+      "summary": "Taught across 2 passages (Rank, Law & Warfare · Behold The Man) by Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          14,
+          15
+        ],
+        [
+          21,
+          21
+        ]
+      ]
+    },
+    "jude-1": {
+      "summary": "Taught across 5 passages (Apologetics · Doctrinal Soundness · School of Ministry 2026) by Daniel Ogidi, Gideon Odoma +1.",
+      "count": 5,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          3,
+          3
+        ],
+        [
+          20,
+          20
+        ]
+      ]
+    },
+    "revelation-2": {
+      "summary": "Christ’s letter to Ephesus—commending discernment yet calling them back to first love.",
+      "count": 12,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          2,
+          5
+        ]
+      ]
+    },
+    "revelation-5": {
+      "summary": "Taught across 2 passages (Incense & Worship · Intercession · The Life of Prayer) by Gideon Odoma & Arome Osayi.",
+      "count": 2,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          8,
+          8
+        ]
+      ]
+    },
+    "revelation-8": {
+      "summary": "Taught across 1 passage (Incense & Worship · Intercession) by Gideon Odoma.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          3,
+          5
+        ]
+      ]
+    },
+    "revelation-12": {
+      "summary": "Taught across 3 passages (The Power of Your Words · Justification by Faith · Courts of Heaven) by Arome Osayi & Daniel Ogidi.",
+      "count": 3,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          10,
+          11
+        ]
+      ]
+    },
+    "revelation-19": {
+      "summary": "Taught across 1 passage (The Power of Your Words) by Arome Osayi.",
+      "count": 1,
+      "wholeChapter": false,
+      "ranges": [
+        [
+          10,
+          10
+        ]
+      ]
+    }
+  }
+}

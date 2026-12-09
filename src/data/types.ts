@@ -285,6 +285,75 @@ export interface BibleChapterTeaching {
   verses: Record<string, BibleVerseTeaching[]>;
 }
 
+export type BibleTeachingSourceKind =
+  | 'curated'
+  | 'moment'
+  | 'devotion'
+  | 'expanded-lesson'
+  | 'core-lesson'
+  | 'supplement';
+
+export interface BiblePassageTeaching {
+  id: string;
+  chapterId: string;
+  verseStart: number | null;
+  verseEnd: number | null;
+  label: string;
+  sourceKind: BibleTeachingSourceKind;
+  sourceLabel: string;
+  teacher: string;
+  teacherFull: string;
+  title: string;
+  summary: string;
+  quote?: string;
+  videoId?: string;
+  startSeconds?: number;
+  clipEnd?: number;
+  isCompanionClip?: boolean;
+  companionTeacher?: string;
+  companionTitle?: string;
+  lessonId?: string;
+  pathId?: string;
+  themes?: string[];
+}
+
+export interface BibleChapterTeachingIndex {
+  summary: string;
+  passages: BiblePassageTeaching[];
+}
+
+export interface BibleTeachingsStats {
+  books: number;
+  chapters: number;
+  distinctVerses: number;
+  passages: number;
+  rangePassages: number;
+  wholeChapterPassages: number;
+  byTeacher: Record<string, number>;
+  bySource: Record<BibleTeachingSourceKind, number>;
+}
+
+export interface BibleTeachingsIndexFile {
+  version: number;
+  stats: BibleTeachingsStats;
+  chapters: Record<string, BibleChapterTeachingIndex>;
+}
+
+export interface BibleTeachingsCompactMap {
+  version: number;
+  stats: BibleTeachingsStats;
+  books: Record<string, { chapters: number[]; passageCount: number }>;
+  chapters: Record<
+    string,
+    {
+      summary: string;
+      count: number;
+      wholeChapter: boolean;
+      ranges: [number, number][];
+    }
+  >;
+}
+
 export interface WellKnownPassage {
   label: string;
   keywords: string[];

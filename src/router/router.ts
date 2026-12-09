@@ -64,8 +64,9 @@ export function parseRoute(pathname: string, search: string): AppRoute {
   if (parts[0] === 'bible') {
     const bookSlug = parts[1] || 'john';
     const chapter = Math.max(1, Number(parts[2]) || (parts[1] ? 1 : 16));
-    const vRaw = params.get('v');
-    const verse = vRaw && Number.isFinite(Number(vRaw)) ? Number(vRaw) : undefined;
+    const vRaw = params.get('v') ?? parts[3];
+    const verse =
+      vRaw && Number.isFinite(Number(vRaw)) && Number(vRaw) >= 1 ? Number(vRaw) : undefined;
     const strongsCode = params.get('strongs') || undefined;
     return { name: 'bible', bookSlug, chapter, verse, strongsCode };
   }

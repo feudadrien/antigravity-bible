@@ -3,6 +3,7 @@ import type {
   BibleBookData,
   BibleBookMeta,
   BibleSearchRecord,
+  BibleTeachingsIndexFile,
   ParsedScriptureRef,
   StrongsEntry,
 } from './types';
@@ -167,58 +168,162 @@ export function findBook(input: string): BibleBookMeta | null {
   );
 }
 
-export function parseScriptureRef(
-  rawInput: string | { ref?: string; chapterId?: string | null } | null | undefined,
-): ParsedScriptureRef | null {
-  if (!rawInput) return null;
-  if (typeof rawInput === 'object') {
-    return parseScriptureRef(rawInput.ref || rawInput.chapterId || '');
-  }
-  const text = String(rawInput).split(';')[0].trim();
+function parseSingleSegment(segment: string): ParsedScriptureRef[] {
+  const text = String(segment || '').trim();
+  if (!text) return [];
+
+  // Match Book Chapter[:verseSpec] where verseSpec can contain ranges & comma-separated verses
+  // e.g. "Romans 12:1-2", "Genesis 1:1, 26-27", "Ezekiel 8", "Obadiah 17", "1 John 5:14–15"
   const match = text.match(
-    /^([1-3]?\s*[A-Za-z]+(?:\s+of\s+[A-Za-z]+)?)\s+(\d+)(?::(\d+)(?:\s*[-–]\s*(\d+))?)?/,
+    /^([1-3]?\s*[A-Za-z]+(?:\s+of\s+[A-Za-z]+)?)\s+(\d+)(?::([\d,\s\-–—]+))?$/,
   );
   if (match) {
     const book = findBook(match[1]);
-    if (!book) return null;
-    const chapter = Math.min(Math.max(1, Number(match[2])), book.chapters);
-    const verseStart = match[3] ? Number(match[3]) : null;
-    const verseEnd = match[4] ? Number(match[4]) : verseStart;
-    return {
-      bookSlug: book.slug,
-      bookName: book.name,
-      chapter,
-      verseStart,
-      verseEnd,
-      ref: text,
-    };
+    if (!book) return [];
+    const rawNum = Number(match[2]);
+    const verseSpec = match[3]?.trim();
+
+    // Handle single-chapter books written without "1:" (e.g. "Jude 20", "Obadiah 17")
+    if (!verseSpec && book.chapters === 1 && rawNum > 1) {
+      return [
+        {
+          bookSlug: book.slug,
+          bookName: book.name,
+          chapter: 1,
+          verseStart: rawNum,
+          verseEnd: rawNum,
+          ref: `${book.name} 1:${rawNum}`,
+        },
+      ];
+    }
+
+    const chapter = Math.min(Math.max(1, rawNum), book.chapters);
+    if (!verseSpec) {
+      return [
+        {
+          bookSlug: book.slug,
+          bookName: book.name,
+          chapter,
+          verseStart: null,
+          verseEnd: null,
+          ref: `${book.name} ${chapter}`,
+        },
+      ];
+    }
+
+    const out: ParsedScriptureRef[] = [];
+    for (const part of verseSpec.split(',')) {
+      const cleanPart = part.trim();
+      if (!cleanPart) continue;
+      const rangeMatch = cleanPart.match(/^(\d+)(?:\s*[-–—]\s*(\d+))?$/);
+      if (!rangeMatch) continue;
+      const vStart = Number(rangeMatch[1]);
+      const vEnd = rangeMatch[2] ? Math.max(vStart, Number(rangeMatch[2])) : vStart;
+      const refLabel =
+        vEnd > vStart
+          ? `${book.name} ${chapter}:${vStart}-${vEnd}`
+          : `${book.name} ${chapter}:${vStart}`;
+      out.push({
+        bookSlug: book.slug,
+        bookName: book.name,
+        chapter,
+        verseStart: vStart,
+        verseEnd: vEnd,
+        ref: refLabel,
+      });
+    }
+    return out;
   }
+
+  // Fallback prefix match for refs with trailing commentary or parentheses
+  const prefixMatch = text.match(
+    /^([1-3]?\s*[A-Za-z]+(?:\s+of\s+[A-Za-z]+)?)\s+(\d+)(?::(\d+)(?:\s*[-–—]\s*(\d+))?)?/,
+  );
+  if (prefixMatch) {
+    const book = findBook(prefixMatch[1]);
+    if (!book) return [];
+    const rawNum = Number(prefixMatch[2]);
+    if (!prefixMatch[3] && book.chapters === 1 && rawNum > 1) {
+      return [
+        {
+          bookSlug: book.slug,
+          bookName: book.name,
+          chapter: 1,
+          verseStart: rawNum,
+          verseEnd: rawNum,
+          ref: `${book.name} 1:${rawNum}`,
+        },
+      ];
+    }
+    const chapter = Math.min(Math.max(1, rawNum), book.chapters);
+    const verseStart = prefixMatch[3] ? Number(prefixMatch[3]) : null;
+    const verseEnd = prefixMatch[4]
+      ? Math.max(verseStart ?? 1, Number(prefixMatch[4]))
+      : verseStart;
+    return [
+      {
+        bookSlug: book.slug,
+        bookName: book.name,
+        chapter,
+        verseStart,
+        verseEnd,
+        ref: text,
+      },
+    ];
+  }
+
   const slugMatch = text.match(/^([a-z0-9-]+)-(\d+)$/i);
   if (slugMatch) {
     const book = findBook(slugMatch[1].replace(/-/g, ' '));
-    if (!book) return null;
+    if (!book) return [];
     const chapter = Math.min(Math.max(1, Number(slugMatch[2])), book.chapters);
-    return {
-      bookSlug: book.slug,
-      bookName: book.name,
-      chapter,
-      verseStart: null,
-      verseEnd: null,
-      ref: `${book.name} ${chapter}`,
-    };
+    return [
+      {
+        bookSlug: book.slug,
+        bookName: book.name,
+        chapter,
+        verseStart: null,
+        verseEnd: null,
+        ref: `${book.name} ${chapter}`,
+      },
+    ];
   }
+
   const bookOnly = findBook(text);
   if (bookOnly) {
-    return {
-      bookSlug: bookOnly.slug,
-      bookName: bookOnly.name,
-      chapter: 1,
-      verseStart: null,
-      verseEnd: null,
-      ref: `${bookOnly.name} 1`,
-    };
+    return [
+      {
+        bookSlug: bookOnly.slug,
+        bookName: bookOnly.name,
+        chapter: 1,
+        verseStart: null,
+        verseEnd: null,
+        ref: `${bookOnly.name} 1`,
+      },
+    ];
   }
-  return null;
+
+  return [];
+}
+
+export function parseAllScriptureRefs(
+  rawInput: string | { ref?: string; chapterId?: string | null } | null | undefined,
+): ParsedScriptureRef[] {
+  if (!rawInput) return [];
+  if (typeof rawInput === 'object') {
+    return parseAllScriptureRefs(rawInput.ref || rawInput.chapterId || '');
+  }
+  const results: ParsedScriptureRef[] = [];
+  for (const seg of String(rawInput).split(';')) {
+    results.push(...parseSingleSegment(seg));
+  }
+  return results;
+}
+
+export function parseScriptureRef(
+  rawInput: string | { ref?: string; chapterId?: string | null } | null | undefined,
+): ParsedScriptureRef | null {
+  return parseAllScriptureRefs(rawInput)[0] ?? null;
 }
 
 export function chapterIdFromRef(ref: string): string | null {
@@ -233,6 +338,8 @@ export function stripBracketRefs(text = ''): string {
 const bookCache = new Map<string, Promise<BibleBookData>>();
 const strongsCache = new Map<'greek' | 'hebrew', Promise<Record<string, StrongsEntry>>>();
 let searchIndexPromise: Promise<BibleSearchRecord[]> | null = null;
+let teachingsIndexPromise: Promise<BibleTeachingsIndexFile> | null = null;
+let teachingsIndexSnapshot: BibleTeachingsIndexFile | null = null;
 
 async function fetchPublicJson<T>(relPath: string): Promise<T> {
   const clean = relPath.replace(/^\/+/, '');
@@ -289,4 +396,25 @@ export function loadBibleSearchIndex(): Promise<BibleSearchRecord[]> {
     );
   }
   return searchIndexPromise;
+}
+
+export function getCachedBibleTeachingsIndex(): BibleTeachingsIndexFile | null {
+  return teachingsIndexSnapshot;
+}
+
+export function loadBibleTeachingsIndex(): Promise<BibleTeachingsIndexFile> {
+  if (!teachingsIndexPromise) {
+    teachingsIndexPromise = fetchPublicJson<BibleTeachingsIndexFile>(
+      'data/bible/teachings-index.json',
+    )
+      .then((data) => {
+        teachingsIndexSnapshot = data;
+        return data;
+      })
+      .catch((err) => {
+        teachingsIndexPromise = null;
+        throw err;
+      });
+  }
+  return teachingsIndexPromise;
 }

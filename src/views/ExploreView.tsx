@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   MessageSquare,
@@ -16,7 +16,12 @@ import {
   formatSeconds,
   getThemeSynonyms,
 } from '../data';
-import { parseScriptureRef } from '../data/bibleLoader';
+import {
+  getCachedBibleTeachingsIndex,
+  loadBibleTeachingsIndex,
+  parseScriptureRef,
+} from '../data/bibleLoader';
+import type { BibleTeachingsIndexFile } from '../data/types';
 import { searchExploreCorpus } from '../services/searchClient';
 import { useStore } from '../state/store';
 
@@ -78,10 +83,27 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   const [kindFilter, setKindFilter] = useState(initialKind || 'everything');
   const [tab, setTab] = useState<'search' | 'saved'>(initialTab || 'search');
   const [showAllThemes, setShowAllThemes] = useState(false);
+  const [teachingsIndex, setTeachingsIndex] = useState<BibleTeachingsIndexFile | null>(() =>
+    getCachedBibleTeachingsIndex(),
+  );
+
+  useEffect(() => {
+    let active = true;
+    if (!teachingsIndex) {
+      loadBibleTeachingsIndex()
+        .then((idx) => {
+          if (active) setTeachingsIndex(idx);
+        })
+        .catch(() => {});
+    }
+    return () => {
+      active = false;
+    };
+  }, [teachingsIndex]);
 
   const searchResult = useMemo(
-    () => searchExploreCorpus(activeQuery, teacher),
-    [activeQuery, teacher],
+    () => searchExploreCorpus(activeQuery, teacher, teachingsIndex),
+    [activeQuery, teacher, teachingsIndex],
   );
 
   const submitSearch = (q: string) => {
@@ -377,27 +399,47 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                   <section>
                     <h2 style={{ fontSize: 22, marginBottom: 10 }}>Passages taught</h2>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                      {searchResult.bibleMatches.slice(0, 6).map((bm, i) => (
-                        <div key={`${bm.chapterId}-${bm.verseNum}-${i}`} className="card" style={{ padding: 16 }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                            <strong style={{ fontSize: 15 }}>{bm.ref}</strong>
-                            <span className="pill-badge">{bm.entry.teacher}</span>
+                      {searchResult.bibleMatches
+                        .slice(0, kindFilter === 'bible' ? 18 : 6)
+                        .map((bm) => (
+                          <div key={bm.entry.id} className="card" style={{ padding: 16 }}>
+                            <div
+                              style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                flexWrap: 'wrap',
+                                gap: 8,
+                              }}
+                            >
+                              <strong style={{ fontSize: 15 }}>{bm.ref}</strong>
+                              <div className="chip-row">
+                                <span
+                                  className={`pill-badge ${
+                                    bm.entry.sourceKind === 'core-lesson'
+                                      ? 'pill-badge--primary'
+                                      : 'pill-badge--gold'
+                                  }`}
+                                >
+                                  {bm.entry.sourceLabel}
+                                </span>
+                                <span className="pill-badge">{bm.entry.teacherFull}</span>
+                              </div>
+                            </div>
+                            <p style={{ fontSize: 13.5, color: 'var(--muted)', margin: '6px 0 10px' }}>
+                              {bm.entry.summary}
+                            </p>
+                            <button
+                              type="button"
+                              className="link-btn"
+                              onClick={() =>
+                                onOpenBible(bm.bookSlug, bm.chapter, bm.verseNum ?? undefined)
+                              }
+                            >
+                              Read the passage →
+                            </button>
                           </div>
-                          <p style={{ fontSize: 13.5, color: 'var(--muted)', margin: '6px 0 10px' }}>
-                            {bm.entry.summary}
-                          </p>
-                          <button
-                            type="button"
-                            className="link-btn"
-                            onClick={() => {
-                              const parsed = parseScriptureRef(bm.ref);
-                              if (parsed) onOpenBible(parsed.bookSlug, parsed.chapter, bm.verseNum);
-                            }}
-                          >
-                            Read the passage →
-                          </button>
-                        </div>
-                      ))}
+                        ))}
                     </div>
                   </section>
                 )}

@@ -52,4 +52,14 @@ describe('History API Router', () => {
     const watchRoute = parseRoute('/watch/cp9SZEJlEd0', '?t=540');
     expect(getActiveNavTab(watchRoute)).toBe('explore');
   });
+
+  it('accepts optional /bible/:book/:chapter/:verse path segment in addition to ?v=', () => {
+    expect(parseRoute('/bible/ephesians/2/9', '')).toEqual({
+      name: 'bible',
+      bookSlug: 'ephesians',
+      chapter: 2,
+      verse: 9,
+      strongsCode: undefined,
+    });
+  });
 });

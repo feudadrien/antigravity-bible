@@ -2,6 +2,7 @@ import pathsJson from './extracted/paths.json';
 import coreLessonsJson from './extracted/core-lessons.json';
 import expandedLessonsJson from './extracted/expanded-lessons.json';
 import bibleTeachingsJson from './extracted/bible-teachings.json';
+import bibleTeachingsMapJson from './extracted/bible-teachings-map.json';
 import wellKnownPassagesJson from './extracted/well-known-passages.json';
 import som2026Json from './extracted/som-2026.json';
 import devotionsJson from './extracted/devotions.json';
@@ -10,6 +11,9 @@ import themesPassagesJson from './extracted/themes-passages.json';
 import { chapterIdFromRef, stripBracketRefs } from './bibleLoader';
 import type {
   BibleChapterTeaching,
+  BibleChapterTeachingIndex,
+  BiblePassageTeaching,
+  BibleTeachingsCompactMap,
   Devotion,
   LearningPath,
   Lesson,
@@ -53,6 +57,7 @@ export const LEARNING_PATHS = pathsJson as LearningPath[];
 const RAW_CORE_LESSONS = coreLessonsJson as Record<string, RawCoreLessonEntry>;
 export const EXPANDED_LESSONS = expandedLessonsJson as Lesson[];
 export const BIBLE_TEACHINGS = bibleTeachingsJson as Record<string, BibleChapterTeaching>;
+export const BIBLE_TEACHINGS_MAP = bibleTeachingsMapJson as unknown as BibleTeachingsCompactMap;
 export const WELL_KNOWN_PASSAGES = wellKnownPassagesJson as WellKnownPassage[];
 
 export const SOM_META = som2026Json.meta as {
@@ -476,22 +481,115 @@ export function getSermonByVideoId(videoId: string): SermonEntry | undefined {
 }
 
 export function getTaughtChaptersMap(): Map<string, number[]> {
-  const map = new Map<string, Set<number>>();
-  for (const chapterId of Object.keys(BIBLE_TEACHINGS)) {
-    const lastDash = chapterId.lastIndexOf('-');
-    if (lastDash === -1) continue;
-    const bookSlug = chapterId.slice(0, lastDash);
-    const chNum = Number(chapterId.slice(lastDash + 1));
-    if (!Number.isFinite(chNum)) continue;
-    const set = map.get(bookSlug) ?? new Set<number>();
-    set.add(chNum);
-    map.set(bookSlug, set);
-  }
   const out = new Map<string, number[]>();
-  for (const [slug, set] of map.entries()) {
-    out.set(slug, [...set].sort((a, b) => a - b));
+  for (const [slug, info] of Object.entries(BIBLE_TEACHINGS_MAP.books || {})) {
+    out.set(slug, [...info.chapters].sort((a, b) => a - b));
   }
   return out;
+}
+
+export function isVerseTaughtInMap(chapterId: string, verseNum: number): boolean {
+  const entry = BIBLE_TEACHINGS_MAP.chapters?.[chapterId];
+  if (!entry) return false;
+  for (const [start, end] of entry.ranges || []) {
+    if (verseNum >= start && verseNum <= end) return true;
+  }
+  return false;
+}
+
+export interface ChapterPassagePill {
+  key: string;
+  label: string;
+  verseStart: number | null;
+  verseEnd: number | null;
+  isWholeChapter: boolean;
+  count: number;
+}
+
+export function getChapterRangePills(
+  chapterData: BibleChapterTeachingIndex | undefined,
+): ChapterPassagePill[] {
+  if (!chapterData || !chapterData.passages?.length) return [];
+  const pillMap = new Map<string, ChapterPassagePill>();
+  for (const p of chapterData.passages) {
+    const key = p.verseStart == null ? 'whole-chapter' : `${p.verseStart}-${p.verseEnd ?? p.verseStart}`;
+    const existing = pillMap.get(key);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      pillMap.set(key, {
+        key,
+        label: p.label,
+        verseStart: p.verseStart,
+        verseEnd: p.verseEnd,
+        isWholeChapter: p.verseStart == null,
+        count: 1,
+      });
+    }
+  }
+  return [...pillMap.values()].sort((a, b) => {
+    if (a.isWholeChapter && !b.isWholeChapter) return -1;
+    if (!a.isWholeChapter && b.isWholeChapter) return 1;
+    const sa = a.verseStart ?? 0;
+    const sb = b.verseStart ?? 0;
+    if (sa !== sb) return sa - sb;
+    return (a.verseEnd ?? 0) - (b.verseEnd ?? 0);
+  });
+}
+
+export function getPassagesForVerse(
+  chapterData: BibleChapterTeachingIndex | undefined,
+  verseNum: number,
+  includeWholeChapter = true,
+): BiblePassageTeaching[] {
+  if (!chapterData || !chapterData.passages?.length) return [];
+  const exactAndRange: BiblePassageTeaching[] = [];
+  const wholeChapter: BiblePassageTeaching[] = [];
+  for (const p of chapterData.passages) {
+    if (p.verseStart == null) {
+      if (includeWholeChapter) wholeChapter.push(p);
+    } else {
+      const end = p.verseEnd ?? p.verseStart;
+      if (verseNum >= p.verseStart && verseNum <= end) {
+        exactAndRange.push(p);
+      }
+    }
+  }
+  return [...exactAndRange, ...wholeChapter];
+}
+
+export function getCuratedFallbackChapterIndex(
+  chapterId: string,
+): BibleChapterTeachingIndex | undefined {
+  const ch = BIBLE_TEACHINGS[chapterId];
+  if (!ch) return undefined;
+  const lastDash = chapterId.lastIndexOf('-');
+  const chNum = lastDash >= 0 ? chapterId.slice(lastDash + 1) : '1';
+  const passages: BiblePassageTeaching[] = [];
+  for (const [vStr, list] of Object.entries(ch.verses || {})) {
+    const vNum = Number(vStr);
+    list.forEach((entry, idx) => {
+      passages.push({
+        id: `fallback-${chapterId}-${vNum}-${idx}`,
+        chapterId,
+        verseStart: vNum,
+        verseEnd: vNum,
+        label: `${chNum}:${vNum}`,
+        sourceKind: 'curated',
+        sourceLabel: 'Curated Study Note',
+        teacher: entry.teacher,
+        teacherFull: entry.teacher,
+        title: entry.title,
+        summary: entry.summary,
+        videoId: entry.videoId,
+        startSeconds: entry.startSeconds,
+        clipEnd: entry.clipEnd,
+        lessonId: entry.lessonId,
+        themes: entry.themes,
+      });
+    });
+  }
+  return { summary: ch.summary, passages };
 }
 
 export function isPathUnlocked(
