@@ -1,0 +1,447 @@
+{
+  "meta": {
+    "title": "RCN School of Ministry 2026",
+    "dates": "October 5 – 17, 2026",
+    "subtitle": "Twelve intensive days of ministerial formation—covering Biblical Hermeneutics, Spiritual Warfare & Quarry Site Shaping, Ministerial Ethics, Trends & Threats, and Strategic Spiritual Mapping."
+  },
+  "faculty": [
+    {
+      "id": "daniel-ogidi",
+      "name": "Apostle Daniel Ogidi",
+      "shortName": "Daniel Ogidi",
+      "role": "Biblical Hermeneutics, Apologetics & Ministerial Ethics",
+      "highlight": "Day 2, Day 8 & Full Daily Mirrors"
+    },
+    {
+      "id": "tolu-agboola",
+      "name": "Apostle Tolu Agboola",
+      "shortName": "Tolu Agboola",
+      "role": "Trends & Threats and Prayer & Ministry of the Word",
+      "highlight": "2 Interactive Topical Modules"
+    },
+    {
+      "id": "ezekiel-oiganji",
+      "name": "Prophet Ezekiel Oiganji",
+      "shortName": "Ezekiel Oiganji",
+      "role": "Strategic Spiritual Mapping, Quarry Site & Deliverance",
+      "highlight": "Day 5 Highlight (1:22:31) & Mapping Module"
+    },
+    {
+      "id": "tony-george-audu",
+      "name": "Rev. Tony George Audu",
+      "shortName": "Tony George Audu",
+      "role": "Evening Impartation & Ministry Sessions",
+      "highlight": "Days 10, 11 & Day 12 Grand Finale"
+    }
+  ],
+  "days": [
+    {
+      "day": 1,
+      "date": "Oct 5",
+      "title": "Day 1 — Foundations of Consecration & Calling",
+      "isSplit": true,
+      "teachers": [
+        "Daniel Ogidi",
+        "Tolu Agboola"
+      ],
+      "summary": "Opening convocation laying out the apostolic vision, call to ministry integrity, and split Morning/Day & Evening sessions.",
+      "streams": [
+        {
+          "label": "Full RCN Broadcast",
+          "videoId": "x9wEFMq9hCc",
+          "duration": "8h 43m",
+          "teacher": "Daniel Ogidi"
+        },
+        {
+          "label": "Morning / Day Pt 1",
+          "videoId": "mFHrf2ys3Lw",
+          "duration": "6h 59m",
+          "teacher": "Daniel Ogidi"
+        },
+        {
+          "label": "Evening Pt 2",
+          "videoId": "4I2hkVKbKWs",
+          "duration": "1h 55m",
+          "teacher": "Tolu Agboola"
+        }
+      ]
+    },
+    {
+      "day": 2,
+      "date": "Oct 6",
+      "title": "Day 2 — Biblical Hermeneutics & Sound Doctrine",
+      "isSplit": true,
+      "lessonId": "som-hermeneutics",
+      "teachers": [
+        "Daniel Ogidi",
+        "Tolu Agboola"
+      ],
+      "summary": "Equipped with Morning/Day Session 1, Evening Session 2, and the interactive 3-step lesson on Biblical Hermeneutics.",
+      "streams": [
+        {
+          "label": "Full RCN Broadcast",
+          "videoId": "ThiLzic_I0Q",
+          "duration": "10h 00m",
+          "teacher": "Daniel Ogidi"
+        },
+        {
+          "label": "Morning / Day Session 1",
+          "videoId": "lCu4TxJJDdY",
+          "duration": "4h 49m",
+          "teacher": "Daniel Ogidi"
+        },
+        {
+          "label": "Evening Session 2",
+          "videoId": "-xpz4g8f7BA",
+          "duration": "3h 36m",
+          "teacher": "Tolu Agboola"
+        }
+      ]
+    },
+    {
+      "day": 3,
+      "date": "Oct 7",
+      "title": "Day 3 — Doctrine, Witness & Apostolic Character",
+      "isSplit": false,
+      "teachers": [
+        "Daniel Ogidi",
+        "Tolu Agboola"
+      ],
+      "summary": "Deepening doctrinal roots and sustaining spiritual fervency across the full day convocation.",
+      "streams": [
+        {
+          "label": "Full RCN Broadcast",
+          "videoId": "NEp8qfDJoII",
+          "duration": "9h 41m",
+          "teacher": "Daniel Ogidi"
+        },
+        {
+          "label": "Daniel Ogidi Mirror",
+          "videoId": "T4_4By_6Rec",
+          "duration": "9h 38m",
+          "teacher": "Daniel Ogidi"
+        }
+      ]
+    },
+    {
+      "day": 4,
+      "date": "Oct 8",
+      "title": "Day 4 — Discernment & Prophetic Accuracy",
+      "isSplit": false,
+      "teachers": [
+        "Daniel Ogidi",
+        "Ezekiel Oiganji"
+      ],
+      "summary": "Full convocation stream paired with a focused Day 4 highlight on prophetic accuracy and steadfastness.",
+      "streams": [
+        {
+          "label": "Full Daniel Ogidi Stream",
+          "videoId": "jYCs9P815Aw",
+          "duration": "8h 51m",
+          "teacher": "Daniel Ogidi"
+        },
+        {
+          "label": "Day 4 Highlight",
+          "videoId": "a2HV6V2kaeI",
+          "duration": "Highlight",
+          "teacher": "Daniel Ogidi"
+        }
+      ]
+    },
+    {
+      "day": 5,
+      "date": "Oct 9",
+      "title": "Day 5 — Spiritual Warfare & The Quarry Site",
+      "isSplit": false,
+      "lessonId": "som-warfare-quarry",
+      "teachers": [
+        "Ezekiel Oiganji",
+        "Daniel Ogidi"
+      ],
+      "summary": "Features Prophet Ezekiel Oiganji on the reality of spiritual warfare and Quarry Site shaping (jump directly to 1:22:31 / 4951s).",
+      "streams": [
+        {
+          "label": "Full RCN Broadcast",
+          "videoId": "sSQHbsE7NRc",
+          "duration": "9h 29m",
+          "teacher": "Ezekiel Oiganji",
+          "startSeconds": 4951,
+          "jumpNote": "Jump to Prophet Ezekiel Oiganji at 1:22:31 (4951s)"
+        },
+        {
+          "label": "Daniel Ogidi Mirror",
+          "videoId": "71Z0a4Uma1I",
+          "duration": "9h 45m",
+          "teacher": "Daniel Ogidi"
+        },
+        {
+          "label": "Day 5 Recap",
+          "videoId": "amZOX9Iyqn4",
+          "duration": "Recap",
+          "teacher": "Ezekiel Oiganji"
+        }
+      ]
+    },
+    {
+      "day": 6,
+      "date": "Oct 10",
+      "title": "Day 6 — Intercession & Watchmen Protocols",
+      "isSplit": false,
+      "teachers": [
+        "Daniel Ogidi",
+        "Tolu Agboola"
+      ],
+      "summary": "Midnight watchmen disciplines, territorial intercession, and endurance in ministry.",
+      "streams": [
+        {
+          "label": "Full RCN Broadcast",
+          "videoId": "y4MWsHe5D9c",
+          "duration": "10h 23m",
+          "teacher": "Tolu Agboola"
+        },
+        {
+          "label": "Daniel Ogidi Mirror",
+          "videoId": "GjFeLPNKr-Y",
+          "duration": "10h 21m",
+          "teacher": "Daniel Ogidi"
+        }
+      ]
+    },
+    {
+      "day": 7,
+      "date": "Oct 12",
+      "title": "Day 7 — Covenant Stewardship & Ministry Endurance",
+      "isSplit": false,
+      "teachers": [
+        "Daniel Ogidi",
+        "Ezekiel Oiganji"
+      ],
+      "summary": "Resuming Week 2 with steadfastness in pastoral calling, leadership humility, and spiritual resilience.",
+      "streams": [
+        {
+          "label": "Full RCN Broadcast",
+          "videoId": "AgPpjy1OQ6E",
+          "duration": "9h 39m",
+          "teacher": "Daniel Ogidi"
+        },
+        {
+          "label": "Daniel Ogidi Mirror",
+          "videoId": "Rv-mTkPSx5A",
+          "duration": "9h 37m",
+          "teacher": "Daniel Ogidi"
+        }
+      ]
+    },
+    {
+      "day": 8,
+      "date": "Oct 13",
+      "title": "Day 8 — Ministerial Ethics, Counseling & Pulpit Management",
+      "isSplit": false,
+      "lessonId": "som-ministerial-ethics",
+      "teachers": [
+        "Daniel Ogidi"
+      ],
+      "summary": "Practical pastoral governance: clinical/counseling referral boundaries, counseling integrity, and pulpit stewardship.",
+      "streams": [
+        {
+          "label": "Full RCN Broadcast",
+          "videoId": "aim-I66sWNY",
+          "duration": "10h 00m",
+          "teacher": "Daniel Ogidi"
+        },
+        {
+          "label": "Daniel Ogidi Feed (Ethics, Counseling & Pulpit)",
+          "videoId": "iMbw2PiD31A",
+          "duration": "10h 02m",
+          "teacher": "Daniel Ogidi"
+        }
+      ]
+    },
+    {
+      "day": 9,
+      "date": "Oct 14",
+      "title": "Day 9 — Sound Teaching & Guarding the Flock",
+      "isSplit": false,
+      "teachers": [
+        "Daniel Ogidi",
+        "Tolu Agboola"
+      ],
+      "summary": "Strengthening teaching teams against doctrinal drift and building healthy local assemblies.",
+      "streams": [
+        {
+          "label": "Full RCN Broadcast",
+          "videoId": "9k331eez8ig",
+          "duration": "9h 53m",
+          "teacher": "Daniel Ogidi"
+        },
+        {
+          "label": "Daniel Ogidi Mirror",
+          "videoId": "7xeHFOreaHw",
+          "duration": "9h 57m",
+          "teacher": "Daniel Ogidi"
+        }
+      ]
+    },
+    {
+      "day": 10,
+      "date": "Oct 15",
+      "title": "Day 10 — Apostolic Alignment & Evening Impartation",
+      "isSplit": true,
+      "teachers": [
+        "Daniel Ogidi",
+        "Tony George Audu"
+      ],
+      "summary": "Day convocation streams alongside the Evening Session with Rev. Tony George Audu.",
+      "streams": [
+        {
+          "label": "Full RCN Broadcast",
+          "videoId": "qvWI6wDW4xo",
+          "duration": "9h 57m",
+          "teacher": "Daniel Ogidi"
+        },
+        {
+          "label": "Day Mirror",
+          "videoId": "ojsExS70pFA",
+          "duration": "10h 02m",
+          "teacher": "Daniel Ogidi"
+        },
+        {
+          "label": "Evening Session w/ Rev. Tony George Audu",
+          "videoId": "FapH1pEqRUc",
+          "duration": "4h 11m",
+          "teacher": "Tony George Audu"
+        }
+      ]
+    },
+    {
+      "day": 11,
+      "date": "Oct 16",
+      "title": "Day 11 — Fire on the Altar & Evening Word",
+      "isSplit": true,
+      "teachers": [
+        "Daniel Ogidi",
+        "Tony George Audu"
+      ],
+      "summary": "Penultimate convocation day featuring split day sessions and Evening Session with Rev. Tony George Audu.",
+      "streams": [
+        {
+          "label": "Full RCN Broadcast",
+          "videoId": "I0wM8bUA6Xk",
+          "duration": "7h 53m",
+          "teacher": "Daniel Ogidi"
+        },
+        {
+          "label": "Day Mirror",
+          "videoId": "R5GLX8elv5U",
+          "duration": "7h 52m",
+          "teacher": "Daniel Ogidi"
+        },
+        {
+          "label": "Evening Session w/ Rev. Tony George Audu",
+          "videoId": "yLB9J4_2324",
+          "duration": "5h 05m",
+          "teacher": "Tony George Audu"
+        }
+      ]
+    },
+    {
+      "day": 12,
+      "date": "Oct 17",
+      "title": "Day 12 Grand Finale — Commissioning & Charge",
+      "isSplit": true,
+      "teachers": [
+        "Daniel Ogidi",
+        "Tony George Audu",
+        "Tolu Agboola",
+        "Ezekiel Oiganji"
+      ],
+      "summary": "Grand Finale convocation, commissioning charge, and closing Evening Session with Rev. Tony George Audu.",
+      "streams": [
+        {
+          "label": "Full RCN Broadcast",
+          "videoId": "Ts8mBsPh1qo",
+          "duration": "8h 59m",
+          "teacher": "Daniel Ogidi"
+        },
+        {
+          "label": "Day Mirror",
+          "videoId": "d_1FyBc6iPI",
+          "duration": "8h 49m",
+          "teacher": "Daniel Ogidi"
+        },
+        {
+          "label": "Evening Session w/ Rev. Tony George Audu",
+          "videoId": "HiSN6lkirCk",
+          "duration": "2h 52m",
+          "teacher": "Tony George Audu"
+        }
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "id": "mod-trends-threats",
+      "teacher": "Tolu Agboola",
+      "teacherFull": "Apostle Tolu Agboola",
+      "title": "Trends and Threats",
+      "videoId": "jx_OeSdhcGI",
+      "duration": "1h 28m",
+      "scripture": "Rev 2:2-4",
+      "lessonId": "trends-and-threats",
+      "summary": "Diagnosing \"consistently inconsistent\" devotion, product-based Christianity, celebrity culture, and cultural compromise."
+    },
+    {
+      "id": "mod-prayer-ministry-word",
+      "teacher": "Tolu Agboola",
+      "teacherFull": "Apostle Tolu Agboola",
+      "title": "Prayer and the Ministry of the Word Pt 1",
+      "videoId": "KpNJi5VWSgI",
+      "duration": "1h 08m",
+      "scripture": "Gen 4:26; Luke 18:1; Acts 6:4",
+      "lessonId": "prayer-ministry-word",
+      "summary": "Enos calling upon the Lord, why prayerlessness equals fainting, Acts 6:4 priority order, and prayer as bridge technology."
+    },
+    {
+      "id": "mod-biblical-hermeneutics",
+      "teacher": "Daniel Ogidi",
+      "teacherFull": "Apostle Daniel Ogidi",
+      "title": "Biblical Hermeneutics",
+      "videoId": "3ydkKSYEU2g",
+      "duration": "6h 06m",
+      "scripture": "Acts 19:20; 2 Tim 2:15",
+      "lessonId": "som-hermeneutics",
+      "summary": "The science and art of biblical interpretation, Greek interlinear verification, and why systematic study guards the anointed minister."
+    },
+    {
+      "id": "mod-christian-apologetics",
+      "teacher": "Daniel Ogidi",
+      "teacherFull": "Apostle Daniel Ogidi",
+      "title": "Christian Apologetics",
+      "videoId": "UKZ1gGTjgUU",
+      "duration": "4h 59m",
+      "scripture": "1 Pet 3:15; Jude 1:3",
+      "summary": "Giving a reasoned, faithful defense of the Christian hope across historical, philosophical, and cultural questions."
+    },
+    {
+      "id": "mod-spiritual-mapping",
+      "teacher": "Ezekiel Oiganji",
+      "teacherFull": "Prophet Ezekiel Oiganji",
+      "title": "Spiritual Mapping Techniques for Strategic Warfare",
+      "videoId": "l3hvGui0RV4",
+      "duration": "1h 33m",
+      "scripture": "Ezek 8; Judg 6:25-27",
+      "lessonId": "spiritual-mapping",
+      "summary": "Seeing a territory as it truly is—auditing historical, physical, and spiritual factors before targeted prophetic action."
+    },
+    {
+      "id": "mod-personal-deliverance",
+      "teacher": "Ezekiel Oiganji",
+      "teacherFull": "Prophet Ezekiel Oiganji",
+      "title": "How to Do Personal Deliverance",
+      "videoId": "Vbx6_9sCi-c",
+      "duration": "1h 32m",
+      "scripture": "Obad 1:17; Matt 12:29",
+      "summary": "Grounded biblical steps for self-deliverance, closing ancestral or behavioral footholds, and walking in liberty."
+    }
+  ]
+}

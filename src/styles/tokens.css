@@ -1,0 +1,152 @@
+/* RCN Academy — Editorial Design Tokens
+ * Warm parchment canvas, deep forest teal primary, antique gold highlights,
+ * 10 distinct semantic per-path tints, and full Light/Dark theme polarity.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces & Lines */
+  --ground: #F3F4EF;
+  --surface: #FFFFFF;
+  --surface-elevated: #FAFBF8;
+  --sunk: #E9ECE5;
+  --line: #D9DDD4;
+  --line-soft: #E5E8E0;
+
+  /* Ink & Copy */
+  --ink: #17201C;
+  --ink-2: #2E3933;
+  --muted: #5B6660;
+  --faint: #8A948E;
+
+  /* Brand Primary & Semantic Accents */
+  --primary: #22584B;
+  --primary-hover: #1A463B;
+  --primary-ink: #FFFFFF;
+  --primary-soft: #DCE9E4;
+
+  --gold: #A8741F;
+  --gold-soft: #F3E6CC;
+  --good: #2E7D4F;
+  --good-soft: #DCF0E4;
+  --bad: #B0413A;
+  --bad-soft: #F8DFDD;
+
+  /* 10 Path Accents */
+  --tint-primary: #22584B;
+  --tint-primary-soft: #DCE9E4;
+  --tint-olive: #5E6B2A;
+  --tint-olive-soft: #EAEED9;
+  --tint-teal: #1F6670;
+  --tint-teal-soft: #D9ECEF;
+  --tint-gold: #A8741F;
+  --tint-gold-soft: #F3E6CC;
+  --tint-clay: #94503B;
+  --tint-clay-soft: #F3E2DC;
+  --tint-sand: #8A6A3B;
+  --tint-sand-soft: #EFE6D5;
+  --tint-slate: #3D5570;
+  --tint-slate-soft: #DFE6EE;
+  --tint-rose: #A33F55;
+  --tint-rose-soft: #F4DCE2;
+  --tint-indigo: #43458F;
+  --tint-indigo-soft: #E0E1F2;
+  --tint-plum: #6B3F69;
+  --tint-plum-soft: #ECE0EC;
+
+  /* Semantic Highlight Categories (Promises / Life / Warning / Study) */
+  --hl-promises-bg: rgba(168, 116, 31, 0.20);
+  --hl-promises-line: #A8741F;
+  --hl-life-bg: rgba(46, 125, 79, 0.18);
+  --hl-life-line: #2E7D4F;
+  --hl-warning-bg: rgba(176, 65, 58, 0.17);
+  --hl-warning-line: #B0413A;
+  --hl-study-bg: rgba(61, 85, 112, 0.18);
+  --hl-study-line: #3D5570;
+
+  /* Header & Shadows */
+  --header-bg: rgba(243, 244, 239, 0.88);
+  --shadow-sm: 0 1px 2px rgba(23, 32, 28, 0.04);
+  --shadow-md: 0 6px 20px rgba(23, 32, 28, 0.06);
+  --shadow-lg: 0 16px 40px rgba(23, 32, 28, 0.12);
+
+  /* Typography */
+  --serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --greek: "Noto Serif", "Newsreader", Georgia, serif;
+  --hebrew: "Noto Serif Hebrew", "Noto Serif", Georgia, serif;
+
+  /* Radii & Spacing */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+  --max-width: 1120px;
+  --header-h: 64px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ground: #0F1513;
+  --surface: #161E1B;
+  --surface-elevated: #1B2521;
+  --sunk: #1C2622;
+  --line: #2A3531;
+  --line-soft: #222C28;
+
+  --ink: #E7ECE8;
+  --ink-2: #CFD7D1;
+  --muted: #98A69F;
+  --faint: #6D7A74;
+
+  --primary: #7CC2AD;
+  --primary-hover: #90D1BE;
+  --primary-ink: #0F1513;
+  --primary-soft: rgba(124, 194, 173, 0.16);
+
+  --gold: #DFB05C;
+  --gold-soft: rgba(223, 176, 92, 0.16);
+  --good: #62C38B;
+  --good-soft: rgba(98, 195, 139, 0.16);
+  --bad: #E07A73;
+  --bad-soft: rgba(224, 122, 115, 0.16);
+
+  --tint-primary: #7CC2AD;
+  --tint-primary-soft: rgba(124, 194, 173, 0.16);
+  --tint-olive: #AEC066;
+  --tint-olive-soft: rgba(174, 192, 102, 0.16);
+  --tint-teal: #6EC4CF;
+  --tint-teal-soft: rgba(110, 196, 207, 0.16);
+  --tint-gold: #DFB05C;
+  --tint-gold-soft: rgba(223, 176, 92, 0.16);
+  --tint-clay: #DC8C74;
+  --tint-clay-soft: rgba(220, 140, 116, 0.16);
+  --tint-sand: #CFA86B;
+  --tint-sand-soft: rgba(207, 168, 107, 0.16);
+  --tint-slate: #89A9CC;
+  --tint-slate-soft: rgba(137, 169, 204, 0.16);
+  --tint-rose: #DF8296;
+  --tint-rose-soft: rgba(223, 130, 150, 0.16);
+  --tint-indigo: #9497E2;
+  --tint-indigo-soft: rgba(148, 151, 226, 0.16);
+  --tint-plum: #C48AC1;
+  --tint-plum-soft: rgba(196, 138, 193, 0.16);
+
+  --hl-promises-bg: rgba(223, 176, 92, 0.22);
+  --hl-promises-line: #DFB05C;
+  --hl-life-bg: rgba(98, 195, 139, 0.22);
+  --hl-life-line: #62C38B;
+  --hl-warning-bg: rgba(224, 122, 115, 0.22);
+  --hl-warning-line: #E07A73;
+  --hl-study-bg: rgba(137, 169, 204, 0.22);
+  --hl-study-line: #89A9CC;
+
+  --header-bg: rgba(15, 21, 19, 0.88);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.50);
+}

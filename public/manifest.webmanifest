@@ -1,0 +1,18 @@
+{
+  "name": "RCN Academy — Expanded Edition",
+  "short_name": "RCN Academy",
+  "description": "Guided apostolic study paths, RCN School of Ministry 2026, KJV Study Bible with Strong's Word Study, and interactive 3-step lessons.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F3F4EF",
+  "theme_color": "#22584B",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -30,3 +30,10 @@ if [ -f "$HOME/.config/firebase/service-account.json" ]; then
 fi
 EOF
 fi
+
+if [ -f "package-lock.json" ]; then
+  npm ci --no-fund --no-audit
+elif [ -f "package.json" ]; then
+  npm install --no-fund --no-audit
+fi
+

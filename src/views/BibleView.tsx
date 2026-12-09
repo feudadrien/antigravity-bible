@@ -1,0 +1,1311 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  MessageSquare,
+  Search,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
+import {
+  BIBLE_TEACHINGS,
+  WELL_KNOWN_PASSAGES,
+  buildYoutubeWatchUrl,
+  formatSeconds,
+  getLessonById,
+  getTaughtChaptersMap,
+} from '../data';
+import {
+  BIBLE_BOOKS,
+  BOOK_BY_SLUG,
+  loadBibleBook,
+  lookupStrongsEntry,
+  parseScriptureRef,
+} from '../data/bibleLoader';
+import type {
+  ActiveVideoState,
+  BibleBookData,
+  BibleVerse,
+  HighlightCategory,
+  PhraseHighlight,
+  StrongsEntry,
+} from '../data/types';
+import { type BibleSearchHit, searchBibleVerses } from '../services/searchClient';
+import { useStore } from '../state/store';
+import { VideoPlayer } from '../components/VideoPlayer';
+
+interface BibleViewProps {
+  bookSlug: string;
+  chapter: number;
+  selectedVerse?: number;
+  selectedStrongs?: string;
+  onNavigateBible: (bookSlug: string, chapter: number, verse?: number, strongsCode?: string) => void;
+  onOpenLesson: (pathId: string, lessonId: string) => void;
+  onAskPrompt: (prompt: string) => void;
+  onDockVideo: (video: ActiveVideoState) => void;
+  onOpenWatch: (videoId: string, seconds?: number) => void;
+}
+
+const HL_META: { id: HighlightCategory; label: string; color: string }[] = [
+  { id: 'promises', label: 'Promises', color: 'var(--hl-promises-line)' },
+  { id: 'life', label: 'Life', color: 'var(--hl-life-line)' },
+  { id: 'warning', label: 'Warning', color: 'var(--hl-warning-line)' },
+  { id: 'study', label: 'Study', color: 'var(--hl-study-line)' },
+];
+
+function renderVerseWithPhraseMarks(
+  verse: BibleVerse,
+  phrases: PhraseHighlight[],
+  wordStudyEnabled: boolean,
+  activeStrongsCode: string | undefined,
+  onSelectWord: (code: string, surfaceWord: string, verseNum: number) => void,
+) {
+  if (wordStudyEnabled && verse.tokens && verse.tokens.length > 0) {
+    return verse.tokens.map((tok, idx) => {
+      const code = tok.s?.[0];
+      if (!code) return <React.Fragment key={idx}>{tok.t}</React.Fragment>;
+      const active = activeStrongsCode === code;
+      return (
+        <button
+          key={idx}
+          type="button"
+          className={`bb-word ${active ? 'active' : ''}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelectWord(code, tok.t.trim(), verse.v);
+          }}
+        >
+          {tok.t}
+        </button>
+      );
+    });
+  }
+
+  if (phrases.length === 0) return verse.text;
+
+  // Render sorted phrase highlight spans cleanly
+  const text = verse.text;
+  const ranges: { start: number; end: number; category: HighlightCategory }[] = [];
+  for (const ph of phrases) {
+    let s = ph.startOffset;
+    let e = ph.endOffset;
+    if (s == null || e == null || s < 0 || e > text.length) {
+      const foundIdx = text.indexOf(ph.text);
+      if (foundIdx >= 0) {
+        s = foundIdx;
+        e = foundIdx + ph.text.length;
+      }
+    }
+    if (s != null && e != null && e > s) {
+      ranges.push({ start: s, end: e, category: ph.category });
+    }
+  }
+  if (ranges.length === 0) return text;
+  ranges.sort((a, b) => a.start - b.start);
+
+  const nodes: React.ReactNode[] = [];
+  let cursor = 0;
+  ranges.forEach((r, idx) => {
+    if (r.start < cursor) return;
+    if (r.start > cursor) nodes.push(text.slice(cursor, r.start));
+    nodes.push(
+      <mark key={idx} className={`bb-phrase-mark bb-phrase-mark--${r.category}`}>
+        {text.slice(r.start, r.end)}
+      </mark>,
+    );
+    cursor = r.end;
+  });
+  if (cursor < text.length) nodes.push(text.slice(cursor));
+  return nodes;
+}
+
+export const BibleView: React.FC<BibleViewProps> = ({
+  bookSlug,
+  chapter,
+  selectedVerse,
+  selectedStrongs,
+  onNavigateBible,
+  onOpenLesson,
+  onAskPrompt,
+  onDockVideo,
+  onOpenWatch,
+}) => {
+  const {
+    state,
+    setBiblePreferences,
+    setVerseHighlight,
+    addPhraseHighlight,
+    removePhraseHighlight,
+    saveVerseNote,
+    deleteVerseNote,
+    showToast,
+  } = useStore();
+
+  const bookMeta = BOOK_BY_SLUG.get(bookSlug) || BOOK_BY_SLUG.get('john')!;
+  const safeChapter = Math.min(Math.max(1, chapter), bookMeta.chapters);
+  const chapterId = `${bookMeta.slug}-${safeChapter}`;
+
+  const [bookData, setBookData] = useState<BibleBookData | null>(null);
+  const [loadingBook, setLoadingBook] = useState(true);
+  const [activeVerseNum, setActiveVerseNum] = useState<number>(selectedVerse || 1);
+  const [sidebarTab, setSidebarTab] = useState<'teaching' | 'word'>(
+    selectedStrongs ? 'word' : 'teaching',
+  );
+  const [strongsEntry, setStrongsEntry] = useState<StrongsEntry | null>(null);
+  const [selectedSurfaceWord, setSelectedSurfaceWord] = useState<string>('');
+  const [loadingStrongs, setLoadingStrongs] = useState(false);
+
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerBookFilter, setPickerBookFilter] = useState('');
+  const [pickerBookSlug, setPickerBookSlug] = useState<string | null>(null);
+
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchScope, setSearchScope] = useState<'whole' | 'OT' | 'NT' | string>('whole');
+  const [searchHits, setSearchHits] = useState<BibleSearchHit[]>([]);
+  const [searchTotal, setSearchTotal] = useState(0);
+  const [searching, setSearching] = useState(false);
+
+  const [noteDraft, setNoteDraft] = useState('');
+  const [selectedPhrase, setSelectedPhrase] = useState<{
+    verseNum: number;
+    text: string;
+    startOffset?: number;
+    endOffset?: number;
+  } | null>(null);
+
+  const taughtMap = useMemo(() => getTaughtChaptersMap(), []);
+
+  useEffect(() => {
+    if (!pickerOpen && !searchOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPickerOpen(false);
+        setSearchOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [pickerOpen, searchOpen]);
+
+  useEffect(() => {
+    let active = true;
+    setLoadingBook(true);
+    loadBibleBook(bookMeta.slug)
+      .then((data) => {
+        if (!active) return;
+        setBookData(data);
+      })
+      .finally(() => {
+        if (active) setLoadingBook(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [bookMeta.slug]);
+
+  useEffect(() => {
+    if (selectedVerse) setActiveVerseNum(selectedVerse);
+    else setActiveVerseNum(1);
+  }, [bookMeta.slug, safeChapter, selectedVerse]);
+
+  useEffect(() => {
+    const key = `${chapterId}:${activeVerseNum}`;
+    setNoteDraft(state.verseNotes[key]?.text || '');
+  }, [chapterId, activeVerseNum, state.verseNotes]);
+
+  useEffect(() => {
+    if (!selectedStrongs) {
+      setStrongsEntry(null);
+      return;
+    }
+    let active = true;
+    setLoadingStrongs(true);
+    setSidebarTab('word');
+    lookupStrongsEntry(selectedStrongs)
+      .then((entry) => {
+        if (active) setStrongsEntry(entry);
+      })
+      .finally(() => {
+        if (active) setLoadingStrongs(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedStrongs]);
+
+  const verses: BibleVerse[] = useMemo(
+    () => bookData?.chapters[String(safeChapter)] || [],
+    [bookData, safeChapter],
+  );
+  const chapterTeaching = BIBLE_TEACHINGS[chapterId];
+  const taughtVerseNums = useMemo(
+    () =>
+      chapterTeaching
+        ? Object.keys(chapterTeaching.verses || {})
+            .map(Number)
+            .sort((a, b) => a - b)
+        : [],
+    [chapterTeaching],
+  );
+
+  const activeVerseKey = `${chapterId}:${activeVerseNum}`;
+  const activeVerseObj = verses.find((v) => v.v === activeVerseNum) || verses[0];
+  const activeVerseTeachings = chapterTeaching?.verses?.[String(activeVerseNum)] || [];
+  const activeVerseHighlight = state.bibleHighlights[activeVerseKey];
+  const activeVersePhrases = state.phraseHighlights.filter(
+    (p) => p.verseKey === activeVerseKey,
+  );
+
+  const goPrevChapter = () => {
+    if (safeChapter > 1) {
+      onNavigateBible(bookMeta.slug, safeChapter - 1);
+      return;
+    }
+    const idx = BIBLE_BOOKS.findIndex((b) => b.slug === bookMeta.slug);
+    if (idx > 0) {
+      const prevBook = BIBLE_BOOKS[idx - 1];
+      onNavigateBible(prevBook.slug, prevBook.chapters);
+    }
+  };
+
+  const goNextChapter = () => {
+    if (safeChapter < bookMeta.chapters) {
+      onNavigateBible(bookMeta.slug, safeChapter + 1);
+      return;
+    }
+    const idx = BIBLE_BOOKS.findIndex((b) => b.slug === bookMeta.slug);
+    if (idx >= 0 && idx < BIBLE_BOOKS.length - 1) {
+      const nextBook = BIBLE_BOOKS[idx + 1];
+      onNavigateBible(nextBook.slug, 1);
+    }
+  };
+
+  const handleRunBibleSearch = async (qOverride?: string) => {
+    const q = (qOverride ?? searchQuery).trim();
+    if (!q) return;
+    // Direct reference jump if user typed e.g. "Obadiah 1:17" or "John 3:16"
+    const directRef = parseScriptureRef(q);
+    if (directRef && directRef.verseStart) {
+      setSearchOpen(false);
+      onNavigateBible(directRef.bookSlug, directRef.chapter, directRef.verseStart);
+      return;
+    }
+
+    setSearching(true);
+    try {
+      const res = await searchBibleVerses(q, searchScope, 60);
+      setSearchHits(res.hits);
+      setSearchTotal(res.totalMatches);
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const handleVerseMouseUp = (verse: BibleVerse) => {
+    if (typeof window === 'undefined' || !window.getSelection) return;
+    const sel = window.getSelection();
+    const raw = sel?.toString().trim();
+    if (!raw || raw.length < 3 || raw.length > 240) {
+      setSelectedPhrase(null);
+      return;
+    }
+    const idx = verse.text.indexOf(raw);
+    if (idx >= 0) {
+      setActiveVerseNum(verse.v);
+      setSelectedPhrase({
+        verseNum: verse.v,
+        text: raw,
+        startOffset: idx,
+        endOffset: idx + raw.length,
+      });
+    }
+  };
+
+  const fontSizePx =
+    state.bibleFontSize === 'sm' ? 16 : state.bibleFontSize === 'lg' ? 21 : 18.5;
+
+  const pickerFilteredBooks = BIBLE_BOOKS.filter((b) =>
+    b.name.toLowerCase().includes(pickerBookFilter.trim().toLowerCase()),
+  );
+  const pickerSelectedBook = pickerBookSlug ? BOOK_BY_SLUG.get(pickerBookSlug) : null;
+
+  const derivationRootCode = strongsEntry?.derivation?.match(/\b([GH]\d{1,5})\b/)?.[1];
+
+  return (
+    <div>
+      {/* Bible Reader Toolbar */}
+      <div className="card bb-tools">
+        <div className="chip-row">
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Previous chapter"
+            onClick={goPrevChapter}
+          >
+            <ChevronLeft size={16} />
+          </button>
+
+          <button
+            type="button"
+            className="btn secondary sm"
+            onClick={() => {
+              setPickerBookSlug(bookMeta.slug);
+              setPickerOpen(true);
+            }}
+          >
+            <BookOpen size={14} />
+            {bookMeta.name} {safeChapter}
+          </button>
+
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Next chapter"
+            onClick={goNextChapter}
+          >
+            <ChevronRight size={16} />
+          </button>
+
+          <button
+            type="button"
+            className="btn secondary sm"
+            aria-label="Search the Bible"
+            onClick={() => setSearchOpen(true)}
+          >
+            <Search size={14} /> Search KJV
+          </button>
+
+          <span className="pill-badge mono">KJV</span>
+        </div>
+
+        <div className="chip-row">
+          <button
+            type="button"
+            className={`chip ${state.showTeachings ? 'gold' : ''}`}
+            aria-pressed={state.showTeachings}
+            onClick={() => setBiblePreferences({ showTeachings: !state.showTeachings })}
+          >
+            Apostles&apos; Teachings
+          </button>
+          <button
+            type="button"
+            className={`chip ${state.showWordStudy ? 'active' : ''}`}
+            aria-pressed={state.showWordStudy}
+            onClick={() => setBiblePreferences({ showWordStudy: !state.showWordStudy })}
+          >
+            Word study
+          </button>
+
+          <div className="chip-row" aria-label="Reading comfort settings">
+            {(['sm', 'md', 'lg'] as const).map((sz) => (
+              <button
+                key={sz}
+                type="button"
+                className={`chip ${state.bibleFontSize === sz ? 'active' : ''}`}
+                style={{ padding: '4px 8px', fontSize: 11.5 }}
+                aria-label={`Font size ${sz.toUpperCase()}`}
+                onClick={() => setBiblePreferences({ bibleFontSize: sz })}
+              >
+                {sz === 'sm' ? 'A-' : sz === 'md' ? 'A' : 'A+'}
+              </button>
+            ))}
+            <button
+              type="button"
+              className="chip"
+              style={{ padding: '4px 9px', fontSize: 11.5 }}
+              onClick={() =>
+                setBiblePreferences({
+                  bibleLayout: state.bibleLayout === 'verse' ? 'paragraph' : 'verse',
+                })
+              }
+            >
+              {state.bibleLayout === 'verse' ? 'Verse lines' : 'Paragraph'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Main 2-Column Reader & Sticky Study Sidebar */}
+      <div className="bb-layout">
+        <article>
+          <div style={{ marginBottom: 18 }}>
+            <span className="eyebrow">
+              {bookMeta.testament === 'OT' ? 'Old Testament' : 'New Testament'} · Chapter{' '}
+              {safeChapter} of {bookMeta.chapters}
+            </span>
+            <h1 style={{ fontSize: 'clamp(30px, 4vw, 40px)', marginTop: 4 }}>
+              {bookMeta.name} {safeChapter}
+            </h1>
+            {chapterTeaching?.summary && (
+              <p style={{ color: 'var(--muted)', fontSize: 15, marginTop: 6 }}>
+                {chapterTeaching.summary}
+              </p>
+            )}
+          </div>
+
+          {state.showTeachings && taughtVerseNums.length > 0 && (
+            <div
+              className="card"
+              style={{
+                padding: '12px 16px',
+                marginBottom: 18,
+                background: 'var(--gold-soft)',
+                borderColor: 'var(--gold)',
+              }}
+            >
+              <span className="eyebrow" style={{ color: 'var(--gold)' }}>
+                Taught in this chapter
+              </span>
+              <div className="chip-row" style={{ marginTop: 8 }}>
+                {taughtVerseNums.map((vn) => (
+                  <button
+                    key={vn}
+                    type="button"
+                    className={`chip ${activeVerseNum === vn ? 'active' : ''}`}
+                    onClick={() => {
+                      setActiveVerseNum(vn);
+                      setSidebarTab('teaching');
+                      onNavigateBible(bookMeta.slug, safeChapter, vn, selectedStrongs);
+                    }}
+                  >
+                    {safeChapter}:{vn}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {loadingBook ? (
+            <p style={{ color: 'var(--muted)' }}>Loading {bookMeta.name} {safeChapter}...</p>
+          ) : state.bibleLayout === 'paragraph' ? (
+            <div
+              className="card"
+              style={{ padding: 24, fontFamily: 'var(--serif)', fontSize: fontSizePx, lineHeight: 1.78 }}
+            >
+              {verses.map((v) => {
+                const isTaught = state.showTeachings && Boolean(chapterTeaching?.verses?.[String(v.v)]);
+                const hl = state.bibleHighlights[`${chapterId}:${v.v}`];
+                const ph = state.phraseHighlights.filter((p) => p.verseKey === `${chapterId}:${v.v}`);
+                return (
+                  <span
+                    key={v.v}
+                    onClick={() => {
+                      setActiveVerseNum(v.v);
+                      setSidebarTab('teaching');
+                    }}
+                    onMouseUp={() => handleVerseMouseUp(v)}
+                    style={{
+                      background: hl ? `var(--hl-${hl}-bg)` : undefined,
+                      cursor: 'pointer',
+                      borderRadius: 4,
+                      padding: '1px 2px',
+                    }}
+                    className={isTaught ? 'bb-taught-line' : ''}
+                  >
+                    <sup className="bb-vnum">{v.v}</sup>
+                    {renderVerseWithPhraseMarks(
+                      v,
+                      ph,
+                      state.showWordStudy,
+                      selectedStrongs,
+                      (code, word, vn) => {
+                        setSelectedSurfaceWord(word);
+                        setActiveVerseNum(vn);
+                        onNavigateBible(bookMeta.slug, safeChapter, vn, code);
+                      },
+                    )}{' '}
+                  </span>
+                );
+              })}
+            </div>
+          ) : (
+            <div>
+              {verses.map((v) => {
+                const isSelected = activeVerseNum === v.v;
+                const isTaught = state.showTeachings && Boolean(chapterTeaching?.verses?.[String(v.v)]);
+                const hl = state.bibleHighlights[`${chapterId}:${v.v}`];
+                const hasNote = Boolean(state.verseNotes[`${chapterId}:${v.v}`]);
+                const ph = state.phraseHighlights.filter((p) => p.verseKey === `${chapterId}:${v.v}`);
+
+                return (
+                  <div
+                    key={v.v}
+                    className={`bb-verse ${isSelected ? 'selected' : ''} ${hl ? `hl-${hl}` : ''}`}
+                    style={{ fontFamily: 'var(--serif)', fontSize: fontSizePx, lineHeight: 1.66 }}
+                    onClick={() => setActiveVerseNum(v.v)}
+                    onMouseUp={() => handleVerseMouseUp(v)}
+                  >
+                    <span className="bb-vnum">{v.v}</span>
+                    <span className={isTaught ? 'bb-taught-line' : ''}>
+                      {renderVerseWithPhraseMarks(
+                        v,
+                        ph,
+                        state.showWordStudy,
+                        selectedStrongs,
+                        (code, word, vn) => {
+                          setSelectedSurfaceWord(word);
+                          setActiveVerseNum(vn);
+                          onNavigateBible(bookMeta.slug, safeChapter, vn, code);
+                        },
+                      )}
+                    </span>
+                    {hasNote && (
+                      <span
+                        className="pill-badge pill-badge--primary"
+                        style={{ marginLeft: 8, verticalAlign: 'middle' }}
+                      >
+                        Note
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              marginTop: 28,
+              paddingTop: 16,
+              borderTop: '1px solid var(--line)',
+            }}
+          >
+            <button type="button" className="btn secondary sm" onClick={goPrevChapter}>
+              ‹ Previous chapter
+            </button>
+            <button type="button" className="btn secondary sm" onClick={goNextChapter}>
+              Next chapter ›
+            </button>
+          </div>
+        </article>
+
+        {/* Right Sticky Study Sidebar */}
+        <aside className="sticky-aside">
+          <div className="card" style={{ padding: 18 }}>
+            <div className="chip-row" role="tablist" style={{ marginBottom: 14 }}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sidebarTab === 'teaching'}
+                className={`chip ${sidebarTab === 'teaching' ? 'active' : ''}`}
+                onClick={() => setSidebarTab('teaching')}
+              >
+                From the teaching
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sidebarTab === 'word'}
+                className={`chip ${sidebarTab === 'word' ? 'active' : ''}`}
+                onClick={() => {
+                  setSidebarTab('word');
+                  if (!state.showWordStudy) {
+                    setBiblePreferences({ showWordStudy: true });
+                  }
+                }}
+              >
+                Word study
+              </button>
+            </div>
+
+            {sidebarTab === 'teaching' ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <div>
+                  <span className="eyebrow">Selected Verse</span>
+                  <h3 style={{ fontSize: 22, marginTop: 2 }}>
+                    {bookMeta.name} {safeChapter}:{activeVerseNum}
+                  </h3>
+                  {activeVerseObj && (
+                    <p
+                      style={{
+                        fontFamily: 'var(--serif)',
+                        fontSize: 15,
+                        color: 'var(--muted)',
+                        marginTop: 6,
+                      }}
+                    >
+                      &ldquo;{activeVerseObj.text}&rdquo;
+                    </p>
+                  )}
+                </div>
+
+                {/* Phrase selection capture bar */}
+                {selectedPhrase && selectedPhrase.verseNum === activeVerseNum && (
+                  <div
+                    className="card"
+                    style={{
+                      padding: 12,
+                      background: 'var(--surface-elevated)',
+                      borderColor: 'var(--primary)',
+                    }}
+                  >
+                    <span className="eyebrow" style={{ color: 'var(--primary)' }}>
+                      Highlight selected phrase
+                    </span>
+                    <p style={{ fontSize: 13, fontStyle: 'italic', margin: '4px 0 8px' }}>
+                      &ldquo;{selectedPhrase.text}&rdquo;
+                    </p>
+                    <div className="chip-row">
+                      {HL_META.map((hm) => (
+                        <button
+                          key={hm.id}
+                          type="button"
+                          className="chip"
+                          style={{ padding: '4px 10px', fontSize: 12 }}
+                          onClick={() => {
+                            addPhraseHighlight({
+                              verseKey: activeVerseKey,
+                              chapterId,
+                              verseNum: activeVerseNum,
+                              ref: `${bookMeta.name} ${safeChapter}:${activeVerseNum}`,
+                              text: selectedPhrase.text,
+                              startOffset: selectedPhrase.startOffset,
+                              endOffset: selectedPhrase.endOffset,
+                              category: hm.id,
+                            });
+                            setSelectedPhrase(null);
+                            showToast(`Phrase highlighted as ${hm.label}`);
+                          }}
+                        >
+                          <span
+                            className="stat-dot"
+                            style={{ background: hm.color }}
+                          />
+                          {hm.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 4 Semantic Highlight Categories (Promises / Life / Warning / Study) */}
+                <div>
+                  <span className="eyebrow" style={{ display: 'block', marginBottom: 8 }}>
+                    Highlight verse (or select words inside verse)
+                  </span>
+                  <div className="chip-row">
+                    {HL_META.map((hm) => (
+                      <button
+                        key={hm.id}
+                        type="button"
+                        className={`chip ${activeVerseHighlight === hm.id ? 'active' : ''}`}
+                        aria-label={`Highlight ${hm.label}`}
+                        onClick={() =>
+                          setVerseHighlight(
+                            activeVerseKey,
+                            activeVerseHighlight === hm.id ? null : hm.id,
+                          )
+                        }
+                      >
+                        <span className="stat-dot" style={{ background: hm.color }} />
+                        {hm.label}
+                      </button>
+                    ))}
+                    {activeVerseHighlight && (
+                      <button
+                        type="button"
+                        className="btn ghost sm"
+                        onClick={() => setVerseHighlight(activeVerseKey, null)}
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+
+                  {activeVersePhrases.length > 0 && (
+                    <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      {activeVersePhrases.map((ph) => (
+                        <div
+                          key={ph.id}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 8,
+                            fontSize: 12.5,
+                            padding: '5px 8px',
+                            borderRadius: 6,
+                            background: `var(--hl-${ph.category}-bg)`,
+                          }}
+                        >
+                          <span>
+                            <strong>{ph.category}:</strong> &ldquo;{ph.text}&rdquo;
+                          </span>
+                          <button
+                            type="button"
+                            aria-label="Remove phrase highlight"
+                            onClick={() => removePhraseHighlight(ph.id)}
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Inline Verse Note synced to Journal */}
+                <div>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      marginBottom: 6,
+                    }}
+                  >
+                    <span className="eyebrow">Verse Note (Saved to Journal)</span>
+                    {state.verseNotes[activeVerseKey] && (
+                      <button
+                        type="button"
+                        className="link-btn"
+                        style={{ fontSize: 11.5, color: 'var(--bad)' }}
+                        onClick={() => {
+                          deleteVerseNote(activeVerseKey);
+                          setNoteDraft('');
+                          showToast('Verse note removed');
+                        }}
+                      >
+                        Delete
+                      </button>
+                    )}
+                  </div>
+                  <textarea
+                    className="textarea"
+                    style={{ minHeight: 74, fontSize: 13.5 }}
+                    aria-label="Verse note"
+                    placeholder={`Write a personal note on ${bookMeta.name} ${safeChapter}:${activeVerseNum}...`}
+                    value={noteDraft}
+                    onChange={(e) => setNoteDraft(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="btn secondary sm"
+                    style={{ marginTop: 8 }}
+                    onClick={() => {
+                      saveVerseNote({
+                        verseKey: activeVerseKey,
+                        chapterId,
+                        verseNum: activeVerseNum,
+                        ref: `${bookMeta.name} ${safeChapter}:${activeVerseNum}`,
+                        text: noteDraft,
+                      });
+                      showToast('Verse note saved to Journal');
+                    }}
+                  >
+                    Save Verse Note
+                  </button>
+                </div>
+
+                {/* Teaching Annotations for this Verse */}
+                {activeVerseTeachings.length > 0 ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    {activeVerseTeachings.map((t, idx) => {
+                      const linkedLesson = t.lessonId ? getLessonById(t.lessonId) : undefined;
+                      return (
+                        <div
+                          key={idx}
+                          className="card"
+                          style={{ padding: 14, background: 'var(--surface-elevated)' }}
+                        >
+                          <span className="eyebrow" style={{ color: 'var(--gold)' }}>
+                            What {t.teacher} teaches here
+                          </span>
+                          <h4 style={{ fontSize: 18, margin: '4px 0 6px' }}>{t.title}</h4>
+                          <p style={{ fontSize: 13.5, color: 'var(--muted)', marginBottom: 10 }}>
+                            {t.summary}
+                          </p>
+                          {t.themes && t.themes.length > 0 && (
+                            <div className="chip-row" style={{ marginBottom: 10 }}>
+                              {t.themes.map((th) => (
+                                <span key={th} className="pill-badge">
+                                  {th}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          <VideoPlayer
+                            videoId={t.videoId}
+                            startSeconds={t.startSeconds}
+                            clipEnd={t.clipEnd ?? t.startSeconds + 55}
+                            title={t.title}
+                            posterLabel={`Play clip ${formatSeconds(t.startSeconds)}`}
+                            onDockToTop={() =>
+                              onDockVideo({
+                                videoId: t.videoId,
+                                startSeconds: t.startSeconds,
+                                clipEnd: t.clipEnd ?? t.startSeconds + 55,
+                                title: t.title,
+                                teacher: t.teacher,
+                              })
+                            }
+                            onOpenWatch={() => onOpenWatch(t.videoId, t.startSeconds)}
+                          />
+                          <div className="chip-row" style={{ marginTop: 8 }}>
+                            <a
+                              href={buildYoutubeWatchUrl(t.videoId, t.startSeconds)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="link-btn"
+                              style={{ fontSize: 12.5 }}
+                            >
+                              Full message ›
+                            </a>
+                            {linkedLesson && (
+                              <button
+                                type="button"
+                                className="link-btn"
+                                style={{ fontSize: 12.5 }}
+                                onClick={() => onOpenLesson(linkedLesson.pathId, linkedLesson.id)}
+                              >
+                                Open lesson ›
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>
+                    No sermon annotation is indexed on this exact verse yet. Turn on{' '}
+                    <strong>Word study</strong> above to inspect any Greek or Hebrew word, or ask
+                    our teachers below.
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={() =>
+                    onAskPrompt(
+                      `What do the RCN teachers emphasize about ${bookMeta.name} ${safeChapter}:${activeVerseNum}?`,
+                    )
+                  }
+                >
+                  <MessageSquare size={15} /> Ask Teachers about {bookMeta.name} {safeChapter}:
+                  {activeVerseNum} ›
+                </button>
+              </div>
+            ) : (
+              /* WORD STUDY (STRONG'S LEXICON) */
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {loadingStrongs ? (
+                  <p style={{ color: 'var(--muted)' }}>Loading Strong&apos;s {selectedStrongs}…</p>
+                ) : !strongsEntry ? (
+                  <div style={{ color: 'var(--muted)', fontSize: 14 }}>
+                    <p>
+                      Click any dotted-underlined word in the KJV chapter text to inspect its
+                      original Greek or Hebrew root, pronunciation, and KJV translation frequency.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                        <span className="pill-badge mono">Strong&apos;s {strongsEntry.code}</span>
+                        <span className="pill-badge">{strongsEntry.language}</span>
+                      </div>
+
+                      <div
+                        className={
+                          strongsEntry.language === 'Hebrew' ? 'hebrew-text' : 'greek-text'
+                        }
+                        style={{ fontSize: 32, marginTop: 10, color: 'var(--ink)' }}
+                      >
+                        {strongsEntry.original}
+                      </div>
+                      <div style={{ fontWeight: 600, fontSize: 16 }}>
+                        {strongsEntry.transliteration}{' '}
+                        <span className="mono" style={{ fontSize: 12.5, color: 'var(--muted)' }}>
+                          ({strongsEntry.pronunciation})
+                        </span>
+                      </div>
+                      {selectedSurfaceWord && (
+                        <div className="mono" style={{ fontSize: 12, color: 'var(--primary)' }}>
+                          English word clicked: &ldquo;{selectedSurfaceWord}&rdquo;
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="card" style={{ padding: 12, background: 'var(--surface-elevated)' }}>
+                      <span className="eyebrow">In simple words</span>
+                      <p style={{ fontWeight: 600, margin: '4px 0 8px' }}>{strongsEntry.gloss}</p>
+                      <span className="eyebrow">Strong&apos;s definition</span>
+                      <p style={{ fontSize: 13.5, marginTop: 4 }}>{strongsEntry.definition}</p>
+                      {strongsEntry.derivation && (
+                        <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 8 }}>
+                          Origin: {strongsEntry.derivation}{' '}
+                          {derivationRootCode && derivationRootCode !== strongsEntry.code && (
+                            <button
+                              type="button"
+                              className="link-btn"
+                              style={{ fontSize: 12.5 }}
+                              onClick={() =>
+                                onNavigateBible(
+                                  bookMeta.slug,
+                                  safeChapter,
+                                  activeVerseNum,
+                                  derivationRootCode,
+                                )
+                              }
+                            >
+                              Inspect {derivationRootCode} ›
+                            </button>
+                          )}
+                        </p>
+                      )}
+                    </div>
+
+                    {strongsEntry.kjvRenderings && strongsEntry.kjvRenderings.length > 0 && (
+                      <div>
+                        <span className="eyebrow">
+                          How KJV translates it · {strongsEntry.totalCount} times in{' '}
+                          {strongsEntry.verseCount} verses
+                        </span>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
+                          {strongsEntry.kjvRenderings.slice(0, 6).map(([word, count]) => {
+                            const pct = Math.max(
+                              8,
+                              Math.round((count / Math.max(1, strongsEntry.totalCount)) * 100),
+                            );
+                            return (
+                              <div key={word}>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    fontSize: 12.5,
+                                  }}
+                                >
+                                  <span>{word}</span>
+                                  <span className="mono">{count}</span>
+                                </div>
+                                <div className="progress-bar-track" style={{ margin: '3px 0 0', height: 5 }}>
+                                  <div className="progress-bar-fill" style={{ width: `${pct}%` }} />
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {strongsEntry.refs && strongsEntry.refs.length > 0 && (
+                      <div>
+                        <span className="eyebrow">Concordance occurrences</span>
+                        <div className="chip-row" style={{ marginTop: 8 }}>
+                          {strongsEntry.refs.slice(0, 10).map((r) => (
+                            <button
+                              key={r}
+                              type="button"
+                              className="chip"
+                              onClick={() => {
+                                const p = parseScriptureRef(r);
+                                if (p) {
+                                  onNavigateBible(
+                                    p.bookSlug,
+                                    p.chapter,
+                                    p.verseStart ?? undefined,
+                                    strongsEntry.code,
+                                  );
+                                }
+                              }}
+                            >
+                              {r}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      className="btn secondary sm"
+                      onClick={() =>
+                        onAskPrompt(
+                          `How does the ${strongsEntry.language} word ${strongsEntry.original} (${strongsEntry.code}: "${strongsEntry.gloss}") connect to RCN Academy teachings?`,
+                        )
+                      }
+                    >
+                      <Sparkles size={14} /> Ask Teachers about &ldquo;{strongsEntry.gloss}&rdquo; ›
+                    </button>
+
+                    <p style={{ fontSize: 11, color: 'var(--faint)' }}>
+                      Strong&apos;s numbers from KJV2006 (eBible.org, public domain). Dictionary:
+                      Open Scriptures (CC BY-SA).
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </aside>
+      </div>
+
+      {/* Book & Chapter Picker Dialog */}
+      {pickerOpen && (
+        <div
+          className="modal-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPickerOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Choose book and chapter"
+            className="rcn-dialog-panel"
+          >
+            <div className="dialog-head">
+              <div>
+                <span className="eyebrow">66 Books · 1,189 Chapters</span>
+                <h3 style={{ fontSize: 22 }}>
+                  {pickerSelectedBook ? pickerSelectedBook.name : 'Choose a book'}
+                </h3>
+              </div>
+              <div className="chip-row">
+                {pickerSelectedBook && (
+                  <button
+                    type="button"
+                    className="btn secondary sm"
+                    onClick={() => setPickerBookSlug(null)}
+                  >
+                    ‹ All Books
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label="Close book picker"
+                  onClick={() => setPickerOpen(false)}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+
+            <div className="dialog-body">
+              {pickerSelectedBook ? (
+                <div>
+                  <p style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 12 }}>
+                    Gold chapters contain indexed Apostle teachings.
+                  </p>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    {Array.from({ length: pickerSelectedBook.chapters }, (_, i) => i + 1).map(
+                      (ch) => {
+                        const taughtChs = taughtMap.get(pickerSelectedBook.slug) || [];
+                        const isTaught = taughtChs.includes(ch);
+                        return (
+                          <button
+                            key={ch}
+                            type="button"
+                            className={`chip ${isTaught ? 'gold' : ''} ${
+                              pickerSelectedBook.slug === bookMeta.slug && ch === safeChapter
+                                ? 'active'
+                                : ''
+                            }`}
+                            style={{ minWidth: 46, justifyContent: 'center' }}
+                            onClick={() => {
+                              setPickerOpen(false);
+                              onNavigateBible(pickerSelectedBook.slug, ch);
+                            }}
+                          >
+                            {ch}
+                          </button>
+                        );
+                      },
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <input
+                    className="input"
+                    style={{ marginBottom: 16 }}
+                    placeholder="Filter all 66 books (e.g. Genesis, Psalms, Obadiah, Romans)..."
+                    value={pickerBookFilter}
+                    onChange={(e) => setPickerBookFilter(e.target.value)}
+                  />
+                  {(['OT', 'NT'] as const).map((testament) => {
+                    const group = pickerFilteredBooks.filter((b) => b.testament === testament);
+                    if (group.length === 0) return null;
+                    return (
+                      <div key={testament} style={{ marginBottom: 18 }}>
+                        <span className="eyebrow" style={{ display: 'block', marginBottom: 8 }}>
+                          {testament === 'OT' ? 'Old Testament (39)' : 'New Testament (27)'}
+                        </span>
+                        <div className="bb-books-grid">
+                          {group.map((b) => {
+                            const taughtCount = (taughtMap.get(b.slug) || []).length;
+                            return (
+                              <button
+                                key={b.slug}
+                                type="button"
+                                className={`chip ${taughtCount > 0 ? 'gold' : ''}`}
+                                style={{ justifyContent: 'space-between' }}
+                                onClick={() => setPickerBookSlug(b.slug)}
+                              >
+                                <span>{b.name}</span>
+                                {taughtCount > 0 && <span className="mono">{taughtCount}</span>}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* KJV Concordance Search Dialog */}
+      {searchOpen && (
+        <div
+          className="modal-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSearchOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Search the KJV Bible"
+            className="rcn-dialog-panel"
+          >
+            <div className="dialog-head">
+              <div>
+                <span className="eyebrow">31,102-Verse KJV Concordance</span>
+                <h3 style={{ fontSize: 22 }}>Search the Bible</h3>
+              </div>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Close Bible search"
+                onClick={() => setSearchOpen(false)}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="dialog-body">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleRunBibleSearch();
+                }}
+                style={{ display: 'flex', gap: 8, marginBottom: 12 }}
+              >
+                <input
+                  className="input"
+                  placeholder='Search words, "exact phrase", or jump to John 3:16 / Obad 1:17'
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+                <button type="submit" className="btn">
+                  Search
+                </button>
+              </form>
+
+              <div className="chip-row" style={{ marginBottom: 14 }}>
+                {(
+                  [
+                    ['whole', 'Whole Bible'],
+                    ['OT', 'Old Testament'],
+                    ['NT', 'New Testament'],
+                    [bookMeta.slug, bookMeta.name],
+                  ] as [string, string][]
+                ).map(([val, label]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={`chip ${searchScope === val ? 'active' : ''}`}
+                    onClick={() => setSearchScope(val)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {searchHits.length === 0 && !searching && (
+                <div>
+                  <span className="eyebrow" style={{ display: 'block', marginBottom: 8 }}>
+                    Well-known passages
+                  </span>
+                  <div className="chip-row">
+                    {WELL_KNOWN_PASSAGES.slice(0, 12).map((wp) => (
+                      <button
+                        key={wp.ref}
+                        type="button"
+                        className="chip"
+                        onClick={() => {
+                          setSearchOpen(false);
+                          onNavigateBible(wp.bookSlug, wp.chapter, wp.verseStart);
+                        }}
+                      >
+                        {wp.label} ({wp.ref})
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {searching && <p style={{ color: 'var(--muted)' }}>Searching 31,102 KJV verses...</p>}
+
+              {!searching && searchHits.length > 0 && (
+                <div>
+                  <p className="mono" style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 10 }}>
+                    {searchTotal} match{searchTotal === 1 ? '' : 'es'} found
+                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    {searchHits.map((hit) => {
+                      const hasTeaching = Boolean(
+                        BIBLE_TEACHINGS[`${hit.bookSlug}-${hit.chapter}`]?.verses?.[
+                          String(hit.verse)
+                        ],
+                      );
+                      return (
+                        <button
+                          key={`${hit.bookSlug}-${hit.chapter}-${hit.verse}`}
+                          type="button"
+                          className="card"
+                          style={{ padding: 12, textAlign: 'left' }}
+                          onClick={() => {
+                            setSearchOpen(false);
+                            onNavigateBible(hit.bookSlug, hit.chapter, hit.verse);
+                          }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                            <strong style={{ fontSize: 14 }}>
+                              {hit.bookName} {hit.chapter}:{hit.verse}
+                            </strong>
+                            {hasTeaching && (
+                              <span className="pill-badge pill-badge--gold">
+                                Taught in Academy
+                              </span>
+                            )}
+                          </div>
+                          <p style={{ fontSize: 13.5, color: 'var(--muted)', marginTop: 4 }}>
+                            {hit.text}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
