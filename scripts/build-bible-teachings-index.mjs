@@ -209,7 +209,8 @@ function extractContextAroundMatch(body, matchIndex) {
   const sentences = splitSentencesWithOffsets(body);
   if (sentences.length === 0) return stripBracketRefs(body).trim();
 
-  let idx = sentences.findIndex((s) => matchIndex >= s.start && matchIndex <= s.end + 1);
+  let idx = sentences.findIndex((s) => matchIndex >= s.start && matchIndex < s.end);
+  if (idx === -1) idx = sentences.findIndex((s) => matchIndex <= s.end);
   if (idx === -1) idx = 0;
 
   let excerpt = stripBracketRefs(sentences[idx].text);
