@@ -1,4 +1,5 @@
 import bibleBooksJson from './extracted/bible-books.json';
+import bibleTeachingsMapJson from './extracted/bible-teachings-map.json';
 import type {
   BibleBookData,
   BibleBookMeta,
@@ -404,9 +405,11 @@ export function getCachedBibleTeachingsIndex(): BibleTeachingsIndexFile | null {
 
 export function loadBibleTeachingsIndex(): Promise<BibleTeachingsIndexFile> {
   if (!teachingsIndexPromise) {
-    teachingsIndexPromise = fetchPublicJson<BibleTeachingsIndexFile>(
-      'data/bible/teachings-index.json',
-    )
+    const hash = (bibleTeachingsMapJson as { hash?: string }).hash;
+    const urlPath = hash
+      ? `data/bible/teachings-index.json?v=${encodeURIComponent(hash)}`
+      : 'data/bible/teachings-index.json';
+    teachingsIndexPromise = fetchPublicJson<BibleTeachingsIndexFile>(urlPath)
       .then((data) => {
         teachingsIndexSnapshot = data;
         return data;

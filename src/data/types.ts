@@ -335,12 +335,14 @@ export interface BibleTeachingsStats {
 
 export interface BibleTeachingsIndexFile {
   version: number;
+  hash?: string;
   stats: BibleTeachingsStats;
   chapters: Record<string, BibleChapterTeachingIndex>;
 }
 
 export interface BibleTeachingsCompactMap {
   version: number;
+  hash?: string;
   stats: BibleTeachingsStats;
   books: Record<string, { chapters: number[]; passageCount: number }>;
   chapters: Record<

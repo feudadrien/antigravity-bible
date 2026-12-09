@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -1017,14 +1018,22 @@ async function main() {
     bySource,
   };
 
+  const contentHash = crypto
+    .createHash('sha256')
+    .update(JSON.stringify({ stats, chapters: finalChapters }))
+    .digest('hex')
+    .slice(0, 10);
+
   const indexPayload = {
     version: 1,
+    hash: contentHash,
     stats,
     chapters: finalChapters,
   };
 
   const compactMapPayload = {
     version: 1,
+    hash: contentHash,
     stats,
     books: compactBooks,
     chapters: compactChapters,
