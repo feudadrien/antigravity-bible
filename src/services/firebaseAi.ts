@@ -14,7 +14,10 @@ import {
   type RetrievedSegment,
 } from './localRag';
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const FALLBACK_GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.8-flash'];
+// Public client-side reCAPTCHA Enterprise Web site key (overridable via Remote Config)
+const DEFAULT_RECAPTCHA_SITE_KEY = '6Lc6JUMuAAAAAKiT8YH4mbCnee_qDsmuZmz15_Cj';
 
 interface FirebaseWebConfig {
   apiKey: string;
@@ -29,7 +32,7 @@ let cachedConfigPromise: Promise<FirebaseWebConfig | null> | null = null;
 let initializedApp: FirebaseApp | null = null;
 let appCheckInitialized = false;
 let resolvedModelName = DEFAULT_GEMINI_MODEL;
-let resolvedSiteKey = '';
+let resolvedSiteKey = DEFAULT_RECAPTCHA_SITE_KEY;
 let configLoaded = false;
 
 async function loadFirebaseWebConfig(): Promise<FirebaseWebConfig | null> {
@@ -83,15 +86,17 @@ export async function ensureFirebaseAiReady(): Promise<LiveAiStatus> {
     initializedApp = getApps().length > 0 ? getApp() : initializeApp(cfg);
   }
 
+  const defaultKey =
+    (import.meta.env.VITE_RECAPTCHA_SITE_KEY as string | undefined) || DEFAULT_RECAPTCHA_SITE_KEY;
+
   if (!configLoaded) {
     configLoaded = true;
     try {
       const rc = getRemoteConfig(initializedApp);
-      rc.settings.minimumFetchIntervalMillis = 3600 * 1000;
+      rc.settings.minimumFetchIntervalMillis = 5 * 60 * 1000;
       rc.defaultConfig = {
         ai_model_name: DEFAULT_GEMINI_MODEL,
-        recaptcha_enterprise_site_key:
-          (import.meta.env.VITE_RECAPTCHA_SITE_KEY as string | undefined) || '',
+        recaptcha_enterprise_site_key: defaultKey,
       };
       await fetchAndActivate(rc);
       const rcModel = getString(rc, 'ai_model_name').trim();
@@ -99,12 +104,12 @@ export async function ensureFirebaseAiReady(): Promise<LiveAiStatus> {
       if (rcModel) resolvedModelName = rcModel;
       if (rcSiteKey) resolvedSiteKey = rcSiteKey;
     } catch {
-      resolvedSiteKey = (import.meta.env.VITE_RECAPTCHA_SITE_KEY as string | undefined) || '';
+      resolvedSiteKey = defaultKey;
     }
   }
 
   if (!resolvedSiteKey) {
-    resolvedSiteKey = (import.meta.env.VITE_RECAPTCHA_SITE_KEY as string | undefined) || '';
+    resolvedSiteKey = defaultKey;
   }
 
   if (!resolvedSiteKey) {
@@ -201,71 +206,79 @@ export async function askTeachersWithHybridAi(
     return fallback;
   }
 
-  try {
-    const segments = retrieveTeachingSegments(question, teacherScope, 7);
-    const ai = getAI(initializedApp, { backend: new GoogleAIBackend() });
-    // Note: Gemini 3+ and 4 manage sampling automatically; do not pass candidateCount, temperature, or topP.
-    const model = getGenerativeModel(ai, {
-      model: status.model,
-      systemInstruction: buildSystemInstruction(mode, teacherScope, mins),
-      generationConfig: {
-        maxOutputTokens: 1600,
-      },
-    });
+  const segments = retrieveTeachingSegments(question, teacherScope, 7);
+  const ai = getAI(initializedApp, { backend: new GoogleAIBackend() });
 
-    const formattedHistory: { role: 'user' | 'model'; parts: { text: string }[] }[] = [];
-    for (const msg of history.slice(-6)) {
-      if (!msg.text) continue;
-      const role = msg.role === 'user' ? 'user' : 'model';
-      if (formattedHistory.length > 0 && formattedHistory[formattedHistory.length - 1].role === role) {
-        formattedHistory[formattedHistory.length - 1].parts[0].text += `\n\n${msg.text}`;
-      } else {
-        formattedHistory.push({ role, parts: [{ text: msg.text.slice(0, 1400) }] });
-      }
+  const formattedHistory: { role: 'user' | 'model'; parts: { text: string }[] }[] = [];
+  for (const msg of history.slice(-6)) {
+    if (!msg.text) continue;
+    const role = msg.role === 'user' ? 'user' : 'model';
+    if (formattedHistory.length > 0 && formattedHistory[formattedHistory.length - 1].role === role) {
+      formattedHistory[formattedHistory.length - 1].parts[0].text += `\n\n${msg.text}`;
+    } else {
+      formattedHistory.push({ role, parts: [{ text: msg.text.slice(0, 1400) }] });
     }
-    while (formattedHistory.length > 0 && formattedHistory[0].role !== 'user') {
-      formattedHistory.shift();
-    }
-    if (formattedHistory.length > 0 && formattedHistory[formattedHistory.length - 1].role === 'user') {
-      formattedHistory.pop();
-    }
-
-    const userPrompt = [
-      'RETRIEVED RCN ACADEMY TEACHING SEGMENTS:',
-      formatSegmentsForPrompt(segments),
-      '',
-      'LEARNER QUESTION:',
-      question.trim(),
-    ].join('\n');
-
-    formattedHistory.push({ role: 'user', parts: [{ text: userPrompt }] });
-
-    const streamRes = await model.generateContentStream({ contents: formattedHistory });
-    let accumulated = '';
-    for await (const chunk of streamRes.stream) {
-      if (callbacks.signal?.aborted) break;
-      const delta = chunk.text();
-      if (delta) {
-        accumulated += delta;
-        callbacks.onChunk(accumulated);
-      }
-    }
-
-    if (!accumulated.trim()) {
-      return fallback;
-    }
-
-    return {
-      text: accumulated,
-      mode,
-      modeLabel,
-      source: 'live-ai',
-      modelUsed: status.model,
-      citedScriptures: fallback.citedScriptures,
-      citedClips: fallback.citedClips,
-      followUps: fallback.followUps,
-    };
-  } catch {
-    return fallback;
   }
+  while (formattedHistory.length > 0 && formattedHistory[0].role !== 'user') {
+    formattedHistory.shift();
+  }
+  if (formattedHistory.length > 0 && formattedHistory[formattedHistory.length - 1].role === 'user') {
+    formattedHistory.pop();
+  }
+
+  const userPrompt = [
+    'RETRIEVED RCN ACADEMY TEACHING SEGMENTS:',
+    formatSegmentsForPrompt(segments),
+    '',
+    'LEARNER QUESTION:',
+    question.trim(),
+  ].join('\n');
+
+  formattedHistory.push({ role: 'user', parts: [{ text: userPrompt }] });
+
+  const candidateModels = [status.model, ...FALLBACK_GEMINI_MODELS].filter(
+    (m, idx, arr) => Boolean(m) && arr.indexOf(m) === idx,
+  );
+
+  for (const modelName of candidateModels) {
+    if (callbacks.signal?.aborted) break;
+    try {
+      // Note: Gemini 3+ and 4 manage sampling automatically; do not pass candidateCount, temperature, or topP.
+      const model = getGenerativeModel(ai, {
+        model: modelName,
+        systemInstruction: buildSystemInstruction(mode, teacherScope, mins),
+        generationConfig: {
+          maxOutputTokens: 1600,
+        },
+      });
+
+      const streamRes = await model.generateContentStream({ contents: formattedHistory });
+      let accumulated = '';
+      for await (const chunk of streamRes.stream) {
+        if (callbacks.signal?.aborted) break;
+        const delta = chunk.text();
+        if (delta) {
+          accumulated += delta;
+          callbacks.onChunk(accumulated);
+        }
+      }
+
+      if (accumulated.trim()) {
+        return {
+          text: accumulated,
+          mode,
+          modeLabel,
+          source: 'live-ai',
+          modelUsed: modelName,
+          citedScriptures: fallback.citedScriptures,
+          citedClips: fallback.citedClips,
+          followUps: fallback.followUps,
+        };
+      }
+    } catch {
+      // Try next Gemini model on transient 429 overload before falling back to Local RAG
+    }
+  }
+
+  return fallback;
 }
