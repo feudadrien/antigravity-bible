@@ -7,16 +7,17 @@ import {
   Frame,
   Layers,
   Search,
+  Sparkles,
   Users,
   X,
 } from 'lucide-react';
-import { CURATED_STUDY_RESOURCES } from '../data/curatedStudyResources';
 import {
   BIBLE_RESOURCES_MAP,
   buildDynamicBookTimelineResource,
   buildDynamicChapterMapResource,
   getAllAnchors,
   getCategoryLabel,
+  mergeStudyResources,
 } from '../data/resourcesLoader';
 import type {
   BibleGeoIndexFile,
@@ -26,8 +27,10 @@ import type {
   BiblicalPlaceRecord,
   BiblicalTimelineEvent,
   CuratedStudyResource,
+  CustomStudyResourceRecord,
   StudyResourceCategory,
 } from '../data/types';
+import { StudyPlateThumb } from './StudyPlateThumb';
 import type { ActiveStudyResourceItem } from './StudyResourceModal';
 
 interface StudyResourcesDrawerProps {
@@ -36,14 +39,17 @@ interface StudyResourcesDrawerProps {
   currentBookSlug: string;
   currentBookName: string;
   currentChapter: number;
+  currentVerse?: number;
   chapterPlaces: BiblicalPlaceRecord[];
   versePlaces: BiblicalPlaceRecord[];
   chapterPeople: BiblicalPersonProfile[];
   bookEvents: BiblicalTimelineEvent[];
+  customResources?: CustomStudyResourceRecord[];
   geoIndex: BibleGeoIndexFile | null;
   peopleIndex: BiblePeopleIndexFile | null;
   timelineIndex: BibleTimelineIndexFile | null;
   onSelectResource: (item: ActiveStudyResourceItem, fromDrawer: boolean) => void;
+  onRequestIllustrate?: (focusHint?: string) => void;
   onClose: () => void;
 }
 
@@ -99,12 +105,15 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
   currentBookSlug,
   currentBookName,
   currentChapter,
+  currentVerse = 1,
   chapterPlaces,
   versePlaces,
   chapterPeople,
   bookEvents,
+  customResources = [],
   peopleIndex,
   onSelectResource,
+  onRequestIllustrate,
   onClose,
 }) => {
   const [activeCategory, setActiveCategory] = useState<StudyResourceCategory | null>(
@@ -149,12 +158,17 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
     [currentBookSlug, currentBookName, chapterId, bookEvents],
   );
 
+  const mergedStaticAndCustom = useMemo(
+    () => mergeStudyResources(customResources),
+    [customResources],
+  );
+
   const allCuratedWithDynamic = useMemo(() => {
-    const list: CuratedStudyResource[] = [...CURATED_STUDY_RESOURCES];
+    const list: CuratedStudyResource[] = [...mergedStaticAndCustom];
     if (dynamicChapterMap) list.unshift(dynamicChapterMap);
     if (dynamicBookTimeline) list.push(dynamicBookTimeline);
     return list;
-  }, [dynamicChapterMap, dynamicBookTimeline]);
+  }, [mergedStaticAndCustom, dynamicChapterMap, dynamicBookTimeline]);
 
   const getRelevanceScore = (res: CuratedStudyResource): number => {
     const anchors = getAllAnchors(res);
@@ -217,7 +231,7 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
     if (cat === 'profile') {
       return `${(peopleIndex?.stats.people || BIBLE_RESOURCES_MAP.stats.people).toLocaleString()}`;
     }
-    const curatedCount = CURATED_STUDY_RESOURCES.filter((r) => r.category === cat).length;
+    const curatedCount = mergedStaticAndCustom.filter((r) => r.category === cat).length;
     if (cat === 'map') {
       return `${curatedCount} + ${BIBLE_RESOURCES_MAP.stats.geoChapters} ch`;
     }
@@ -309,11 +323,25 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               {globalSearchResults.curatedHits.length === 0 &&
               globalSearchResults.peopleHits.length === 0 ? (
-                <p style={{ color: 'var(--muted)', fontSize: 14, padding: '12px 4px' }}>
-                  No Study Bible resources matched &ldquo;{query}&rdquo;. Try searching for{' '}
-                  <strong>Tabernacle</strong>, <strong>Matthew</strong>, <strong>Zechariah</strong>,{' '}
-                  <strong>Solomon</strong>, <strong>Armor</strong>, or <strong>Abraham</strong>.
-                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '8px 4px' }}>
+                  <p style={{ color: 'var(--muted)', fontSize: 14 }}>
+                    No pre-built Study Bible resource matched &ldquo;{query}&rdquo; yet.
+                  </p>
+                  {onRequestIllustrate && (
+                    <button
+                      type="button"
+                      className="btn sm"
+                      onClick={() => {
+                        const hint = query.trim();
+                        onClose();
+                        onRequestIllustrate(hint);
+                      }}
+                    >
+                      <Sparkles size={14} /> Illustrate &ldquo;{query.trim()}&rdquo; for{' '}
+                      {currentBookName} {currentChapter}:{currentVerse}
+                    </button>
+                  )}
+                </div>
               ) : (
                 <>
                   {globalSearchResults.curatedHits.length > 0 && (
@@ -330,9 +358,14 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
                             onClick={() => onSelectResource({ kind: 'curated', resource: res }, true)}
                           >
                             <div>
-                              <span className="pill-badge pill-badge--gold" style={{ marginBottom: 4 }}>
-                                {getCategoryLabel(res.category)}
-                              </span>
+                              <div className="chip-row" style={{ gap: 5, marginBottom: 4 }}>
+                                <span className="pill-badge pill-badge--gold">
+                                  {getCategoryLabel(res.category)}
+                                </span>
+                                {res.isCustom && (
+                                  <span className="pill-badge pill-badge--primary">AI Plate</span>
+                                )}
+                              </div>
                               <div className="sres-row-title">{res.title}</div>
                               <div className="sres-row-sub mono">{res.anchor.label}</div>
                             </div>
@@ -374,13 +407,13 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
             </div>
           ) : !activeCategory ? (
             /* Mode 2: Main Category Index (Matching ESVS Resources Drawer) */
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               {/* Current Chapter Quick Context */}
               {(() => {
                 const curatedExactCats = new Set(
-                  CURATED_STUDY_RESOURCES.filter((r) => getRelevanceScore(r) === 2).map(
-                    (r) => r.category,
-                  ),
+                  mergedStaticAndCustom
+                    .filter((r) => getRelevanceScore(r) === 2)
+                    .map((r) => r.category),
                 );
                 const relevantPlates = allCuratedWithDynamic
                   .filter((r) => {
@@ -412,6 +445,7 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
                             <div className="sres-row-title">{res.title}</div>
                             <div className="sres-row-sub mono">
                               {getCategoryLabel(res.category)} · {res.anchor.label}
+                              {res.isCustom ? ' · AI Plate' : ''}
                             </div>
                           </div>
                           <ChevronRight size={14} color="var(--gold)" />
@@ -453,6 +487,20 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
                   );
                 })}
               </div>
+
+              {onRequestIllustrate && (
+                <button
+                  type="button"
+                  className="btn secondary sm"
+                  style={{ width: '100%' }}
+                  onClick={() => {
+                    onClose();
+                    onRequestIllustrate();
+                  }}
+                >
+                  <Sparkles size={14} /> Illustrate {currentBookName} {currentChapter}:{currentVerse} on Demand
+                </button>
+              )}
             </div>
           ) : activeCategory === 'profile' ? (
             /* Mode 3: A–Z Biblical People Profiles (Matching image_4.png) */
@@ -530,26 +578,27 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
             <div className="sres-list">
               {categoryResources.map((res) => {
                 const relevant = isRelevantToCurrentBook(res);
+                const hasThumb = Boolean(res.imageSrc || res.hasImage || res.mediaKey);
                 return (
                   <button
                     key={res.id}
                     type="button"
-                    className={`sres-row ${res.imageSrc ? 'sres-row--with-thumb' : ''}`}
+                    className={`sres-row ${hasThumb ? 'sres-row--with-thumb' : ''}`}
                     onClick={() => onSelectResource({ kind: 'curated', resource: res }, true)}
                   >
-                    {res.imageSrc && (
-                      <img
-                        src={res.imageSrc}
-                        alt=""
-                        className="sres-row-thumb"
-                        loading="lazy"
-                      />
-                    )}
+                    {hasThumb && <StudyPlateThumb resource={res} variant="row" />}
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      {relevant && (
-                        <span className="pill-badge pill-badge--gold" style={{ marginBottom: 4 }}>
-                          In {currentBookName}
-                        </span>
+                      {(relevant || res.isCustom) && (
+                        <div className="chip-row" style={{ gap: 5, marginBottom: 4 }}>
+                          {relevant && (
+                            <span className="pill-badge pill-badge--gold">
+                              In {currentBookName}
+                            </span>
+                          )}
+                          {res.isCustom && (
+                            <span className="pill-badge pill-badge--primary">AI Plate</span>
+                          )}
+                        </div>
                       )}
                       <div className="sres-row-title">{res.title}</div>
                       <div className="sres-row-sub mono">

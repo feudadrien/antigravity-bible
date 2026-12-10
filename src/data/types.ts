@@ -631,6 +631,18 @@ export interface CuratedStudyMapConfig {
   }[];
 }
 
+export type StudyPlateFormat =
+  | 'artifact'
+  | 'annotated-diagram'
+  | 'historical-scene'
+  | 'study-chart';
+
+export type StudyPlateFinish =
+  | 'museum-white'
+  | 'editorial-wash'
+  | 'historical-oil'
+  | 'archival-plate';
+
 export interface CuratedStudyResource {
   id: string;
   category: Exclude<StudyResourceCategory, 'profile'>;
@@ -649,6 +661,28 @@ export interface CuratedStudyResource {
   chartLayout?: 'timeline' | 'table' | 'grid';
   chartColumns?: string[];
   chartRows?: StudyChartRow[];
+  // Custom & Shared Cloud On-Demand Study Plate fields
+  isCustom?: boolean;
+  isSharedCloud?: boolean;
+  plateFormat?: StudyPlateFormat;
+  plateFinish?: StudyPlateFinish;
+  mediaKey?: string;
+  hasImage?: boolean;
+  artPrompt?: string;
+  generatedModel?: string;
+  creatorUid?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CustomStudyResourceRecord extends CuratedStudyResource {
+  isCustom: true;
+  plateFormat: StudyPlateFormat;
+  plateFinish: StudyPlateFinish;
+  hasImage: boolean;
+  generatedModel: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface BiblicalPlaceRecord {

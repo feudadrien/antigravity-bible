@@ -4,10 +4,15 @@ import {
   Bookmark,
   BookmarkCheck,
   BookOpen,
+  Cloud,
+  Download,
+  Loader2,
   Minus,
   Plus,
   Printer,
   RotateCcw,
+  Sparkles,
+  Trash2,
   X,
 } from 'lucide-react';
 import type {
@@ -15,10 +20,24 @@ import type {
   BiblicalPersonProfile,
   BiblicalPlaceRecord,
   CuratedStudyResource,
+  CustomStudyResourceRecord,
+  StudyDiagramHotspot,
 } from '../data/types';
 import { getCategoryLabel, parseAnchorChapter } from '../data/resourcesLoader';
+import {
+  deleteSharedStudyPlate,
+  ensureAnonymousAuthUid,
+  getCachedAnonymousUid,
+  loadStudyPlateImageUrl,
+  updateSharedStudyPlate,
+} from '../services/sharedStudyPlateStore';
+import {
+  refineStudyPlateResource,
+  type StudyPlateProgress,
+} from '../services/studyPlateGeneratorAi';
 import { useStore } from '../state/store';
 import { MarkdownBlock } from './RichScriptureText';
+import { StudyAnnotatedImageViewer } from './StudyAnnotatedImageViewer';
 import { StudyAtlasMap } from './StudyAtlasMap';
 import { StudyChartViewer } from './StudyChartViewer';
 import { StudyDiagramViewer } from './StudyDiagramViewer';
@@ -37,6 +56,7 @@ interface StudyResourceModalProps {
   onBack?: () => void;
   onClose: () => void;
   onSelectPerson: (person: BiblicalPersonProfile) => void;
+  onUpdateResource?: (updated: CustomStudyResourceRecord) => void;
   onOpenScripture: (ref: string) => void;
   onNavigateBible: (bookSlug: string, chapter: number, verse?: number) => void;
 }
@@ -50,24 +70,101 @@ export const StudyResourceModal: React.FC<StudyResourceModalProps> = ({
   onBack,
   onClose,
   onSelectPerson,
+  onUpdateResource,
   onOpenScripture,
   onNavigateBible,
 }) => {
-  const { isItemSaved, toggleSavedItem, showToast } = useStore();
+  const {
+    isItemSaved,
+    toggleSavedItem,
+    saveCustomStudyResource,
+    updateCustomStudyResourceHotspots,
+    deleteCustomStudyResource,
+    showToast,
+  } = useStore();
   const [imgZoom, setImgZoom] = useState(1);
+  const [resolvedImgUrl, setResolvedImgUrl] = useState<string | null>(null);
+  const [loadingImg, setLoadingImg] = useState(false);
+  const [currentUid, setCurrentUid] = useState<string | null>(getCachedAnonymousUid());
+
+  // 1-turn refinement UI state
+  const [refineOpen, setRefineOpen] = useState(false);
+  const [refineText, setRefineText] = useState('');
+  const [refining, setRefining] = useState(false);
+  const [refineProgress, setRefineProgress] = useState<StudyPlateProgress | null>(null);
+  const [refineError, setRefineError] = useState<string | null>(null);
+
+  const activeResource = item?.kind === 'curated' ? item.resource : null;
 
   useEffect(() => {
     setImgZoom(1);
-  }, [item]);
+    setRefineOpen(false);
+    setRefineText('');
+    setRefineError(null);
+    setRefineProgress(null);
+  }, [item?.kind, activeResource?.id]);
+
+  useEffect(() => {
+    if (!activeResource?.isCustom) return;
+    void ensureAnonymousAuthUid().then((uid) => {
+      if (uid) setCurrentUid(uid);
+    });
+  }, [activeResource?.isCustom, activeResource?.id]);
+
+  // Resolve static, IndexedDB, or shared Firestore media image
+  useEffect(() => {
+    if (!activeResource) {
+      setResolvedImgUrl(null);
+      setLoadingImg(false);
+      return;
+    }
+    if (activeResource.imageSrc) {
+      setResolvedImgUrl(activeResource.imageSrc);
+      setLoadingImg(false);
+      return;
+    }
+    if (!activeResource.hasImage && !activeResource.mediaKey) {
+      setResolvedImgUrl(null);
+      setLoadingImg(false);
+      return;
+    }
+
+    let active = true;
+    let blobUrl: string | null = null;
+    setLoadingImg(true);
+    void loadStudyPlateImageUrl(activeResource)
+      .then((url) => {
+        if (!active) {
+          if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
+          return;
+        }
+        if (url?.startsWith('blob:')) blobUrl = url;
+        setResolvedImgUrl(url);
+      })
+      .finally(() => {
+        if (active) setLoadingImg(false);
+      });
+
+    return () => {
+      active = false;
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+    };
+  }, [
+    activeResource?.id,
+    activeResource?.imageSrc,
+    activeResource?.mediaKey,
+    activeResource?.hasImage,
+    activeResource?.updatedAt,
+  ]);
 
   useEffect(() => {
     if (!item) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !refining) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [item, onClose]);
+  }, [item, refining, onClose]);
 
   if (!item) return null;
 
@@ -77,6 +174,12 @@ export const StudyResourceModal: React.FC<StudyResourceModalProps> = ({
   const category = isProfile ? 'profile' : item.resource.category;
   const savedId = isProfile ? `res-profile-${item.person.id}` : `res-${item.resource.id}`;
   const saved = isItemSaved(savedId);
+
+  const isCustomPlate = Boolean(activeResource?.isCustom);
+  const canModifyCustom = Boolean(
+    activeResource?.isCustom &&
+      (!activeResource.creatorUid || !currentUid || activeResource.creatorUid === currentUid),
+  );
 
   const anchorTarget = isProfile
     ? {
@@ -102,11 +205,74 @@ export const StudyResourceModal: React.FC<StudyResourceModalProps> = ({
     showToast(saved ? 'Removed from Saved Study Resources' : 'Saved to Study Journal');
   };
 
+  const handleDownloadPlate = () => {
+    if (!resolvedImgUrl) return;
+    const a = document.createElement('a');
+    a.href = resolvedImgUrl;
+    a.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 48)}.webp`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast('Study Bible plate downloaded');
+  };
+
+  const handleSaveHotspots = async (updatedHotspots: StudyDiagramHotspot[]) => {
+    if (isProfile || !item.resource.isCustom) return;
+    const updatedRecord: CustomStudyResourceRecord = {
+      ...(item.resource as CustomStudyResourceRecord),
+      hotspots: updatedHotspots,
+      updatedAt: new Date().toISOString(),
+    };
+    updateCustomStudyResourceHotspots(item.resource.id, updatedHotspots);
+    onUpdateResource?.(updatedRecord);
+    const synced = await updateSharedStudyPlate(updatedRecord);
+    showToast(synced ? 'Pin positions saved & synced to Shared Library' : 'Pin positions saved locally');
+  };
+
+  const handleRunRefinement = async () => {
+    if (isProfile || !item.resource.isCustom) return;
+    setRefineError(null);
+    setRefining(true);
+    try {
+      const res = await refineStudyPlateResource(
+        item.resource as CustomStudyResourceRecord,
+        refineText,
+        { onProgress: setRefineProgress },
+      );
+      saveCustomStudyResource(res.record);
+      onUpdateResource?.(res.record);
+      setRefineOpen(false);
+      setRefineText('');
+      showToast(
+        res.syncedToCloud
+          ? 'Study Bible plate refined & updated in Shared Library'
+          : 'Study Bible plate refined & saved locally',
+      );
+    } catch (err) {
+      setRefineError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setRefining(false);
+      setRefineProgress(null);
+    }
+  };
+
+  const handleDeleteCustom = async () => {
+    if (isProfile || !item.resource.isCustom) return;
+    deleteCustomStudyResource(item.resource.id);
+    await deleteSharedStudyPlate(
+      item.resource.id,
+      item.resource.mediaKey,
+      item.resource.creatorUid,
+    );
+    showToast('Custom Study Bible plate removed');
+    onClose();
+  };
+
   return (
     <div
       className="modal-backdrop"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && !refining) onClose();
       }}
     >
       <div
@@ -131,6 +297,19 @@ export const StudyResourceModal: React.FC<StudyResourceModalProps> = ({
             <div style={{ minWidth: 0 }}>
               <div className="chip-row" style={{ gap: 6, marginBottom: 3 }}>
                 <span className="pill-badge pill-badge--gold">{getCategoryLabel(category)}</span>
+                {isCustomPlate && (
+                  <span className="pill-badge pill-badge--primary">
+                    {!isProfile && item.resource.isSharedCloud ? (
+                      <>
+                        <Cloud size={11} /> Shared AI Plate
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={11} /> AI Study Plate
+                      </>
+                    )}
+                  </span>
+                )}
                 <span className="mono" style={{ fontSize: 11.5, color: 'var(--muted)' }}>
                   {anchorTarget.label}
                 </span>
@@ -196,55 +375,62 @@ export const StudyResourceModal: React.FC<StudyResourceModalProps> = ({
               </div>
 
               {/* Category-Specific Interactive Visual Plate */}
-              {item.resource.category === 'illustration' && item.resource.imageSrc && (
-                <div className="sres-plate-wrap">
-                  <div className="atlas-toolbar no-print">
-                    <span className="eyebrow" style={{ color: 'var(--gold)' }}>
-                      Museum Study Plate · Click + / − to Inspect Detail
-                    </span>
-                    <div className="chip-row" style={{ gap: 6 }}>
-                      <button
-                        type="button"
-                        className="icon-btn"
-                        aria-label="Zoom out illustration"
-                        onClick={() => setImgZoom((z) => Math.max(1, Number((z / 1.25).toFixed(2))))}
-                      >
-                        <Minus size={14} />
-                      </button>
-                      <span className="mono" style={{ fontSize: 11.5, minWidth: 40, textAlign: 'center' }}>
-                        {Math.round(imgZoom * 100)}%
+              {item.resource.category === 'illustration' &&
+                (resolvedImgUrl || loadingImg) && (
+                  <div className="sres-plate-wrap">
+                    <div className="atlas-toolbar no-print">
+                      <span className="eyebrow" style={{ color: 'var(--gold)' }}>
+                        Museum Study Plate · Click + / − to Inspect Detail
                       </span>
-                      <button
-                        type="button"
-                        className="icon-btn"
-                        aria-label="Zoom in illustration"
-                        onClick={() => setImgZoom((z) => Math.min(2.5, Number((z * 1.25).toFixed(2))))}
-                      >
-                        <Plus size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-btn"
-                        aria-label="Reset illustration zoom"
-                        onClick={() => setImgZoom(1)}
-                      >
-                        <RotateCcw size={14} />
-                      </button>
+                      <div className="chip-row" style={{ gap: 6 }}>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          aria-label="Zoom out illustration"
+                          onClick={() => setImgZoom((z) => Math.max(1, Number((z / 1.25).toFixed(2))))}
+                        >
+                          <Minus size={14} />
+                        </button>
+                        <span className="mono" style={{ fontSize: 11.5, minWidth: 40, textAlign: 'center' }}>
+                          {Math.round(imgZoom * 100)}%
+                        </span>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          aria-label="Zoom in illustration"
+                          onClick={() => setImgZoom((z) => Math.min(2.5, Number((z * 1.25).toFixed(2))))}
+                        >
+                          <Plus size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          aria-label="Reset illustration zoom"
+                          onClick={() => setImgZoom(1)}
+                        >
+                          <RotateCcw size={14} />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="sres-illustration-stage" data-testid="study-illustration-plate">
+                      {loadingImg && !resolvedImgUrl ? (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--muted)' }}>
+                          <Loader2 size={16} className="spin-icon" /> Loading shared Study Bible plate…
+                        </div>
+                      ) : resolvedImgUrl ? (
+                        <img
+                          src={resolvedImgUrl}
+                          alt={item.resource.title}
+                          style={
+                            imgZoom === 1
+                              ? { width: 'auto', maxWidth: '100%', maxHeight: '355px', objectFit: 'contain' }
+                              : { width: `${imgZoom * 100}%`, maxWidth: 'none' }
+                          }
+                        />
+                      ) : null}
                     </div>
                   </div>
-                  <div className="sres-illustration-stage" data-testid="study-illustration-plate">
-                    <img
-                      src={item.resource.imageSrc}
-                      alt={item.resource.title}
-                      style={
-                        imgZoom === 1
-                          ? { width: 'auto', maxWidth: '100%', maxHeight: '355px', objectFit: 'contain' }
-                          : { width: `${imgZoom * 100}%`, maxWidth: 'none' }
-                      }
-                    />
-                  </div>
-                </div>
-              )}
+                )}
 
               {item.resource.category === 'map' && item.resource.mapConfig && (
                 <StudyAtlasMap
@@ -264,6 +450,26 @@ export const StudyResourceModal: React.FC<StudyResourceModalProps> = ({
                 />
               )}
 
+              {item.resource.category === 'diagram' &&
+                !item.resource.diagramKey &&
+                (resolvedImgUrl || loadingImg) &&
+                (loadingImg && !resolvedImgUrl ? (
+                  <div className="sres-illustration-stage">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--muted)' }}>
+                      <Loader2 size={16} className="spin-icon" /> Loading annotated Study Bible diagram…
+                    </div>
+                  </div>
+                ) : resolvedImgUrl ? (
+                  <StudyAnnotatedImageViewer
+                    imageUrl={resolvedImgUrl}
+                    title={item.resource.title}
+                    hotspots={item.resource.hotspots || []}
+                    canEditPins={canModifyCustom}
+                    onSaveHotspots={handleSaveHotspots}
+                    onSelectScripture={onOpenScripture}
+                  />
+                ) : null)}
+
               {item.resource.category === 'chart' && item.resource.chartRows && (
                 <StudyChartViewer
                   layout={item.resource.chartLayout || 'timeline'}
@@ -271,6 +477,101 @@ export const StudyResourceModal: React.FC<StudyResourceModalProps> = ({
                   rows={item.resource.chartRows}
                   onSelectScripture={onOpenScripture}
                 />
+              )}
+
+              {/* 1-Turn Conversational Plate Refinement (for Creator's AI Illustrated Plates) */}
+              {canModifyCustom && item.resource.hasImage && (
+                <div className="sres-refine-bar no-print">
+                  {!refineOpen ? (
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 10,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>
+                        Want to sharpen a historical detail or lighting on this plate?
+                      </span>
+                      <div className="chip-row" style={{ gap: 6 }}>
+                        <button
+                          type="button"
+                          className="btn secondary sm"
+                          onClick={() => setRefineOpen(true)}
+                        >
+                          <Sparkles size={13} /> Refine / Adjust Plate
+                        </button>
+                        {resolvedImgUrl && (
+                          <button
+                            type="button"
+                            className="btn ghost sm"
+                            onClick={handleDownloadPlate}
+                          >
+                            <Download size={13} /> Download
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="btn ghost sm"
+                          style={{ color: 'var(--bad)' }}
+                          onClick={handleDeleteCustom}
+                        >
+                          <Trash2 size={13} /> Delete
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <span className="eyebrow" style={{ color: 'var(--primary)' }}>
+                        One-Turn Plate Refinement (Nano Banana 2.1)
+                      </span>
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <input
+                          type="text"
+                          className="input"
+                          style={{ flex: 1, minWidth: 220 }}
+                          disabled={refining}
+                          aria-label="Refinement instruction"
+                          placeholder="e.g. Make the bronze midsection clearer and keep pure white background…"
+                          value={refineText}
+                          onChange={(e) => setRefineText(e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          className="btn sm"
+                          disabled={refining || !refineText.trim()}
+                          onClick={handleRunRefinement}
+                        >
+                          {refining ? (
+                            <>
+                              <Loader2 size={13} className="spin-icon" /> Refining…
+                            </>
+                          ) : (
+                            'Apply Adjustment'
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn ghost sm"
+                          disabled={refining}
+                          onClick={() => setRefineOpen(false)}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                      {refineProgress && (
+                        <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+                          {refineProgress.message}
+                        </span>
+                      )}
+                      {refineError && (
+                        <span style={{ fontSize: 12.5, color: 'var(--bad)' }}>{refineError}</span>
+                      )}
+                    </div>
+                  )}
+                </div>
               )}
 
               {/* Related Scripture Passages */}
@@ -318,6 +619,12 @@ export const StudyResourceModal: React.FC<StudyResourceModalProps> = ({
           >
             <BookOpen size={14} /> Open {anchorTarget.label} in Study Bible
           </button>
+
+          {!isProfile && resolvedImgUrl && !canModifyCustom && (
+            <button type="button" className="btn ghost sm" onClick={handleDownloadPlate}>
+              <Download size={14} /> Download
+            </button>
+          )}
 
           <button type="button" className="btn secondary sm" onClick={() => window.print()}>
             <Printer size={14} /> Print / PDF

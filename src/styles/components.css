@@ -1552,4 +1552,167 @@
   gap: 12px;
 }
 
+/* On-Demand Study Bible Plate Composer & Vision-Grounded Annotated Diagrams */
+.gen-plate-cta {
+  margin-top: 12px;
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--gold);
+  background: var(--gold-soft);
+}
+
+.gen-format-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.gen-format-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 13px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--line);
+  background: var(--surface-elevated);
+  text-align: left;
+  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.gen-format-card:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--sunk);
+}
+
+.gen-format-card.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.gen-format-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sres-illustration-stage--annotated {
+  padding: 14px;
+}
+
+.annotated-canvas-wrap {
+  position: relative;
+  display: inline-block;
+  margin: 0 auto;
+  line-height: 0;
+  user-select: none;
+  touch-action: none;
+}
+
+.annotated-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2.5px solid #FFFFFF;
+  background: #22584B;
+  color: #FFFFFF;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+  z-index: 3;
+}
+
+.annotated-pin:hover {
+  transform: translate(-50%, -50%) scale(1.1);
+}
+
+.annotated-pin.active {
+  background: #A8741F;
+  box-shadow: 0 0 0 5px rgba(168, 116, 31, 0.3), 0 2px 10px rgba(0, 0, 0, 0.3);
+  z-index: 4;
+}
+
+.annotated-pin.editable {
+  cursor: grab;
+}
+
+.annotated-pin.dragging {
+  cursor: grabbing;
+  transform: translate(-50%, -50%) scale(1.18);
+  z-index: 5;
+}
+
+.sres-refine-bar {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--surface-elevated);
+}
+
+.sres-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.sres-gallery-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.sres-gallery-media {
+  height: 165px;
+  background: #FFFFFF;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+}
+
+.sres-gallery-thumb {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.sres-gallery-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes rcn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin-icon {
+  animation: rcn-spin 0.9s linear infinite;
+}
+
+
 

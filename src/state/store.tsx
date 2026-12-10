@@ -6,6 +6,7 @@ import type {
   CertificateRecord,
   ChatMessage,
   ChatSession,
+  CustomStudyResourceRecord,
   HighlightCategory,
   JournalEntry,
   MissedQuestionRecord,
@@ -13,10 +14,11 @@ import type {
   PlayerMode,
   SavedBibleVisual,
   SavedItem,
+  StudyDiagramHotspot,
   ThemeMode,
   VerseNote,
 } from '../data/types';
-import { clearAllVisualBlobs, deleteVisualBlobs } from './mediaStore';
+import { clearAllVisualBlobs, deleteVisualBlob, deleteVisualBlobs } from './mediaStore';
 
 export const STORAGE_KEY = 'rcn_academy_expanded_v1';
 
@@ -64,6 +66,7 @@ export interface PersistedState {
   unlockedPaths: string[];
   journalEntries: JournalEntry[];
   savedVisuals: SavedBibleVisual[];
+  customStudyResources: CustomStudyResourceRecord[];
   certificates: CertificateRecord[];
   chatSessions: ChatSession[];
   activeChatId: string | null;
@@ -97,6 +100,7 @@ export const DEFAULT_STATE: PersistedState = {
   unlockedPaths: [],
   journalEntries: [],
   savedVisuals: [],
+  customStudyResources: [],
   certificates: [],
   chatSessions: [],
   activeChatId: null,
@@ -189,6 +193,9 @@ export function migrateState(raw: unknown): PersistedState {
     unlockedPaths: Array.isArray(obj.unlockedPaths) ? (obj.unlockedPaths as string[]) : [],
     journalEntries: Array.isArray(obj.journalEntries) ? (obj.journalEntries as JournalEntry[]) : [],
     savedVisuals: Array.isArray(obj.savedVisuals) ? (obj.savedVisuals as SavedBibleVisual[]) : [],
+    customStudyResources: Array.isArray(obj.customStudyResources)
+      ? (obj.customStudyResources as CustomStudyResourceRecord[])
+      : [],
     chatSessions: Array.isArray(obj.chatSessions) ? (obj.chatSessions as ChatSession[]) : [],
   };
 }
@@ -357,6 +364,10 @@ interface StoreContextValue {
     visual: Omit<SavedBibleVisual, 'id' | 'createdAt'> & { id?: string },
   ) => SavedBibleVisual;
   deleteBibleVisual: (id: string) => void;
+  saveCustomStudyResource: (record: CustomStudyResourceRecord) => void;
+  mergeSharedStudyResources: (records: CustomStudyResourceRecord[]) => void;
+  updateCustomStudyResourceHotspots: (id: string, hotspots: StudyDiagramHotspot[]) => void;
+  deleteCustomStudyResource: (id: string) => void;
   addJournalNote: (entry: {
     type: JournalEntry['type'];
     title: string;
@@ -784,6 +795,66 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
   }, []);
 
+  const saveCustomStudyResource = useCallback((record: CustomStudyResourceRecord) => {
+    setState((prev) => {
+      const rest = prev.customStudyResources.filter((r) => r.id !== record.id);
+      return {
+        ...prev,
+        customStudyResources: [record, ...rest].slice(0, 150),
+      };
+    });
+  }, []);
+
+  const mergeSharedStudyResources = useCallback((records: CustomStudyResourceRecord[]) => {
+    if (!records || records.length === 0) return;
+    setState((prev) => {
+      const byId = new Map<string, CustomStudyResourceRecord>();
+      for (const existing of prev.customStudyResources) {
+        byId.set(existing.id, existing);
+      }
+      let changed = false;
+      for (const incoming of records) {
+        const cur = byId.get(incoming.id);
+        if (!cur || (incoming.updatedAt && incoming.updatedAt > (cur.updatedAt || ''))) {
+          byId.set(incoming.id, incoming);
+          changed = true;
+        }
+      }
+      if (!changed) return prev;
+      const merged = [...byId.values()]
+        .sort((a, b) => (b.updatedAt || b.createdAt).localeCompare(a.updatedAt || a.createdAt))
+        .slice(0, 150);
+      return { ...prev, customStudyResources: merged };
+    });
+  }, []);
+
+  const updateCustomStudyResourceHotspots = useCallback(
+    (id: string, hotspots: StudyDiagramHotspot[]) => {
+      setState((prev) => ({
+        ...prev,
+        customStudyResources: prev.customStudyResources.map((r) =>
+          r.id === id
+            ? { ...r, hotspots, updatedAt: new Date().toISOString() }
+            : r,
+        ),
+      }));
+    },
+    [],
+  );
+
+  const deleteCustomStudyResource = useCallback((id: string) => {
+    setState((prev) => {
+      const target = prev.customStudyResources.find((r) => r.id === id);
+      if (target?.mediaKey) {
+        void deleteVisualBlob(target.mediaKey);
+      }
+      return {
+        ...prev,
+        customStudyResources: prev.customStudyResources.filter((r) => r.id !== id),
+      };
+    });
+  }, []);
+
   const addJournalNote = useCallback(
     (entry: {
       type: JournalEntry['type'];
@@ -1012,6 +1083,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     deleteVerseNote,
     saveBibleVisual,
     deleteBibleVisual,
+    saveCustomStudyResource,
+    mergeSharedStudyResources,
+    updateCustomStudyResourceHotspots,
+    deleteCustomStudyResource,
     addJournalNote,
     updateJournalEntry,
     deleteJournalEntry,

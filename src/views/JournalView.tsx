@@ -10,7 +10,10 @@ import {
   Upload,
 } from 'lucide-react';
 import { SavedVisualsGallery } from '../components/SavedVisualsGallery';
+import { StudyPlateThumb } from '../components/StudyPlateThumb';
+import { getCategoryLabel, parseAnchorChapter } from '../data/resourcesLoader';
 import type { CertificateRecord } from '../data/types';
+import { deleteSharedStudyPlate } from '../services/sharedStudyPlateStore';
 import { useStore } from '../state/store';
 
 interface JournalViewProps {
@@ -54,6 +57,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
     removePhraseHighlight,
     deleteVerseNote,
     deleteBibleVisual,
+    deleteCustomStudyResource,
     toggleSavedItem,
     exportMarkdown,
     exportJsonBackup,
@@ -137,7 +141,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
 
   const tabOptions: [JournalTab, string][] = [
     ['all', 'All Entries'],
-    ['visuals', `Visuals (${state.savedVisuals.length})`],
+    ['visuals', `Visuals (${state.savedVisuals.length + state.customStudyResources.length})`],
     ['lesson', `Lesson Reflections (${state.journalEntries.filter((j) => j.type === 'lesson').length})`],
     ['devotion', `Today's Word (${state.journalEntries.filter((j) => j.type === 'devotion').length})`],
     ['highlights', `Bible Highlights (${Object.keys(state.bibleHighlights).length + state.phraseHighlights.length})`],
@@ -308,16 +312,88 @@ export const JournalView: React.FC<JournalViewProps> = ({
         </form>
       )}
 
-      {/* Study Bible Visuals Gallery */}
-      {(tab === 'visuals' || (tab === 'all' && savedVisuals.length > 0)) && (
+      {/* Study Bible Visuals Gallery (On-Demand Study Plates + Editorial Cards) */}
+      {(tab === 'visuals' ||
+        (tab === 'all' && (savedVisuals.length > 0 || state.customStudyResources.length > 0))) && (
         <section style={{ marginBottom: 26 }}>
           <h2 style={{ fontSize: 22, marginBottom: 12 }}>Study Bible Visuals</h2>
-          <SavedVisualsGallery
-            visuals={savedVisuals}
-            onOpenBible={onOpenBible}
-            onDeleteVisual={deleteBibleVisual}
-            onToast={showToast}
-          />
+          {state.customStudyResources.length > 0 && (
+            <div style={{ marginBottom: savedVisuals.length > 0 ? 20 : 0 }}>
+              <span className="eyebrow" style={{ color: 'var(--gold)', display: 'block', marginBottom: 10 }}>
+                On-Demand Study Bible Plates ({state.customStudyResources.length})
+              </span>
+              <div className="sres-gallery-grid">
+                {state.customStudyResources
+                  .filter((res) => {
+                    const q = query.trim().toLowerCase();
+                    if (!q) return true;
+                    return `${res.title} ${res.anchor.label} ${res.summary} ${res.tags.join(' ')}`
+                      .toLowerCase()
+                      .includes(q);
+                  })
+                  .map((res) => {
+                    const parsed = parseAnchorChapter(res.anchor.chapterId);
+                    return (
+                      <article key={res.id} className="card sres-gallery-card">
+                        <div className="sres-gallery-media">
+                          <StudyPlateThumb resource={res} variant="gallery" />
+                        </div>
+                        <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
+                          <div className="chip-row" style={{ gap: 5 }}>
+                            <span className="pill-badge pill-badge--gold">
+                              {getCategoryLabel(res.category)}
+                            </span>
+                            {res.isSharedCloud && (
+                              <span className="pill-badge pill-badge--primary">Shared</span>
+                            )}
+                          </div>
+                          <h3 style={{ fontSize: 17, lineHeight: 1.3 }}>{res.title}</h3>
+                          <span className="mono" style={{ fontSize: 11.5, color: 'var(--muted)' }}>
+                            {res.anchor.label}
+                          </span>
+                          <p style={{ fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.45, flex: 1 }}>
+                            {res.summary.length > 130
+                              ? `${res.summary.slice(0, 127).trimEnd()}…`
+                              : res.summary}
+                          </p>
+                          <div className="chip-row" style={{ justifyContent: 'space-between', marginTop: 6 }}>
+                            <button
+                              type="button"
+                              className="btn secondary sm"
+                              onClick={() =>
+                                onOpenBible(parsed.bookSlug, parsed.chapter, res.anchor.verseStart)
+                              }
+                            >
+                              Open in Study Bible ›
+                            </button>
+                            <button
+                              type="button"
+                              className="icon-btn"
+                              aria-label={`Delete Study Plate ${res.title}`}
+                              onClick={() => {
+                                deleteCustomStudyResource(res.id);
+                                void deleteSharedStudyPlate(res.id, res.mediaKey, res.creatorUid);
+                                showToast('Study Bible plate removed');
+                              }}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
+          {(savedVisuals.length > 0 || state.customStudyResources.length === 0) && (
+            <SavedVisualsGallery
+              visuals={savedVisuals}
+              onOpenBible={onOpenBible}
+              onDeleteVisual={deleteBibleVisual}
+              onToast={showToast}
+            />
+          )}
         </section>
       )}
 

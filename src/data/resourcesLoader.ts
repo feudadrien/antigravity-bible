@@ -122,11 +122,31 @@ export function getAllAnchors(res: CuratedStudyResource): StudyResourceAnchor[] 
   return [res.anchor, ...res.relatedAnchors];
 }
 
+export function mergeStudyResources(
+  extraResources?: CuratedStudyResource[],
+): CuratedStudyResource[] {
+  if (!extraResources || extraResources.length === 0) return CURATED_STUDY_RESOURCES;
+  const seen = new Set<string>();
+  const merged: CuratedStudyResource[] = [];
+  for (const res of CURATED_STUDY_RESOURCES) {
+    seen.add(res.id);
+    merged.push(res);
+  }
+  for (const custom of extraResources) {
+    if (!seen.has(custom.id)) {
+      seen.add(custom.id);
+      merged.push(custom);
+    }
+  }
+  return merged;
+}
+
 export function getCuratedResourcesForVerse(
   chapterId: string,
   verseNum: number,
+  extraResources?: CuratedStudyResource[],
 ): CuratedStudyResource[] {
-  return CURATED_STUDY_RESOURCES.filter((res) =>
+  return mergeStudyResources(extraResources).filter((res) =>
     getAllAnchors(res).some((a) => anchorMatchesVerse(a, chapterId, verseNum)),
   );
 }
@@ -134,22 +154,29 @@ export function getCuratedResourcesForVerse(
 export function getCuratedResourcesStartingAtVerse(
   chapterId: string,
   verseNum: number,
+  extraResources?: CuratedStudyResource[],
 ): CuratedStudyResource[] {
-  return CURATED_STUDY_RESOURCES.filter((res) =>
+  return mergeStudyResources(extraResources).filter((res) =>
     getAllAnchors(res).some(
       (a) => a.chapterId === chapterId && (a.verseStart ?? 1) === verseNum,
     ),
   );
 }
 
-export function getCuratedResourcesForChapter(chapterId: string): CuratedStudyResource[] {
-  return CURATED_STUDY_RESOURCES.filter((res) =>
+export function getCuratedResourcesForChapter(
+  chapterId: string,
+  extraResources?: CuratedStudyResource[],
+): CuratedStudyResource[] {
+  return mergeStudyResources(extraResources).filter((res) =>
     getAllAnchors(res).some((a) => anchorMatchesChapter(a, chapterId)),
   );
 }
 
-export function getCuratedResourcesForBook(bookSlug: string): CuratedStudyResource[] {
-  return CURATED_STUDY_RESOURCES.filter((res) =>
+export function getCuratedResourcesForBook(
+  bookSlug: string,
+  extraResources?: CuratedStudyResource[],
+): CuratedStudyResource[] {
+  return mergeStudyResources(extraResources).filter((res) =>
     getAllAnchors(res).some((a) => anchorMatchesBook(a, bookSlug)),
   );
 }

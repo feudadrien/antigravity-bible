@@ -73,7 +73,13 @@ import type {
   StudyResourceCategory,
 } from '../data/types';
 import { type BibleSearchHit, searchBibleVerses } from '../services/searchClient';
+import {
+  fetchAllSharedStudyPlates,
+  fetchSharedStudyPlatesForChapter,
+} from '../services/sharedStudyPlateStore';
 import { useStore } from '../state/store';
+import { GenerateStudyPlateModal } from '../components/GenerateStudyPlateModal';
+import { StudyPlateThumb } from '../components/StudyPlateThumb';
 import {
   type ActiveStudyResourceItem,
   StudyResourceModal,
@@ -188,6 +194,8 @@ export const BibleView: React.FC<BibleViewProps> = ({
     removePhraseHighlight,
     saveVerseNote,
     deleteVerseNote,
+    saveCustomStudyResource,
+    mergeSharedStudyResources,
     showToast,
   } = useStore();
 
@@ -236,6 +244,8 @@ export const BibleView: React.FC<BibleViewProps> = ({
   );
   const [activeResource, setActiveResource] = useState<ActiveStudyResourceItem | null>(null);
   const [resourceOpenedFromDrawer, setResourceOpenedFromDrawer] = useState(false);
+  const [generatePlateOpen, setGeneratePlateOpen] = useState(false);
+  const [generatePlateFocus, setGeneratePlateFocus] = useState('');
 
   const [noteDraft, setNoteDraft] = useState('');
   const [selectedPhrase, setSelectedPhrase] = useState<{
@@ -284,13 +294,44 @@ export const BibleView: React.FC<BibleViewProps> = ({
     };
   }, [teachingsIndex, geoIndex, peopleIndex, timelineIndex]);
 
+  // Hydrate shared Cloud Firestore Study Bible plates for the current chapter
+  useEffect(() => {
+    let active = true;
+    fetchSharedStudyPlatesForChapter(chapterId)
+      .then((shared) => {
+        if (active && shared.length > 0) {
+          mergeSharedStudyResources(shared);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [chapterId, mergeSharedStudyResources]);
+
+  // Hydrate full shared Study Bible library when opening the Resources drawer
+  useEffect(() => {
+    if (!resourcesDrawerOpen) return;
+    let active = true;
+    fetchAllSharedStudyPlates(120)
+      .then((shared) => {
+        if (active && shared.length > 0) {
+          mergeSharedStudyResources(shared);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [resourcesDrawerOpen, mergeSharedStudyResources]);
+
   const chapterCuratedResources = useMemo(
-    () => getCuratedResourcesForChapter(chapterId),
-    [chapterId],
+    () => getCuratedResourcesForChapter(chapterId, state.customStudyResources),
+    [chapterId, state.customStudyResources],
   );
   const verseCuratedResources = useMemo(
-    () => getCuratedResourcesForVerse(chapterId, activeVerseNum),
-    [chapterId, activeVerseNum],
+    () => getCuratedResourcesForVerse(chapterId, activeVerseNum, state.customStudyResources),
+    [chapterId, activeVerseNum, state.customStudyResources],
   );
   const chapterPlaces = useMemo(
     () => getPlacesForChapter(chapterId, geoIndex),
@@ -800,7 +841,7 @@ export const BibleView: React.FC<BibleViewProps> = ({
                 const hasNote = Boolean(state.verseNotes[`${chapterId}:${v.v}`]);
                 const ph = state.phraseHighlights.filter((p) => p.verseKey === `${chapterId}:${v.v}`);
                 const vCurated = state.showStudyVisuals
-                  ? getCuratedResourcesStartingAtVerse(chapterId, v.v)
+                  ? getCuratedResourcesStartingAtVerse(chapterId, v.v, state.customStudyResources)
                   : [];
                 const vPlaces = state.showStudyVisuals
                   ? getPlacesForVerse(chapterId, v.v, geoIndex)
@@ -971,7 +1012,7 @@ export const BibleView: React.FC<BibleViewProps> = ({
                   )}
 
                   {/* Instant Study Bible Visual Reference Cards Anchored to This Verse */}
-                  {(activeVerseVisualCards.length > 0 || versePeople.length > 0) ? (
+                  {activeVerseVisualCards.length > 0 || versePeople.length > 0 ? (
                     <div className="sres-verse-strip">
                       <div
                         style={{
@@ -980,57 +1021,70 @@ export const BibleView: React.FC<BibleViewProps> = ({
                           justifyContent: 'space-between',
                           gap: 8,
                           marginBottom: 8,
+                          flexWrap: 'wrap',
                         }}
                       >
                         <span className="eyebrow" style={{ color: 'var(--primary)' }}>
                           Study Visuals on {bookMeta.name} {safeChapter}:{activeVerseNum}
                         </span>
-                        <button
-                          type="button"
-                          className="link-btn"
-                          style={{ fontSize: 11.5 }}
-                          onClick={() => setSidebarTab('visuals')}
-                        >
-                          All chapter atlas ›
-                        </button>
+                        <div className="chip-row" style={{ gap: 8 }}>
+                          <button
+                            type="button"
+                            className="link-btn"
+                            style={{ fontSize: 11.5 }}
+                            onClick={() => {
+                              setGeneratePlateFocus('');
+                              setGeneratePlateOpen(true);
+                            }}
+                          >
+                            <Sparkles size={11} /> Illustrate
+                          </button>
+                          <button
+                            type="button"
+                            className="link-btn"
+                            style={{ fontSize: 11.5 }}
+                            onClick={() => setSidebarTab('visuals')}
+                          >
+                            All atlas ›
+                          </button>
+                        </div>
                       </div>
 
-                      <div className="sres-mini-list">
-                        {activeVerseVisualCards.slice(0, 3).map((res) => (
-                          <button
-                            key={res.id}
-                            type="button"
-                            className="sres-mini-card"
-                            onClick={() => openResourceItem({ kind: 'curated', resource: res }, false)}
-                          >
-                            {res.imageSrc ? (
-                              <img
-                                src={res.imageSrc}
-                                alt=""
-                                className="sres-mini-thumb"
-                                loading="lazy"
-                              />
-                            ) : (
-                              <span className="sres-mini-icon">
-                                {res.category === 'map' ? (
-                                  <Compass size={16} />
-                                ) : res.category === 'diagram' ? (
-                                  <Layers size={16} />
-                                ) : (
-                                  <BarChart3 size={16} />
-                                )}
-                              </span>
-                            )}
-                            <div style={{ minWidth: 0, flex: 1 }}>
-                              <span className="eyebrow" style={{ color: 'var(--gold)', fontSize: 10 }}>
-                                {getCategoryLabel(res.category)}
-                              </span>
-                              <div className="sres-mini-title">{res.title}</div>
-                            </div>
-                            <ChevronRight size={14} color="var(--muted)" />
-                          </button>
-                        ))}
-                      </div>
+                      {activeVerseVisualCards.length > 0 ? (
+                        <div className="sres-mini-list">
+                          {activeVerseVisualCards.slice(0, 3).map((res) => (
+                            <button
+                              key={res.id}
+                              type="button"
+                              className="sres-mini-card"
+                              onClick={() => openResourceItem({ kind: 'curated', resource: res }, false)}
+                            >
+                              <StudyPlateThumb resource={res} variant="mini" />
+                              <div style={{ minWidth: 0, flex: 1 }}>
+                                <span className="eyebrow" style={{ color: 'var(--gold)', fontSize: 10 }}>
+                                  {getCategoryLabel(res.category)}
+                                  {res.isCustom ? ' · AI Plate' : ''}
+                                </span>
+                                <div className="sres-mini-title">{res.title}</div>
+                              </div>
+                              <ChevronRight size={14} color="var(--muted)" />
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn secondary sm"
+                          style={{ width: '100%' }}
+                          onClick={() => {
+                            setGeneratePlateFocus('');
+                            setGeneratePlateOpen(true);
+                          }}
+                        >
+                          <Sparkles size={13} /> Illustrate {bookMeta.name} {safeChapter}:
+                          {activeVerseNum} (Plate / Diagram / Chart)
+                        </button>
+                      )}
 
                       {versePeople.length > 0 && (
                         <div className="chip-row" style={{ marginTop: 8, gap: 5 }}>
@@ -1049,27 +1103,40 @@ export const BibleView: React.FC<BibleViewProps> = ({
                       )}
                     </div>
                   ) : (
-                    <div className="chip-row" style={{ marginTop: 10 }}>
-                      {chapterVisualResources.length > 0 && (
+                    <div className="gen-plate-cta" data-testid="uncovered-verse-illustrate-cta">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                        <Sparkles size={13} color="var(--gold)" />
+                        <span className="eyebrow" style={{ color: 'var(--gold)' }}>
+                          On-Demand Study Bible Visual
+                        </span>
+                      </div>
+                      <p style={{ fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.45, marginBottom: 10 }}>
+                        No pre-built illustration or diagram on {bookMeta.name} {safeChapter}:
+                        {activeVerseNum} yet. Generate a museum artifact plate, annotated diagram,
+                        historical scene, or study chart—saved &amp; shared on this verse.
+                      </p>
+                      <div className="chip-row" style={{ gap: 6 }}>
                         <button
                           type="button"
-                          className="btn secondary sm"
-                          onClick={() => setSidebarTab('visuals')}
+                          className="btn sm"
+                          onClick={() => {
+                            setGeneratePlateFocus('');
+                            setGeneratePlateOpen(true);
+                          }}
                         >
-                          <Compass size={13} /> Chapter Visuals &amp; Atlas ({totalChapterVisualsCount})
+                          <Sparkles size={13} /> Illustrate {bookMeta.name} {safeChapter}:
+                          {activeVerseNum}
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        className="chip"
-                        style={{ padding: '5px 10px', fontSize: 12 }}
-                        onClick={() => {
-                          setResourcesInitialCat(null);
-                          setResourcesDrawerOpen(true);
-                        }}
-                      >
-                        Browse Resources
-                      </button>
+                        {chapterVisualResources.length > 0 && (
+                          <button
+                            type="button"
+                            className="btn secondary sm"
+                            onClick={() => setSidebarTab('visuals')}
+                          >
+                            <Compass size={13} /> Chapter Atlas ({totalChapterVisualsCount})
+                          </button>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -1555,27 +1622,11 @@ export const BibleView: React.FC<BibleViewProps> = ({
                         className="sres-mini-card"
                         onClick={() => openResourceItem({ kind: 'curated', resource: res }, false)}
                       >
-                        {res.imageSrc ? (
-                          <img
-                            src={res.imageSrc}
-                            alt=""
-                            className="sres-mini-thumb"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <span className="sres-mini-icon">
-                            {res.category === 'map' ? (
-                              <Compass size={16} />
-                            ) : res.category === 'diagram' ? (
-                              <Layers size={16} />
-                            ) : (
-                              <BarChart3 size={16} />
-                            )}
-                          </span>
-                        )}
+                        <StudyPlateThumb resource={res} variant="mini" />
                         <div style={{ minWidth: 0, flex: 1 }}>
                           <span className="eyebrow" style={{ color: 'var(--gold)', fontSize: 10 }}>
                             {getCategoryLabel(res.category)} · {res.anchor.label}
+                            {res.isCustom ? ' · AI Plate' : ''}
                           </span>
                           <div className="sres-mini-title">{res.title}</div>
                         </div>
@@ -1585,11 +1636,22 @@ export const BibleView: React.FC<BibleViewProps> = ({
                   </div>
                 ) : (
                   <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>
-                    No dedicated geographic sites or plates are indexed directly on{' '}
-                    {bookMeta.name} {safeChapter} yet. Open the full Resources atlas below to
-                    browse all Maps, Diagrams, Illustrations, Charts, and 3,067 Profiles.
+                    No pre-built plates are indexed on {bookMeta.name} {safeChapter} yet. Generate
+                    an on-demand Study Bible plate below—or browse the full Resources atlas.
                   </p>
                 )}
+
+                <button
+                  type="button"
+                  className="btn sm"
+                  onClick={() => {
+                    setGeneratePlateFocus('');
+                    setGeneratePlateOpen(true);
+                  }}
+                >
+                  <Sparkles size={14} /> Illustrate {bookMeta.name} {safeChapter}:{activeVerseNum}{' '}
+                  with AI
+                </button>
 
                 {chapterPlaces.length > 0 && dynamicChapterMap && (
                   <div>
@@ -2079,14 +2141,20 @@ export const BibleView: React.FC<BibleViewProps> = ({
         currentBookSlug={bookMeta.slug}
         currentBookName={bookMeta.name}
         currentChapter={safeChapter}
+        currentVerse={activeVerseNum}
         chapterPlaces={chapterPlaces}
         versePlaces={versePlaces}
         chapterPeople={chapterPeople}
         bookEvents={bookEvents}
+        customResources={state.customStudyResources}
         geoIndex={geoIndex}
         peopleIndex={peopleIndex}
         timelineIndex={timelineIndex}
         onSelectResource={(item, fromDrawer) => openResourceItem(item, fromDrawer)}
+        onRequestIllustrate={(hint) => {
+          setGeneratePlateFocus(hint || '');
+          setGeneratePlateOpen(true);
+        }}
         onClose={() => setResourcesDrawerOpen(false)}
       />
 
@@ -2103,8 +2171,36 @@ export const BibleView: React.FC<BibleViewProps> = ({
         }}
         onClose={() => setActiveResource(null)}
         onSelectPerson={(person) => setActiveResource({ kind: 'profile', person })}
+        onUpdateResource={(updated) => setActiveResource({ kind: 'curated', resource: updated })}
         onOpenScripture={handleOpenRefFromResource}
         onNavigateBible={(slug, ch, v) => onNavigateBible(slug, ch, v)}
+      />
+
+      {/* On-Demand Study Bible Plate Composer (Any of 31,102 KJV Verses) */}
+      <GenerateStudyPlateModal
+        open={generatePlateOpen}
+        bookSlug={bookMeta.slug}
+        bookName={bookMeta.name}
+        chapter={safeChapter}
+        verses={verses}
+        initialVerse={activeVerseNum}
+        initialFocus={generatePlateFocus}
+        chapterSummary={chapterSummary}
+        teachings={activeVerseTeachings}
+        places={versePlaces.length > 0 ? versePlaces : chapterPlaces}
+        people={versePeople.length > 0 ? versePeople : chapterPeople}
+        onClose={() => setGeneratePlateOpen(false)}
+        onPlateGenerated={(res) => {
+          saveCustomStudyResource(res.record);
+          showToast(
+            res.fromSharedCache
+              ? `Loaded shared Study Bible plate for ${res.record.anchor.label}`
+              : res.syncedToCloud
+                ? `Study Bible plate generated & published to Shared Library`
+                : `Study Bible plate generated & saved offline`,
+          );
+          openResourceItem({ kind: 'curated', resource: res.record }, false);
+        }}
       />
     </div>
   );
