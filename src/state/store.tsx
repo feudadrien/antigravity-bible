@@ -11,10 +11,12 @@ import type {
   MissedQuestionRecord,
   PhraseHighlight,
   PlayerMode,
+  SavedBibleVisual,
   SavedItem,
   ThemeMode,
   VerseNote,
 } from '../data/types';
+import { clearAllVisualBlobs, deleteVisualBlobs } from './mediaStore';
 
 export const STORAGE_KEY = 'rcn_academy_expanded_v1';
 
@@ -60,6 +62,7 @@ export interface PersistedState {
   savedItems: SavedItem[];
   unlockedPaths: string[];
   journalEntries: JournalEntry[];
+  savedVisuals: SavedBibleVisual[];
   certificates: CertificateRecord[];
   chatSessions: ChatSession[];
   activeChatId: string | null;
@@ -91,6 +94,7 @@ export const DEFAULT_STATE: PersistedState = {
   savedItems: [],
   unlockedPaths: [],
   journalEntries: [],
+  savedVisuals: [],
   certificates: [],
   chatSessions: [],
   activeChatId: null,
@@ -182,6 +186,7 @@ export function migrateState(raw: unknown): PersistedState {
     savedItems: Array.isArray(obj.savedItems) ? (obj.savedItems as SavedItem[]) : [],
     unlockedPaths: Array.isArray(obj.unlockedPaths) ? (obj.unlockedPaths as string[]) : [],
     journalEntries: Array.isArray(obj.journalEntries) ? (obj.journalEntries as JournalEntry[]) : [],
+    savedVisuals: Array.isArray(obj.savedVisuals) ? (obj.savedVisuals as SavedBibleVisual[]) : [],
     chatSessions: Array.isArray(obj.chatSessions) ? (obj.chatSessions as ChatSession[]) : [],
   };
 }
@@ -295,6 +300,16 @@ export function buildMarkdownExport(state: PersistedState): string {
     lines.push('');
   }
 
+  if (state.savedVisuals.length > 0) {
+    lines.push('## Study Bible Visual Plates', '');
+    for (const v of state.savedVisuals) {
+      lines.push(
+        `- **${v.ref}** — ${v.title} (${v.mode}, ${v.style}, ${v.aspectRatio}, ${v.panels.length} plate${v.panels.length === 1 ? '' : 's'}) · saved ${v.createdAt.slice(0, 10)}`,
+      );
+    }
+    lines.push('');
+  }
+
   if (state.certificates.length > 0) {
     lines.push('## Certificates Earned', '');
     for (const c of state.certificates) {
@@ -333,6 +348,10 @@ interface StoreContextValue {
   removePhraseHighlight: (id: string) => void;
   saveVerseNote: (note: Omit<VerseNote, 'updatedAt'>) => void;
   deleteVerseNote: (verseKey: string) => void;
+  saveBibleVisual: (
+    visual: Omit<SavedBibleVisual, 'id' | 'createdAt'> & { id?: string },
+  ) => SavedBibleVisual;
+  deleteBibleVisual: (id: string) => void;
   addJournalNote: (entry: {
     type: JournalEntry['type'];
     title: string;
@@ -725,6 +744,38 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
   }, []);
 
+  const saveBibleVisual = useCallback(
+    (visual: Omit<SavedBibleVisual, 'id' | 'createdAt'> & { id?: string }): SavedBibleVisual => {
+      const record: SavedBibleVisual = {
+        ...visual,
+        id: visual.id || `vis-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        createdAt: new Date().toISOString(),
+      };
+      setState((prev) => {
+        const filtered = prev.savedVisuals.filter((v) => v.id !== record.id);
+        return {
+          ...prev,
+          savedVisuals: [record, ...filtered].slice(0, 60),
+        };
+      });
+      return record;
+    },
+    [],
+  );
+
+  const deleteBibleVisual = useCallback((id: string) => {
+    setState((prev) => {
+      const target = prev.savedVisuals.find((v) => v.id === id);
+      if (target) {
+        void deleteVisualBlobs(target.panels.map((p) => p.mediaKey));
+      }
+      return {
+        ...prev,
+        savedVisuals: prev.savedVisuals.filter((v) => v.id !== id),
+      };
+    });
+  }, []);
+
   const addJournalNote = useCallback(
     (entry: {
       type: JournalEntry['type'];
@@ -925,6 +976,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } catch {
       // ignore
     }
+    void clearAllVisualBlobs();
   }, []);
 
   const value: StoreContextValue = {
@@ -950,6 +1002,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     removePhraseHighlight,
     saveVerseNote,
     deleteVerseNote,
+    saveBibleVisual,
+    deleteBibleVisual,
     addJournalNote,
     updateJournalEntry,
     deleteJournalEntry,

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
   Download,
@@ -9,6 +9,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { SavedVisualsGallery } from '../components/SavedVisualsGallery';
 import type { CertificateRecord } from '../data/types';
 import { useStore } from '../state/store';
 
@@ -25,6 +26,7 @@ interface JournalViewProps {
 
 type JournalTab =
   | 'all'
+  | 'visuals'
   | 'lesson'
   | 'devotion'
   | 'highlights'
@@ -51,6 +53,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
     setVerseHighlight,
     removePhraseHighlight,
     deleteVerseNote,
+    deleteBibleVisual,
     toggleSavedItem,
     exportMarkdown,
     exportJsonBackup,
@@ -65,6 +68,10 @@ export const JournalView: React.FC<JournalViewProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editBody, setEditBody] = useState('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (initialTab) setTab(initialTab as JournalTab);
+  }, [initialTab]);
 
   const qLower = query.trim().toLowerCase();
 
@@ -102,6 +109,13 @@ export const JournalView: React.FC<JournalViewProps> = ({
   const verseNotes = Object.values(state.verseNotes).filter(
     (n) => !qLower || `${n.ref} ${n.text}`.toLowerCase().includes(qLower),
   );
+  const savedVisuals = state.savedVisuals.filter(
+    (v) =>
+      !qLower ||
+      `${v.ref} ${v.title} ${v.style} ${v.panels.map((p) => `${p.caption} ${p.verseText}`).join(' ')}`
+        .toLowerCase()
+        .includes(qLower),
+  );
 
   const downloadFile = (content: string, filename: string, mime: string) => {
     const blob = new Blob([content], { type: mime });
@@ -123,6 +137,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
 
   const tabOptions: [JournalTab, string][] = [
     ['all', 'All Entries'],
+    ['visuals', `Visuals (${state.savedVisuals.length})`],
     ['lesson', `Lesson Reflections (${state.journalEntries.filter((j) => j.type === 'lesson').length})`],
     ['devotion', `Today's Word (${state.journalEntries.filter((j) => j.type === 'devotion').length})`],
     ['highlights', `Bible Highlights (${Object.keys(state.bibleHighlights).length + state.phraseHighlights.length})`],
@@ -291,6 +306,19 @@ export const JournalView: React.FC<JournalViewProps> = ({
             </div>
           </div>
         </form>
+      )}
+
+      {/* Study Bible Visuals Gallery */}
+      {(tab === 'visuals' || (tab === 'all' && savedVisuals.length > 0)) && (
+        <section style={{ marginBottom: 26 }}>
+          <h2 style={{ fontSize: 22, marginBottom: 12 }}>Study Bible Visuals</h2>
+          <SavedVisualsGallery
+            visuals={savedVisuals}
+            onOpenBible={onOpenBible}
+            onDeleteVisual={deleteBibleVisual}
+            onToast={showToast}
+          />
+        </section>
       )}
 
       {/* Certificates Section */}
@@ -497,7 +525,8 @@ export const JournalView: React.FC<JournalViewProps> = ({
           {filteredEntries.length === 0 &&
           verseHighlightKeys.length === 0 &&
           phraseHighlights.length === 0 &&
-          verseNotes.length === 0 ? (
+          verseNotes.length === 0 &&
+          savedVisuals.length === 0 ? (
             <div className="card" style={{ padding: 28, textAlign: 'center' }}>
               <h2 style={{ fontSize: 22, marginBottom: 6 }}>No reflections yet</h2>
               <p style={{ color: 'var(--muted)', marginBottom: 16 }}>

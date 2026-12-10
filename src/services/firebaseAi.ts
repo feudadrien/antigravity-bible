@@ -17,6 +17,8 @@ import {
 } from './localRag';
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+export const DEFAULT_IMAGE_MODEL = 'gemini-nano-banana-2.1';
+export const DEFAULT_IMAGE_DAILY_LIMIT = 50;
 const FALLBACK_GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.8-flash'];
 // Public client-side reCAPTCHA Enterprise Web site key (overridable via Remote Config)
 const DEFAULT_RECAPTCHA_SITE_KEY = '6Lc6JUMuAAAAAKiT8YH4mbCnee_qDsmuZmz15_Cj';
@@ -34,6 +36,9 @@ let cachedConfigPromise: Promise<FirebaseWebConfig | null> | null = null;
 let initializedApp: FirebaseApp | null = null;
 let appCheckInitialized = false;
 let resolvedModelName = DEFAULT_GEMINI_MODEL;
+let resolvedImageModelName = DEFAULT_IMAGE_MODEL;
+let resolvedImageGenEnabled = true;
+let resolvedImageDailyLimit = DEFAULT_IMAGE_DAILY_LIMIT;
 let resolvedSiteKey = DEFAULT_RECAPTCHA_SITE_KEY;
 let configLoaded = false;
 
@@ -71,17 +76,38 @@ async function loadFirebaseWebConfig(): Promise<FirebaseWebConfig | null> {
 export interface LiveAiStatus {
   ready: boolean;
   model: string;
+  imageModel: string;
+  imageGenEnabled: boolean;
+  imageDailyLimit: number;
   reason: 'ready' | 'offline' | 'missing-firebase-config' | 'missing-app-check-key';
+}
+
+export interface FirebaseAiRuntime extends LiveAiStatus {
+  app: FirebaseApp | null;
 }
 
 export async function ensureFirebaseAiReady(): Promise<LiveAiStatus> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    return { ready: false, model: resolvedModelName, reason: 'offline' };
+    return {
+      ready: false,
+      model: resolvedModelName,
+      imageModel: resolvedImageModelName,
+      imageGenEnabled: resolvedImageGenEnabled,
+      imageDailyLimit: resolvedImageDailyLimit,
+      reason: 'offline',
+    };
   }
 
   const cfg = await loadFirebaseWebConfig();
   if (!cfg) {
-    return { ready: false, model: resolvedModelName, reason: 'missing-firebase-config' };
+    return {
+      ready: false,
+      model: resolvedModelName,
+      imageModel: resolvedImageModelName,
+      imageGenEnabled: resolvedImageGenEnabled,
+      imageDailyLimit: resolvedImageDailyLimit,
+      reason: 'missing-firebase-config',
+    };
   }
 
   if (!initializedApp) {
@@ -98,12 +124,27 @@ export async function ensureFirebaseAiReady(): Promise<LiveAiStatus> {
       rc.settings.minimumFetchIntervalMillis = 5 * 60 * 1000;
       rc.defaultConfig = {
         ai_model_name: DEFAULT_GEMINI_MODEL,
+        image_model_name: DEFAULT_IMAGE_MODEL,
+        image_gen_enabled: 'true',
+        image_daily_limit: String(DEFAULT_IMAGE_DAILY_LIMIT),
         recaptcha_enterprise_site_key: defaultKey,
       };
       await fetchAndActivate(rc);
       const rcModel = getString(rc, 'ai_model_name').trim();
+      const rcImageModel = getString(rc, 'image_model_name').trim();
+      const rcImageEnabled = getString(rc, 'image_gen_enabled').trim().toLowerCase();
+      const rcImageLimit = Number(getString(rc, 'image_daily_limit').trim());
       const rcSiteKey = getString(rc, 'recaptcha_enterprise_site_key').trim();
       if (rcModel) resolvedModelName = rcModel;
+      if (rcImageModel) resolvedImageModelName = rcImageModel;
+      if (rcImageEnabled === 'false' || rcImageEnabled === '0') {
+        resolvedImageGenEnabled = false;
+      } else if (rcImageEnabled === 'true' || rcImageEnabled === '1') {
+        resolvedImageGenEnabled = true;
+      }
+      if (Number.isFinite(rcImageLimit) && rcImageLimit > 0) {
+        resolvedImageDailyLimit = Math.floor(rcImageLimit);
+      }
       if (rcSiteKey) resolvedSiteKey = rcSiteKey;
     } catch {
       resolvedSiteKey = defaultKey;
@@ -114,15 +155,7 @@ export async function ensureFirebaseAiReady(): Promise<LiveAiStatus> {
     resolvedSiteKey = defaultKey;
   }
 
-  if (!resolvedSiteKey) {
-    return {
-      ready: false,
-      model: resolvedModelName,
-      reason: 'missing-app-check-key',
-    };
-  }
-
-  if (!appCheckInitialized) {
+  if (!appCheckInitialized && resolvedSiteKey) {
     const debugToken = import.meta.env.VITE_APPCHECK_DEBUG_TOKEN as string | undefined;
     if (debugToken && typeof self !== 'undefined') {
       (self as unknown as Record<string, unknown>).FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken;
@@ -134,15 +167,26 @@ export async function ensureFirebaseAiReady(): Promise<LiveAiStatus> {
       });
       appCheckInitialized = true;
     } catch {
-      return {
-        ready: false,
-        model: resolvedModelName,
-        reason: 'missing-app-check-key',
-      };
+      // Non-fatal when App Check enforcement is not yet required (e.g. solo preview)
     }
   }
 
-  return { ready: true, model: resolvedModelName, reason: 'ready' };
+  return {
+    ready: true,
+    model: resolvedModelName,
+    imageModel: resolvedImageModelName,
+    imageGenEnabled: resolvedImageGenEnabled,
+    imageDailyLimit: resolvedImageDailyLimit,
+    reason: 'ready',
+  };
+}
+
+export async function getFirebaseAiRuntime(): Promise<FirebaseAiRuntime> {
+  const status = await ensureFirebaseAiReady();
+  return {
+    ...status,
+    app: initializedApp,
+  };
 }
 
 function buildSystemInstruction(mode: AskModeId, teacherScope: string, mins: number): string {

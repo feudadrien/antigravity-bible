@@ -140,13 +140,20 @@
   border-color: var(--muted);
 }
 
-.chip.active {
+.chip.active,
+.chip.active:hover:not(:disabled) {
   background: var(--primary);
   color: var(--primary-ink);
   border-color: var(--primary);
 }
 
-.chip.gold {
+.chip.active:hover:not(:disabled) {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+.chip.gold,
+.chip.gold:hover:not(:disabled) {
   border-color: var(--gold);
   background: var(--gold-soft);
   color: var(--gold);
@@ -524,3 +531,454 @@
   resize: vertical;
   line-height: 1.55;
 }
+
+/* Study Bible Visualizer Studio & Saved Visuals Gallery */
+.rcn-dialog-panel--wide {
+  width: min(1020px, 100%);
+  max-height: 90vh;
+}
+
+.rcn-dialog-panel--wide .dialog-body {
+  max-height: calc(90vh - 134px);
+}
+
+.vis-studio-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.vis-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.vis-segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: var(--sunk);
+  border: 1px solid var(--line);
+}
+
+.vis-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vis-seg-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.vis-range-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.vis-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.vis-style-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.vis-style-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--surface-elevated);
+  text-align: left;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vis-style-card:hover {
+  border-color: var(--muted);
+  background: var(--sunk);
+}
+
+.vis-style-card.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: var(--shadow-sm);
+}
+
+.vis-style-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.vis-style-head strong {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.vis-style-card p {
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: var(--muted);
+}
+
+.vis-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+}
+
+.vis-preview-shell {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.vis-canvas-wrap {
+  width: 100%;
+  max-height: 500px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--sunk);
+  box-shadow: var(--shadow-md);
+}
+
+.vis-canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.vis-empty-stage {
+  width: 100%;
+  max-height: 480px;
+  min-height: 320px;
+  padding: 28px 24px;
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--line);
+  background: linear-gradient(150deg, var(--surface-elevated), var(--sunk));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+/* Framed Art-Only + Code-Overlaid Study Bible Plate */
+.vis-plate-frame {
+  width: 100%;
+  max-height: 520px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  position: relative;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-md);
+  background: #F6F3EB;
+  color: #17201C;
+}
+
+.vis-plate-frame--art-only .vis-plate-art {
+  width: 100%;
+  height: 100%;
+}
+
+.vis-plate-frame--study-plate {
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  gap: 10px;
+}
+
+.vis-plate-frame--study-plate.is-wide {
+  flex-direction: row;
+  align-items: stretch;
+}
+
+.vis-plate-frame--study-plate .vis-plate-art {
+  flex: 1 1 62%;
+  min-height: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1.5px solid #A8741F;
+}
+
+.vis-plate-frame--study-plate.is-wide .vis-plate-art {
+  flex: 1 1 56%;
+}
+
+.vis-plate-frame--study-plate .vis-plate-copy {
+  flex: 0 1 38%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  padding: 2px 6px;
+  overflow-y: auto;
+}
+
+.vis-plate-frame--study-plate.is-wide .vis-plate-copy {
+  flex: 1 1 44%;
+  text-align: left;
+  padding: 6px 8px;
+}
+
+.vis-plate-frame--full-bleed .vis-plate-art {
+  position: absolute;
+  inset: 0;
+}
+
+.vis-plate-frame--full-bleed .vis-plate-copy {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 46px 18px 16px;
+  background: linear-gradient(180deg, rgba(12, 18, 16, 0) 0%, rgba(12, 18, 16, 0.72) 45%, rgba(12, 18, 16, 0.92) 100%);
+  color: #F6F7F2;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vis-plate-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.vis-art-placeholder {
+  width: 100%;
+  height: 100%;
+  min-height: 180px;
+  display: grid;
+  place-items: center;
+  background: var(--sunk);
+  color: var(--muted);
+}
+
+.vis-plate-ref {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #A8741F;
+}
+
+.vis-plate-frame--full-bleed .vis-plate-ref {
+  color: #DFB05C;
+}
+
+.vis-plate-title {
+  font-family: var(--serif);
+  font-size: 14.5px;
+  color: #22584B;
+}
+
+.vis-plate-frame--full-bleed .vis-plate-title {
+  color: #DFB05C;
+}
+
+.vis-plate-verse {
+  font-family: var(--serif);
+  font-size: 13.5px;
+  line-height: 1.48;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.vis-panel-strip {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vis-panel-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.vis-stage-caption {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-elevated);
+  border: 1px solid var(--line);
+}
+
+.vis-error-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bad-soft);
+  border: 1px solid var(--bad);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.vis-spin {
+  animation: vis-rotate 0.9s linear infinite;
+}
+
+@keyframes vis-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Saved Visuals Gallery in JournalView */
+.vis-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 16px;
+}
+
+.vis-gallery-card {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.vis-thumb-btn {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  display: block;
+  border-bottom: 1px solid var(--line);
+  background: var(--sunk);
+  text-align: center;
+}
+
+.vis-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.2s ease;
+}
+
+.vis-thumb-btn:hover .vis-thumb-img {
+  transform: scale(1.03);
+}
+
+.vis-thumb-editorial {
+  width: 100%;
+  height: 100%;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  border: none;
+  outline: 1px solid rgba(168, 116, 31, 0.55);
+  outline-offset: -10px;
+}
+
+.vis-thumb-quote {
+  font-family: var(--serif);
+  font-size: 14px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.vis-thumb-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.vis-gallery-meta {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.vis-lightbox-card {
+  max-width: 660px;
+  margin: 0 auto;
+  padding: 32px 28px;
+  border-radius: var(--radius-lg);
+  border: 2px solid var(--primary);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.vis-lightbox-quote {
+  font-family: var(--serif);
+  font-size: clamp(18px, 2.4vw, 24px);
+  line-height: 1.5;
+}
+
+.vis-lightbox-strongs {
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gold);
+  font-size: 13.5px;
+}
+
+.vis-print-sheet {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .vis-studio-body {
+    grid-template-columns: 1fr;
+  }
+
+  .vis-style-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

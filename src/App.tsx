@@ -198,6 +198,7 @@ const AppContent: React.FC = () => {
           onAskPrompt={handleAskPrompt}
           onDockVideo={(vid) => setDockedVideo({ ...vid, from: 'bible' })}
           onOpenWatch={(vid, sec) => handleOpenWatch(vid, sec, { from: 'bible' })}
+          onOpenJournalVisuals={() => navigate({ name: 'journal', tab: 'visuals' })}
         />
       )}
 

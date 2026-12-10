@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Image as ImageIcon,
   MessageSquare,
   Play,
   Search,
@@ -44,6 +45,7 @@ import type {
 } from '../data/types';
 import { type BibleSearchHit, searchBibleVerses } from '../services/searchClient';
 import { useStore } from '../state/store';
+import { BibleVisualizerModal } from '../components/BibleVisualizerModal';
 import { VideoPlayer } from '../components/VideoPlayer';
 
 interface BibleViewProps {
@@ -56,6 +58,7 @@ interface BibleViewProps {
   onAskPrompt: (prompt: string) => void;
   onDockVideo: (video: ActiveVideoState) => void;
   onOpenWatch: (videoId: string, seconds?: number) => void;
+  onOpenJournalVisuals?: () => void;
 }
 
 const HL_META: { id: HighlightCategory; label: string; color: string }[] = [
@@ -141,6 +144,7 @@ export const BibleView: React.FC<BibleViewProps> = ({
   onAskPrompt,
   onDockVideo,
   onOpenWatch,
+  onOpenJournalVisuals,
 }) => {
   const {
     state,
@@ -184,6 +188,9 @@ export const BibleView: React.FC<BibleViewProps> = ({
   const [searchTotal, setSearchTotal] = useState(0);
   const [searching, setSearching] = useState(false);
 
+  const [visualizerOpen, setVisualizerOpen] = useState(false);
+  const [visualizerScope, setVisualizerScope] = useState<'verse' | 'range' | 'chapter'>('verse');
+
   const [noteDraft, setNoteDraft] = useState('');
   const [selectedPhrase, setSelectedPhrase] = useState<{
     verseNum: number;
@@ -193,6 +200,10 @@ export const BibleView: React.FC<BibleViewProps> = ({
   } | null>(null);
 
   const taughtMap = useMemo(() => getTaughtChaptersMap(), []);
+  const chapterSavedVisualsCount = useMemo(
+    () => state.savedVisuals.filter((v) => v.chapterId === chapterId).length,
+    [state.savedVisuals, chapterId],
+  );
 
   useEffect(() => {
     let active = true;
@@ -434,6 +445,19 @@ export const BibleView: React.FC<BibleViewProps> = ({
             onClick={() => setSearchOpen(true)}
           >
             <Search size={14} /> Search KJV
+          </button>
+
+          <button
+            type="button"
+            className="btn secondary sm"
+            aria-label={`Visualize ${bookMeta.name} ${safeChapter}`}
+            disabled={loadingBook || verses.length === 0}
+            onClick={() => {
+              setVisualizerScope(verses.length >= 4 ? 'chapter' : 'verse');
+              setVisualizerOpen(true);
+            }}
+          >
+            <ImageIcon size={14} /> Visualize chapter
           </button>
 
           <span className="pill-badge mono">KJV</span>
@@ -717,6 +741,43 @@ export const BibleView: React.FC<BibleViewProps> = ({
                       &ldquo;{activeVerseObj.text}&rdquo;
                     </p>
                   )}
+                  <div className="chip-row" style={{ marginTop: 10 }}>
+                    <button
+                      type="button"
+                      className="btn secondary sm"
+                      disabled={loadingBook || verses.length === 0}
+                      onClick={() => {
+                        setVisualizerScope('verse');
+                        setVisualizerOpen(true);
+                      }}
+                    >
+                      <ImageIcon size={13} /> Visualize verse
+                    </button>
+                    {verses.length > 1 && (
+                      <button
+                        type="button"
+                        className="chip"
+                        style={{ padding: '5px 10px', fontSize: 12 }}
+                        disabled={loadingBook}
+                        onClick={() => {
+                          setVisualizerScope('range');
+                          setVisualizerOpen(true);
+                        }}
+                      >
+                        Range / Plate
+                      </button>
+                    )}
+                    {chapterSavedVisualsCount > 0 && onOpenJournalVisuals && (
+                      <button
+                        type="button"
+                        className="link-btn"
+                        style={{ fontSize: 12 }}
+                        onClick={onOpenJournalVisuals}
+                      >
+                        {chapterSavedVisualsCount} saved ›
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {/* Phrase selection capture bar */}
@@ -1592,6 +1653,22 @@ export const BibleView: React.FC<BibleViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* Study Bible Passage & Chapter Visualizer Studio */}
+      <BibleVisualizerModal
+        open={visualizerOpen}
+        bookSlug={bookMeta.slug}
+        bookName={bookMeta.name}
+        chapter={safeChapter}
+        verses={verses}
+        initialVerse={activeVerseNum}
+        initialScope={visualizerScope}
+        chapterSummary={chapterSummary}
+        teachings={activeVerseTeachings}
+        activeStrongs={strongsEntry}
+        onClose={() => setVisualizerOpen(false)}
+        onOpenJournalVisuals={onOpenJournalVisuals}
+      />
     </div>
   );
 };

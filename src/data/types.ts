@@ -503,3 +503,57 @@ export interface ActiveVideoState {
   from?: 'ask' | 'bible' | 'explore';
   threadId?: string;
 }
+
+export type VisualArtStyle =
+  | 'editorial-wash'
+  | 'historical-oil'
+  | 'archival-plate'
+  | 'symbolic-study'
+  | 'editorial-card';
+
+export type EditorialCardTheme = 'parchment' | 'sanctuary' | 'midnight';
+
+export type VisualOverlayMode = 'study-plate' | 'full-bleed' | 'art-only';
+
+export type VisualAspectRatio = '1:1' | '9:16' | '16:9';
+
+export interface BibleVisualPanel {
+  index: number;
+  verseStart: number;
+  verseEnd: number;
+  verseRef: string;
+  verseText: string;
+  caption: string;
+  sceneBrief: string;
+  mediaKey?: string;
+}
+
+export interface SavedBibleVisual {
+  id: string;
+  mode: 'passage' | 'storyboard' | 'editorial-card';
+  chapterId: string;
+  bookSlug: string;
+  bookName: string;
+  chapter: number;
+  verseStart: number;
+  verseEnd: number;
+  ref: string;
+  title: string;
+  style: VisualArtStyle;
+  cardTheme?: EditorialCardTheme;
+  overlayMode: VisualOverlayMode;
+  aspectRatio: VisualAspectRatio;
+  modelUsed?: string;
+  historicalSetting?: string;
+  strongsSpotlight?: {
+    code: string;
+    language: 'Greek' | 'Hebrew';
+    original: string;
+    transliteration: string;
+    gloss: string;
+  };
+  teachingAttribution?: string;
+  panels: BibleVisualPanel[];
+  createdAt: string;
+}
+
