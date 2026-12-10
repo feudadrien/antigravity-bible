@@ -21,7 +21,11 @@ interface AppShellProps {
   activeDockedVideo: ActiveVideoState | null;
   onCloseDockedVideo: () => void;
   onNavigateTab: (tab: NavTab) => void;
-  onOpenWatch: (videoId: string, seconds?: number) => void;
+  onOpenWatch: (
+    videoId: string,
+    seconds?: number,
+    origin?: { from?: 'ask' | 'bible' | 'explore'; threadId?: string },
+  ) => void;
   children: React.ReactNode;
 }
 
@@ -215,8 +219,8 @@ export const AppShell: React.FC<AppShellProps> = ({
         </div>
       </header>
 
-      {activeDockedVideo && state.playerMode === 'top' && (
-        <div className="top-dock">
+      {activeDockedVideo && (
+        <div className="top-dock" role="region" aria-label="Docked Teaching Clip">
           <div className="wrap top-dock-grid">
             <VideoPlayer
               videoId={activeDockedVideo.videoId}
@@ -224,13 +228,19 @@ export const AppShell: React.FC<AppShellProps> = ({
               clipEnd={activeDockedVideo.clipEnd}
               title={activeDockedVideo.title}
               initiallyExpanded
-              onOpenWatch={() =>
-                onOpenWatch(activeDockedVideo.videoId, activeDockedVideo.startSeconds)
-              }
+              onOpenWatch={() => {
+                onCloseDockedVideo();
+                onOpenWatch(activeDockedVideo.videoId, activeDockedVideo.startSeconds, {
+                  from: activeDockedVideo.from,
+                  threadId: activeDockedVideo.threadId,
+                });
+              }}
             />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span className="eyebrow">Docked Teaching Clip</span>
+                <span className="eyebrow" style={{ color: 'var(--gold)' }}>
+                  Docked Teaching Clip
+                </span>
                 <button
                   type="button"
                   className="icon-btn"
@@ -244,6 +254,21 @@ export const AppShell: React.FC<AppShellProps> = ({
               {activeDockedVideo.teacher && (
                 <p style={{ color: 'var(--muted)', fontSize: 14 }}>{activeDockedVideo.teacher}</p>
               )}
+              <div className="chip-row" style={{ marginTop: 4 }}>
+                <button
+                  type="button"
+                  className="btn secondary sm"
+                  onClick={() => {
+                    onCloseDockedVideo();
+                    onOpenWatch(activeDockedVideo.videoId, activeDockedVideo.startSeconds, {
+                      from: activeDockedVideo.from,
+                      threadId: activeDockedVideo.threadId,
+                    });
+                  }}
+                >
+                  Open in Watch Studio →
+                </button>
+              </div>
             </div>
           </div>
         </div>

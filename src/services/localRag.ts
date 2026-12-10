@@ -170,16 +170,10 @@ function cleanFollowUpLabel(raw: string): string {
     .trim();
 }
 
-export function generateLocalRagReply(
-  question: string,
-  modeInput?: AskModeId,
-  teacherScope = 'All Teachers',
-): Omit<ChatMessage, 'id' | 'role' | 'createdAt'> {
-  const mode = detectAskMode(question, modeInput);
-  const modeLabel = getModeLabel(mode, question);
-  const segments = retrieveTeachingSegments(question, teacherScope, 7);
-
-  // Deduplicate distinct videos/titles for clips and synthesis
+export function dedupeRetrievedSegments(
+  segments: RetrievedSegment[],
+  max = 6,
+): RetrievedSegment[] {
   const uniqueByVideo: RetrievedSegment[] = [];
   const seenVideos = new Set<string>();
   for (const seg of segments) {
@@ -187,12 +181,30 @@ export function generateLocalRagReply(
     if (!seenVideos.has(key)) {
       seenVideos.add(key);
       uniqueByVideo.push(seg);
+      if (uniqueByVideo.length >= max) break;
     }
   }
+  return uniqueByVideo;
+}
+
+export function generateLocalRagReply(
+  question: string,
+  modeInput?: AskModeId,
+  teacherScope = 'All Teachers',
+): Omit<ChatMessage, 'id' | 'role' | 'createdAt'> {
+  const mode = detectAskMode(question, modeInput);
+  const modeLabel = getModeLabel(mode, question);
+  const segments = retrieveTeachingSegments(question, teacherScope, 9);
+
+  // Deduplicate distinct videos/titles for clips and synthesis (matches 1-based [[clip:N]] markers)
+  const uniqueByVideo = dedupeRetrievedSegments(segments, 6);
 
   const primary = uniqueByVideo[0];
+  const secondaryIndex = uniqueByVideo.findIndex((s) => s.title !== primary?.title);
   const secondary =
-    uniqueByVideo.find((s) => s.title !== primary?.title) ?? uniqueByVideo[1] ?? primary;
+    (secondaryIndex >= 0 ? uniqueByVideo[secondaryIndex] : uniqueByVideo[1]) ?? primary;
+  const secondaryClipNum =
+    secondaryIndex >= 0 ? secondaryIndex + 1 : uniqueByVideo.length > 1 ? 2 : 1;
 
   const scriptureSet = new Set<string>();
   for (const s of segments) {
@@ -206,7 +218,7 @@ export function generateLocalRagReply(
     chapterId: chapterIdFromRef(ref),
   }));
 
-  const citedClips = uniqueByVideo.slice(0, 6).map((s) => ({
+  const citedClips = uniqueByVideo.map((s) => ({
     videoId: s.videoId,
     seconds: s.startSeconds,
     clipEnd: s.clipEnd,
@@ -223,26 +235,26 @@ export function generateLocalRagReply(
     markdown = [
       `### Main Teaching Points (${mins}-Minute Study)`,
       ...discussionPoints.map(
-        (s) =>
-          `- **${s.teacherFull}** (*${s.title}*, ${formatSeconds(s.startSeconds)}): ${s.excerpt}`,
+        (s, idx) =>
+          `- **${s.teacherFull}** (*${s.title}*) [[clip:${idx + 1}]]: ${s.excerpt}`,
       ),
       '',
       '### Key Quotes & Illustrations',
       ...uniqueByVideo.slice(0, 2).map(
-        (s) =>
-          `- From *${s.title}* (${formatSeconds(s.startSeconds)}): "${s.excerpt.split('.')[0]}."`,
+        (s, idx) =>
+          `- From *${s.title}* [[clip:${idx + 1}|${formatSeconds(s.startSeconds)}]]: "${s.excerpt.split('.')[0]}."`,
       ),
       '',
       '### Anchor KJV Passages',
       citedScriptures.length > 0
         ? citedScriptures
             .slice(0, 5)
-            .map((s) => `- **${s.ref}**`)
+            .map((s) => `- **[[${s.ref}]]**`)
             .join('\n')
-        : '- **2 Timothy 2:15**',
+        : '- **[[2 Timothy 2:15]]**',
       '',
       `### 3 Small-Group Discussion Questions (${mins} min)`,
-      `1. Looking at **${citedScriptures[0]?.ref || 'Scripture'}**, what gap do we often confuse between initial spiritual desire and disciplined consecration?`,
+      `1. Looking at **${citedScriptures[0]?.ref ? `[[${citedScriptures[0].ref}]]` : 'Scripture'}**, what gap do we often confuse between initial spiritual desire and disciplined consecration?`,
       `2. How does ${primary?.teacherFull || 'the teaching'}'s point in *${primary?.title || 'this message'}* challenge the way our fellowship approaches ${primary?.topic?.split(',')[0] || 'daily obedience'}?`,
       `3. What concrete step of obedience or accountability will each person practice before next week's meeting?`,
     ].join('\n');
@@ -254,7 +266,7 @@ export function generateLocalRagReply(
         : ALL_LESSONS.find((l) => l.title !== firstTitle)?.title || 'Scriptural Warfare';
     markdown = [
       `### How Both Teachings Connect`,
-      `Both **${firstTitle}** (${primary?.teacherFull || 'RCN Faculty'}, ${formatSeconds(primary?.startSeconds || 0)}) and **${secondTitle}** (${secondary?.teacherFull || 'RCN Faculty'}, ${formatSeconds(secondary?.startSeconds || 0)}) rest on a single covenant order: light and alignment always precede effective spiritual authority.`,
+      `Both **${firstTitle}** (${primary?.teacherFull || 'RCN Faculty'}) [[clip:1]] and **${secondTitle}** (${secondary?.teacherFull || 'RCN Faculty'}) [[clip:${secondaryClipNum}]] rest on a single covenant order: light and alignment always precede effective spiritual authority.`,
       '',
       '### Shared Biblical Thread',
       `- **First Pillar**: ${primary?.excerpt}`,
@@ -263,17 +275,17 @@ export function generateLocalRagReply(
         : '- **Second Pillar**: Consistent prayer and renewed thinking seal what deliverance opens.',
       '',
       '### Combined Application',
-      `Test every spiritual impression against **${citedScriptures[0]?.ref || 'Romans 12:1-2'}**, refuse shortcuts around consecration, and verify both clips below directly.`,
+      `Test every spiritual impression against **[[${citedScriptures[0]?.ref || 'Romans 12:1-2'}]]**, refuse shortcuts around consecration, and verify both clips directly [[clip:1|Watch first clip]] [[clip:${secondaryClipNum}|Watch second clip]].`,
     ].join('\n');
   } else if (mode === 'weekly-life') {
     markdown = [
       `### What the Teaching Addresses`,
-      `Your question speaks directly into what **${primary?.teacherFull || 'RCN Faculty'}** teaches in *${primary?.title || 'this message'}* (${formatSeconds(primary?.startSeconds || 0)}): ${primary?.excerpt}`,
+      `Your question speaks directly into what **${primary?.teacherFull || 'RCN Faculty'}** teaches in *${primary?.title || 'this message'}* [[clip:1]]: ${primary?.excerpt}`,
       '',
       '### Step-by-Step Practical Alignment',
-      `1. **Settle the Scriptural Standard**: Anchor your week in **${citedScriptures[0]?.ref || 'Luke 18:1'}** rather than fluctuating feelings.`,
+      `1. **Settle the Scriptural Standard**: Anchor your week in **[[${citedScriptures[0]?.ref || 'Luke 18:1'}]]** rather than fluctuating feelings.`,
       `2. **Re-establish the Watch**: Move from sporadic bursts to quiet, scheduled constancy—even fifteen unhurried minutes in prayer and Scripture.`,
-      `3. **Verify & Journal**: Watch the ${formatSeconds(primary?.startSeconds || 0)} clip below and record one concrete action step in your Study Journal.`,
+      `3. **Verify & Journal**: Play the clip [[clip:1|${formatSeconds(primary?.startSeconds || 0)}]] and record one concrete action step in your Study Journal.`,
       '',
       '### Focused Prayer & Next Step',
       `Lord Jesus, guard my heart from weariness and subtle compromises this week. Anchor me in Your Word and strengthen my inner man to endure with joy. Amen.`,
@@ -281,30 +293,30 @@ export function generateLocalRagReply(
   } else if (mode === 'check-understanding') {
     markdown = [
       `### What Aligns Well`,
-      `Checking your understanding against **${primary?.teacherFull || 'RCN Academy'}** (*${primary?.title || 'Core Curriculum'}*): sound discernment always starts by testing impressions against **${citedScriptures[0]?.ref || 'Scripture'}** rather than private preference.`,
+      `Checking your understanding against **${primary?.teacherFull || 'RCN Academy'}** (*${primary?.title || 'Core Curriculum'}*) [[clip:1]]: sound discernment always starts by testing impressions against **[[${citedScriptures[0]?.ref || 'Romans 12:1-2'}]]** rather than private preference.`,
       '',
       '### Nuances to Sharpen',
       `- ${primary?.excerpt}`,
-      secondary && secondary !== primary ? `- ${secondary.excerpt}` : '',
+      secondary && secondary !== primary ? `- ${secondary.excerpt} [[clip:${secondaryClipNum}]]` : '',
       '',
       '### Verify in the Clips',
-      `Open the timestamped clips below (${formatSeconds(primary?.startSeconds || 0)}${secondary ? ` and ${formatSeconds(secondary.startSeconds)}` : ''}) and read the cited KJV passages in context.`,
+      `Jump straight to the grounded clips [[clip:1|${formatSeconds(primary?.startSeconds || 0)}]]${secondary && secondary !== primary ? ` and [[clip:${secondaryClipNum}|${formatSeconds(secondary.startSeconds)}]]` : ''} and read the cited KJV passages in context.`,
     ]
       .filter(Boolean)
       .join('\n');
   } else {
     markdown = [
       `### Core Teaching`,
-      `${primary ? `In *${primary.title}* (${formatSeconds(primary.startSeconds)}), **${primary.teacherFull}** emphasizes: ` : ''}${primary?.excerpt || 'Scriptural clarity grows through disciplined obedience and careful attention to the Word.'}`,
+      `${primary ? `In *${primary.title}* [[clip:1]], **${primary.teacherFull}** emphasizes: ` : ''}${primary?.excerpt || 'Scriptural clarity grows through disciplined obedience and careful attention to the Word.'}`,
       '',
       '### Key Insights from the Archive',
       ...uniqueByVideo.slice(0, 3).map(
-        (s) =>
-          `- **${s.teacherFull}** (*${s.title}* · ${formatSeconds(s.startSeconds)}): ${s.excerpt}`,
+        (s, idx) =>
+          `- **${s.teacherFull}** (*${s.title}*) [[clip:${idx + 1}]]: ${s.excerpt}`,
       ),
       '',
       '### Anchor Scriptures & Practical Takeaway',
-      `Read **${citedScriptures.slice(0, 3).map((s) => s.ref).join(', ') || 'Romans 12:1-2'}** carefully in the Study Bible, watch the linked moment, and record your reflection so truth moves from hearing to obedience.`,
+      `Read ${citedScriptures.slice(0, 3).map((s) => `**[[${s.ref}]]**`).join(', ') || '**[[Romans 12:1-2]]**'} carefully, play the linked teaching moments above, and record your reflection so truth moves from hearing to obedience.`,
     ].join('\n');
   }
 

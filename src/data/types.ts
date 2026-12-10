@@ -500,4 +500,6 @@ export interface ActiveVideoState {
   lessonId?: string | null;
   autoplay?: boolean;
   loop?: boolean;
+  from?: 'ask' | 'bible' | 'explore';
+  threadId?: string;
 }

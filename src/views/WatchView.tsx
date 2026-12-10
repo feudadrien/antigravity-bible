@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
@@ -19,7 +19,8 @@ import { VideoPlayer } from '../components/VideoPlayer';
 interface WatchViewProps {
   videoId: string;
   initialSeconds?: number;
-  onBackExplore: () => void;
+  originFrom?: 'ask' | 'bible' | 'explore';
+  onBackOrigin: () => void;
   onOpenLesson: (pathId: string, lessonId: string) => void;
   onOpenScripture: (ref: string) => void;
   onAskPrompt: (prompt: string) => void;
@@ -28,7 +29,8 @@ interface WatchViewProps {
 export const WatchView: React.FC<WatchViewProps> = ({
   videoId,
   initialSeconds = 0,
-  onBackExplore,
+  originFrom,
+  onBackOrigin,
   onOpenLesson,
   onOpenScripture,
   onAskPrompt,
@@ -38,13 +40,31 @@ export const WatchView: React.FC<WatchViewProps> = ({
   const moments = useMemo(() => getMomentsForVideo(videoId), [videoId]);
   const linkedLesson = sermon?.lessonId ? getLessonById(sermon.lessonId) : undefined;
 
+  const findMomentForTime = (sec: number) => {
+    if (moments.length === 0) return null;
+    const exact = moments.find((m) => Math.abs(m.seconds - sec) <= 5);
+    if (exact) return exact.id;
+    const passed = [...moments].reverse().find((m) => m.seconds <= sec);
+    return passed ? passed.id : moments[0].id;
+  };
+
   const [playStart, setPlayStart] = useState(initialSeconds);
   const [liveTime, setLiveTime] = useState(initialSeconds);
-  const [expandedMomentIds, setExpandedMomentIds] = useState<Set<string>>(
-    () => new Set(moments[0] ? [moments[0].id] : []),
-  );
+  const [expandedMomentIds, setExpandedMomentIds] = useState<Set<string>>(() => {
+    const initialId = findMomentForTime(initialSeconds);
+    return new Set(initialId ? [initialId] : []);
+  });
   const [noteMomentId, setNoteMomentId] = useState<string | null>(null);
   const [noteBody, setNoteBody] = useState('');
+
+  useEffect(() => {
+    setPlayStart(initialSeconds);
+    setLiveTime(initialSeconds);
+    const targetId = findMomentForTime(initialSeconds);
+    if (targetId) {
+      setExpandedMomentIds(new Set([targetId]));
+    }
+  }, [videoId, initialSeconds]);
 
   // Find active moment synced dynamically to live playback time
   const activeMomentId = useMemo(() => {
@@ -63,11 +83,18 @@ export const WatchView: React.FC<WatchViewProps> = ({
     showToast(`Copied timestamped link (${formatSeconds(sec)})`);
   };
 
+  const backLabel =
+    originFrom === 'ask'
+      ? '← Back to Ask Teachers'
+      : originFrom === 'bible'
+        ? '← Back to Study Bible'
+        : '← Explore';
+
   return (
     <div>
       <div className="crumb">
-        <button type="button" onClick={onBackExplore}>
-          ← Explore
+        <button type="button" onClick={onBackOrigin}>
+          {backLabel}
         </button>
         <span>/</span>
         <span>Sermon</span>

@@ -4,6 +4,7 @@ import {
   Copy,
   Edit3,
   ExternalLink,
+  MonitorUp,
   NotebookPen,
   Play,
   Plus,
@@ -20,6 +21,7 @@ import {
   getLessonById,
 } from '../data';
 import type { ActiveVideoState, ChatMessage } from '../data/types';
+import { type CitedClipRef, stripAiTokensForPlainText } from '../services/aiInlineParser';
 import {
   DEFAULT_GEMINI_MODEL,
   type LiveAiStatus,
@@ -29,6 +31,7 @@ import {
 import { ASK_STARTERS, type AskModeId } from '../services/localRag';
 import { useStore } from '../state/store';
 import { MarkdownBlock } from '../components/RichScriptureText';
+import { type ScriptureHoverTarget, ScripturePopover } from '../components/ScripturePopover';
 import { VideoPlayer } from '../components/VideoPlayer';
 
 interface AskTeachersViewProps {
@@ -38,7 +41,7 @@ interface AskTeachersViewProps {
   onSelectThread: (threadId?: string) => void;
   onOpenScripture: (ref: string) => void;
   onOpenLesson: (pathId: string, lessonId: string) => void;
-  onOpenWatch: (videoId: string, seconds?: number) => void;
+  onOpenWatch: (videoId: string, seconds?: number, threadId?: string) => void;
   onDockVideo: (video: ActiveVideoState) => void;
 }
 
@@ -73,13 +76,55 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [expandedClipsMsgIds, setExpandedClipsMsgIds] = useState<Set<string>>(() => new Set());
+  const [hoveredScripture, setHoveredScripture] = useState<ScriptureHoverTarget | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const lastHandledPendingRef = useRef<string | null>(null);
+  const hoverTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     ensureFirebaseAiReady().then(setAiStatus).catch(() => {});
   }, [state.liveAiEnabled]);
+
+  useEffect(() => {
+    const clearHover = () => {
+      if (hoverTimerRef.current !== null) {
+        window.clearTimeout(hoverTimerRef.current);
+        hoverTimerRef.current = null;
+      }
+      setHoveredScripture(null);
+    };
+    window.addEventListener('scroll', clearHover, true);
+    return () => {
+      window.removeEventListener('scroll', clearHover, true);
+      clearHover();
+    };
+  }, []);
+
+  const handleHoverScripture = (ref: string, rect: DOMRect) => {
+    if (hoverTimerRef.current !== null) {
+      window.clearTimeout(hoverTimerRef.current);
+    }
+    const snapshot = {
+      top: rect.top,
+      bottom: rect.bottom,
+      left: rect.left,
+      right: rect.right,
+      width: rect.width,
+      height: rect.height,
+    };
+    hoverTimerRef.current = window.setTimeout(() => {
+      setHoveredScripture({ ref, rect: snapshot });
+    }, 180);
+  };
+
+  const handleLeaveScripture = () => {
+    if (hoverTimerRef.current !== null) {
+      window.clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+    setHoveredScripture(null);
+  };
 
   const activeSession = useMemo(() => {
     if (threadId) {
@@ -92,6 +137,20 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
     }
     return null;
   }, [threadId, state.activeChatId, state.chatSessions]);
+
+  const handleDockClipFromAi = (clip: CitedClipRef) => {
+    onDockVideo({
+      videoId: clip.videoId,
+      startSeconds: clip.seconds,
+      clipEnd: clip.clipEnd,
+      title: clip.title,
+      teacher: clip.teacher,
+      lessonId: clip.lessonId,
+      from: 'ask',
+      threadId: activeSession?.id,
+    });
+    showToast(`Playing ${formatSeconds(clip.seconds)} · ${clip.title}`);
+  };
 
   const handleSubmitQuestion = async (rawQuestion: string, explicitMode?: AskModeId) => {
     const q = rawQuestion.trim();
@@ -137,6 +196,12 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
         },
         {
           signal: controller.signal,
+          onStart: ({ citedClips, citedScriptures }) => {
+            updateLastAssistantMessage(targetSessionId, {
+              citedClips,
+              citedScriptures,
+            });
+          },
           onChunk: (streamedText) => {
             updateLastAssistantMessage(targetSessionId, {
               text: streamedText,
@@ -427,7 +492,8 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
                           type="button"
                           className="btn secondary sm"
                           onClick={() => {
-                            navigator.clipboard?.writeText(msg.text).catch(() => {});
+                            const clean = stripAiTokensForPlainText(msg.text, clips);
+                            navigator.clipboard?.writeText(clean).catch(() => {});
                             showToast('Answer copied to clipboard');
                           }}
                         >
@@ -437,11 +503,12 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
                           type="button"
                           className="btn secondary sm"
                           onClick={() => {
+                            const clean = stripAiTokensForPlainText(msg.text, clips);
                             addJournalNote({
                               type: 'ai-save',
                               title: activeSession.title,
                               subtitle: `Ask Teachers · ${msg.modeLabel || 'Study Answer'}`,
-                              body: msg.text,
+                              body: clean,
                             });
                             showToast('Saved answer to Study Journal');
                           }}
@@ -451,18 +518,36 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
                       </div>
                     </div>
 
-                    <MarkdownBlock text={msg.text} />
+                    <MarkdownBlock
+                      text={msg.text}
+                      citedClips={clips}
+                      onOpenScripture={onOpenScripture}
+                      onHoverScripture={handleHoverScripture}
+                      onLeaveScripture={handleLeaveScripture}
+                      onOpenClip={handleDockClipFromAi}
+                    />
 
                     {msg.citedScriptures && msg.citedScriptures.length > 0 && (
                       <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
-                        <span className="eyebrow">Cited KJV Scriptures</span>
+                        <span className="eyebrow">Cited KJV Scriptures (Hover or click to preview)</span>
                         <div className="chip-row" style={{ marginTop: 8 }}>
                           {msg.citedScriptures.map((s) => (
                             <button
                               key={s.ref}
                               type="button"
                               className="chip"
-                              onClick={() => onOpenScripture(s.ref)}
+                              onClick={() => {
+                                handleLeaveScripture();
+                                onOpenScripture(s.ref);
+                              }}
+                              onMouseEnter={(e) =>
+                                handleHoverScripture(s.ref, e.currentTarget.getBoundingClientRect())
+                              }
+                              onMouseLeave={handleLeaveScripture}
+                              onFocus={(e) =>
+                                handleHoverScripture(s.ref, e.currentTarget.getBoundingClientRect())
+                              }
+                              onBlur={handleLeaveScripture}
                             >
                               {s.ref}
                             </button>
@@ -509,26 +594,38 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
                               clipEnd={c.clipEnd}
                               title={`${c.title} · ${c.teacher}`}
                               posterLabel={`Play ${formatSeconds(c.seconds)}–${formatSeconds(c.clipEnd)} · ${c.title}`}
-                              onDockToTop={() =>
-                                onDockVideo({
-                                  videoId: c.videoId,
-                                  startSeconds: c.seconds,
-                                  clipEnd: c.clipEnd,
-                                  title: c.title,
-                                  teacher: c.teacher,
-                                })
+                              onDockToTop={() => handleDockClipFromAi(c)}
+                              onOpenWatch={() =>
+                                onOpenWatch(c.videoId, c.seconds, activeSession.id)
                               }
-                              onOpenWatch={() => onOpenWatch(c.videoId, c.seconds)}
                             />
                             <div className="chip-row" style={{ marginBottom: 10 }}>
+                              <button
+                                type="button"
+                                className="link-btn"
+                                style={{ fontSize: 12.5 }}
+                                onClick={() =>
+                                  onOpenWatch(c.videoId, c.seconds, activeSession.id)
+                                }
+                              >
+                                <Play size={11} /> Watch in Studio ({formatSeconds(c.seconds)}) ›
+                              </button>
+                              <button
+                                type="button"
+                                className="link-btn"
+                                style={{ fontSize: 12.5 }}
+                                onClick={() => handleDockClipFromAi(c)}
+                              >
+                                <MonitorUp size={11} /> Play docked
+                              </button>
                               <a
                                 href={buildYoutubeWatchUrl(c.videoId, c.seconds)}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="link-btn"
-                                style={{ fontSize: 12 }}
+                                style={{ fontSize: 12, color: 'var(--muted)' }}
                               >
-                                Full message on YouTube <ExternalLink size={11} />
+                                YouTube <ExternalLink size={11} />
                               </a>
                             </div>
                           </div>
@@ -541,7 +638,7 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
                                 key={`${c.videoId}-${c.seconds}-${idx}`}
                                 type="button"
                                 className="chip"
-                                onClick={() => onOpenWatch(c.videoId, c.seconds)}
+                                onClick={() => onOpenWatch(c.videoId, c.seconds, activeSession.id)}
                               >
                                 <Play size={11} /> {formatSeconds(c.seconds)} · {c.title}
                               </button>
@@ -617,8 +714,8 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
               }}
             >
               <span style={{ fontSize: 12, color: 'var(--muted)' }}>
-                An AI study aid grounded in RCN teachings. Always verify answers against the video
-                clips and KJV Scripture.
+                An AI study aid grounded in RCN teachings. Click any Bible verse for an instant KJV
+                overlay or any gold timestamp pill to play in-app.
               </span>
               {generating ? (
                 <button
@@ -637,6 +734,8 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
           </form>
         </div>
       </div>
+
+      <ScripturePopover target={hoveredScripture} />
     </div>
   );
 };

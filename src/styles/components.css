@@ -162,8 +162,102 @@
   transition: background-color 0.12s ease;
 }
 
-.sref:hover {
+.sref:hover,
+.sref:focus-visible {
   background: var(--primary-soft);
+  border-radius: 3px;
+}
+
+/* Inline Grounded Video Deep-Link Pill */
+.vref {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  vertical-align: baseline;
+  margin: 0 3px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+}
+
+.vref:hover,
+.vref:focus-visible {
+  background: var(--gold);
+  color: #fff;
+  transform: translateY(-0.5px);
+}
+
+/* Floating KJV Bible Quick-Peek Overlay */
+.scripture-popover {
+  z-index: 95;
+  pointer-events: none;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.scripture-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-elevated);
+}
+
+.scripture-popover-body {
+  padding: 10px 12px;
+  max-height: 210px;
+  overflow: hidden;
+}
+
+.scripture-popover-verse {
+  font-family: var(--serif);
+  font-size: 14.5px;
+  line-height: 1.55;
+  margin-bottom: 6px;
+}
+
+.scripture-popover-verse:last-child {
+  margin-bottom: 0;
+}
+
+.scripture-popover-foot {
+  padding: 6px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-elevated);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Academy Teaching Preview inside ScriptureModal */
+.scripture-modal-teaching {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--gold);
+  background: var(--gold-soft);
+}
+
+@media (hover: none) {
+  .scripture-popover {
+    display: none;
+  }
 }
 
 /* Breadcrumb */

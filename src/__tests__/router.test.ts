@@ -62,4 +62,16 @@ describe('History API Router', () => {
       strongsCode: undefined,
     });
   });
+
+  it('round-trips watch deep links with from=ask and thread query metadata', () => {
+    const parsed = parseRoute('/watch/qfidaD8ta5s', '?t=830&from=ask&thread=chat-42');
+    expect(parsed).toEqual({
+      name: 'watch',
+      videoId: 'qfidaD8ta5s',
+      t: 830,
+      from: 'ask',
+      threadId: 'chat-42',
+    });
+    expect(serializeRoute(parsed)).toBe('/watch/qfidaD8ta5s?t=830&from=ask&thread=chat-42');
+  });
 });

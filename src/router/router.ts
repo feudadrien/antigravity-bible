@@ -21,7 +21,13 @@ export type AppRoute =
       kind?: string;
       tab?: 'search' | 'saved';
     }
-  | { name: 'watch'; videoId: string; t?: number }
+  | {
+      name: 'watch';
+      videoId: string;
+      t?: number;
+      from?: 'ask' | 'bible' | 'explore';
+      threadId?: string;
+    }
   | { name: 'ask'; threadId?: string }
   | { name: 'journal'; tab?: string; q?: string };
 
@@ -85,7 +91,11 @@ export function parseRoute(pathname: string, search: string): AppRoute {
   if (parts[0] === 'watch' && parts[1]) {
     const tRaw = params.get('t');
     const t = tRaw && Number.isFinite(Number(tRaw)) ? Math.max(0, Number(tRaw)) : undefined;
-    return { name: 'watch', videoId: parts[1], t };
+    const fromRaw = params.get('from');
+    const from =
+      fromRaw === 'ask' || fromRaw === 'bible' || fromRaw === 'explore' ? fromRaw : undefined;
+    const threadId = params.get('thread') || undefined;
+    return { name: 'watch', videoId: parts[1], t, from, threadId };
   }
 
   if (parts[0] === 'ask') {
@@ -137,6 +147,8 @@ export function serializeRoute(route: AppRoute): string {
     case 'watch': {
       const sp = new URLSearchParams();
       if (route.t && route.t > 0) sp.set('t', String(Math.floor(route.t)));
+      if (route.from) sp.set('from', route.from);
+      if (route.threadId) sp.set('thread', route.threadId);
       const q = sp.toString();
       return `/watch/${encodeURIComponent(route.videoId)}${q ? `?${q}` : ''}`;
     }

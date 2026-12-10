@@ -3,9 +3,11 @@ import { getAI, getGenerativeModel, GoogleAIBackend } from 'firebase/ai';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import { fetchAndActivate, getRemoteConfig, getString } from 'firebase/remote-config';
 import { formatSeconds } from '../data';
-import type { ChatMessage } from '../data/types';
+import type { ChatMessage, ScriptureRefItem } from '../data/types';
+import { extractScripturesFromMarkdown } from './aiInlineParser';
 import {
   type AskModeId,
+  dedupeRetrievedSegments,
   detectAskMode,
   extractRequestedMinutes,
   generateLocalRagReply,
@@ -155,28 +157,48 @@ function buildSystemInstruction(mode: AskModeId, teacherScope: string, mins: num
   return [
     'You are the RCN Academy Study Companion across Apostle Arome Osayi, Apostle Gideon Odoma, Apostle Daniel Ogidi, Apostle Tolu Agboola, Prophet Ezekiel Oiganji, and Rev. Tony George Audu.',
     '',
-    'STRICT GROUNDING RULES:',
-    '1. Ground every doctrinal point, speaker attribution, and timestamp STRICTLY in the RETRIEVED SEGMENTS provided in the prompt.',
-    '2. Cite exact speaker names, sermon/lesson titles, timestamps (e.g. 9:00 or 1:22:31), and KJV Scripture references.',
-    '3. NEVER invent YouTube IDs, timestamps, or quotes absent from the retrieved segments.',
-    '4. Use clean editorial markdown (### headings, **bold**, and concise bullet or numbered lists).',
-    `5. Active Voice Scope: ${teacherScope || 'All Teachers'}.`,
+    'STRICT GROUNDING & INTERACTIVE LINKING RULES:',
+    '1. Ground every doctrinal point, speaker attribution, and timestamp STRICTLY in the RETRIEVED CLIPS ([Clip 1]..[Clip N]) provided in the prompt.',
+    '2. Whenever you cite a point from a retrieved clip, place its exact inline deep-link marker immediately beside the point: [[clip:1]], [[clip:2]], etc. (matching ONLY the numbered [Clip N] items provided).',
+    '3. Cite KJV Scriptures cleanly with Book Chapter:Verse (e.g. Romans 12:1-2, Ephesians 2:8-9, Obadiah 1:17), and wrap whole-chapter citations in double brackets like [[Ezekiel 8]] so they render as interactive Bible overlays.',
+    '4. NEVER invent clip numbers outside the provided list, NEVER output raw YouTube URLs or IDs, and NEVER fabricate timestamps or quotes.',
+    '5. Use clean editorial markdown (### headings, **bold**, and concise bullet or numbered lists).',
+    `6. Active Voice Scope: ${teacherScope || 'All Teachers'}.`,
     '',
     modePrompt[mode],
   ].join('\n');
 }
 
 function formatSegmentsForPrompt(segments: RetrievedSegment[]): string {
-  if (segments.length === 0) return 'No matching teaching segments retrieved.';
+  if (segments.length === 0) return 'No matching teaching clips retrieved.';
   return segments
     .map(
       (s, i) =>
-        `[Segment ${i + 1}]\nSpeaker: ${s.teacherFull}\nTitle: "${s.title}"\nTopic: ${s.topic}\nTimestamp: ${formatSeconds(s.startSeconds)}-${formatSeconds(s.clipEnd)}\nScriptures: ${s.scriptures}\nExcerpt: ${s.excerpt}`,
+        `[Clip ${i + 1}] (cite inline as [[clip:${i + 1}]])\nSpeaker: ${s.teacherFull}\nTitle: "${s.title}"\nTopic: ${s.topic}\nTimestamp: ${formatSeconds(s.startSeconds)}-${formatSeconds(s.clipEnd)}\nScriptures: ${s.scriptures}\nExcerpt: ${s.excerpt}`,
     )
     .join('\n\n');
 }
 
+function mergeScriptureRefs(
+  primary: ScriptureRefItem[],
+  secondary: ScriptureRefItem[] | undefined,
+): ScriptureRefItem[] {
+  const seen = new Set<string>();
+  const out: ScriptureRefItem[] = [];
+  for (const item of [...primary, ...(secondary || [])]) {
+    const normKey = item.ref.toLowerCase().replace(/\s+/g, ' ').trim();
+    if (!normKey || seen.has(normKey)) continue;
+    seen.add(normKey);
+    out.push(item);
+  }
+  return out.slice(0, 12);
+}
+
 export interface AskStreamCallbacks {
+  onStart?: (meta: {
+    citedClips: ChatMessage['citedClips'];
+    citedScriptures: ChatMessage['citedScriptures'];
+  }) => void;
   onChunk: (fullText: string) => void;
   signal?: AbortSignal;
 }
@@ -206,7 +228,22 @@ export async function askTeachersWithHybridAi(
     return fallback;
   }
 
-  const segments = retrieveTeachingSegments(question, teacherScope, 7);
+  const rawSegments = retrieveTeachingSegments(question, teacherScope, 9);
+  const alignedSegments = dedupeRetrievedSegments(rawSegments, 6);
+  const alignedClips: NonNullable<ChatMessage['citedClips']> = alignedSegments.map((s) => ({
+    videoId: s.videoId,
+    seconds: s.startSeconds,
+    clipEnd: s.clipEnd,
+    teacher: s.teacherFull,
+    title: s.title,
+    lessonId: s.lessonId ?? null,
+  }));
+
+  callbacks.onStart?.({
+    citedClips: alignedClips,
+    citedScriptures: fallback.citedScriptures,
+  });
+
   const ai = getAI(initializedApp, { backend: new GoogleAIBackend() });
 
   const formattedHistory: { role: 'user' | 'model'; parts: { text: string }[] }[] = [];
@@ -227,8 +264,8 @@ export async function askTeachersWithHybridAi(
   }
 
   const userPrompt = [
-    'RETRIEVED RCN ACADEMY TEACHING SEGMENTS:',
-    formatSegmentsForPrompt(segments),
+    'RETRIEVED RCN ACADEMY TEACHING CLIPS:',
+    formatSegmentsForPrompt(alignedSegments),
     '',
     'LEARNER QUESTION:',
     question.trim(),
@@ -264,14 +301,15 @@ export async function askTeachersWithHybridAi(
       }
 
       if (accumulated.trim()) {
+        const inlineRefs = extractScripturesFromMarkdown(accumulated);
         return {
           text: accumulated,
           mode,
           modeLabel,
           source: 'live-ai',
           modelUsed: modelName,
-          citedScriptures: fallback.citedScriptures,
-          citedClips: fallback.citedClips,
+          citedScriptures: mergeScriptureRefs(inlineRefs, fallback.citedScriptures),
+          citedClips: alignedClips,
           followUps: fallback.followUps,
         };
       }

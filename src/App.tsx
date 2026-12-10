@@ -86,8 +86,19 @@ const AppContent: React.FC = () => {
     navigate({ name: 'ask' });
   };
 
-  const handleOpenWatch = (videoId: string, t?: number) => {
-    navigate({ name: 'watch', videoId, t });
+  const handleOpenWatch = (
+    videoId: string,
+    t?: number,
+    origin?: { from?: 'ask' | 'bible' | 'explore'; threadId?: string },
+  ) => {
+    setDockedVideo(null);
+    navigate({
+      name: 'watch',
+      videoId,
+      t,
+      from: origin?.from,
+      threadId: origin?.threadId,
+    });
   };
 
   return (
@@ -185,8 +196,8 @@ const AppContent: React.FC = () => {
             navigate({ name: 'lesson', pathId, lessonId, step: 'learn' })
           }
           onAskPrompt={handleAskPrompt}
-          onDockVideo={(vid) => setDockedVideo(vid)}
-          onOpenWatch={handleOpenWatch}
+          onDockVideo={(vid) => setDockedVideo({ ...vid, from: 'bible' })}
+          onOpenWatch={(vid, sec) => handleOpenWatch(vid, sec, { from: 'bible' })}
         />
       )}
 
@@ -216,7 +227,16 @@ const AppContent: React.FC = () => {
         <WatchView
           videoId={route.videoId}
           initialSeconds={route.t}
-          onBackExplore={() => navigate({ name: 'explore' })}
+          originFrom={route.from}
+          onBackOrigin={() => {
+            if (route.from === 'ask') {
+              navigate({ name: 'ask', threadId: route.threadId || state.activeChatId || undefined });
+            } else if (route.from === 'bible') {
+              navigate({ name: 'bible', bookSlug: 'john', chapter: 16 });
+            } else {
+              navigate({ name: 'explore' });
+            }
+          }}
           onOpenLesson={(pathId, lessonId) =>
             navigate({ name: 'lesson', pathId, lessonId, step: 'learn' })
           }
@@ -235,7 +255,9 @@ const AppContent: React.FC = () => {
           onOpenLesson={(pathId, lessonId) =>
             navigate({ name: 'lesson', pathId, lessonId, step: 'learn' })
           }
-          onOpenWatch={handleOpenWatch}
+          onOpenWatch={(vid, sec, threadId) =>
+            handleOpenWatch(vid, sec, { from: 'ask', threadId })
+          }
           onDockVideo={(vid) => setDockedVideo(vid)}
         />
       )}

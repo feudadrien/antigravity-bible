@@ -1,7 +1,13 @@
-import React, { useEffect, useState } from 'react';
-import { BookOpen, X } from 'lucide-react';
-import { loadBibleBook, parseScriptureRef } from '../data/bibleLoader';
-import type { BibleVerse } from '../data/types';
+import React, { useEffect, useMemo, useState } from 'react';
+import { BookOpen, Check, Copy, Sparkles, X } from 'lucide-react';
+import { getPassagesForVerse } from '../data';
+import {
+  getCachedBibleTeachingsIndex,
+  loadBibleBook,
+  loadBibleTeachingsIndex,
+  parseAllScriptureRefs,
+} from '../data/bibleLoader';
+import type { BiblePassageTeaching, BibleTeachingsIndexFile, BibleVerse } from '../data/types';
 
 interface ScriptureModalProps {
   scriptureRef: string | null;
@@ -17,17 +23,39 @@ export const ScriptureModal: React.FC<ScriptureModalProps> = ({
   const [verses, setVerses] = useState<BibleVerse[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [teachingsIndex, setTeachingsIndex] = useState<BibleTeachingsIndexFile | null>(() =>
+    getCachedBibleTeachingsIndex(),
+  );
 
-  const parsed = scriptureRef ? parseScriptureRef(scriptureRef) : null;
+  const parsedList = useMemo(
+    () => (scriptureRef ? parseAllScriptureRefs(scriptureRef) : []),
+    [scriptureRef],
+  );
+  const parsed = parsedList[0] ?? null;
 
   useEffect(() => {
     if (!scriptureRef) return;
+    setCopied(false);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [scriptureRef, onClose]);
+
+  useEffect(() => {
+    if (!scriptureRef || teachingsIndex) return;
+    let active = true;
+    loadBibleTeachingsIndex()
+      .then((idx) => {
+        if (active) setTeachingsIndex(idx);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [scriptureRef, teachingsIndex]);
 
   useEffect(() => {
     if (!parsed) return;
@@ -38,11 +66,21 @@ export const ScriptureModal: React.FC<ScriptureModalProps> = ({
       .then((book) => {
         if (!active) return;
         const chVerses = book.chapters[String(parsed.chapter)] || [];
-        const start = parsed.verseStart ?? 1;
-        const end =
-          parsed.verseEnd ?? (parsed.verseStart ? parsed.verseStart : Math.min(8, chVerses.length));
-        const selected = chVerses.filter((v) => v.v >= start && v.v <= end);
-        setVerses(selected.length > 0 ? selected : chVerses.slice(0, 6));
+        const picked: BibleVerse[] = [];
+        const seen = new Set<number>();
+        for (const seg of parsedList) {
+          if (seg.bookSlug !== parsed.bookSlug || seg.chapter !== parsed.chapter) continue;
+          const start = seg.verseStart ?? 1;
+          const end =
+            seg.verseEnd ?? (seg.verseStart ? seg.verseStart : Math.min(8, chVerses.length));
+          for (const v of chVerses) {
+            if (v.v >= start && v.v <= end && !seen.has(v.v)) {
+              seen.add(v.v);
+              picked.push(v);
+            }
+          }
+        }
+        setVerses(picked.length > 0 ? picked : chVerses.slice(0, 6));
       })
       .catch(() => {
         if (!active) return;
@@ -55,9 +93,30 @@ export const ScriptureModal: React.FC<ScriptureModalProps> = ({
     return () => {
       active = false;
     };
-  }, [parsed?.bookSlug, parsed?.chapter, parsed?.verseStart, parsed?.verseEnd]);
+  }, [scriptureRef, parsed?.bookSlug, parsed?.chapter]);
+
+  const academyPassages: BiblePassageTeaching[] = useMemo(() => {
+    if (!parsed || !teachingsIndex) return [];
+    const chapterId = `${parsed.bookSlug}-${parsed.chapter}`;
+    const chData = teachingsIndex.chapters?.[chapterId];
+    if (!chData) return [];
+    if (parsed.verseStart != null) {
+      return getPassagesForVerse(chData, parsed.verseStart, true);
+    }
+    return chData.passages.slice(0, 4);
+  }, [parsed, teachingsIndex]);
+
+  const handleCopyVerses = () => {
+    if (!scriptureRef || verses.length === 0) return;
+    const text = `${scriptureRef} (KJV)\n${verses.map((v) => `${v.v} ${v.text}`).join('\n')}`;
+    navigator.clipboard?.writeText(text).catch(() => {});
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1800);
+  };
 
   if (!scriptureRef) return null;
+
+  const topTeaching = academyPassages[0];
 
   return (
     <div
@@ -74,7 +133,7 @@ export const ScriptureModal: React.FC<ScriptureModalProps> = ({
       >
         <div className="dialog-head">
           <div>
-            <span className="eyebrow">KJV Scripture Preview</span>
+            <span className="eyebrow">KJV Scripture Overlay</span>
             <h3 style={{ fontSize: 22, marginTop: 2 }}>{scriptureRef}</h3>
           </div>
           <button
@@ -111,9 +170,51 @@ export const ScriptureModal: React.FC<ScriptureModalProps> = ({
                 {v.text}
               </p>
             ))}
+
+          {!loading && !error && topTeaching && (
+            <div className="scripture-modal-teaching">
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  flexWrap: 'wrap',
+                  marginBottom: 6,
+                }}
+              >
+                <span
+                  className="eyebrow"
+                  style={{ color: 'var(--gold)', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                >
+                  <Sparkles size={12} />
+                  Taught in RCN Academy · {academyPassages.length}{' '}
+                  {academyPassages.length === 1 ? 'note' : 'notes'}
+                </span>
+                <span className="pill-badge">{topTeaching.teacherFull}</span>
+              </div>
+              <div style={{ fontWeight: 600, fontSize: 14.5, marginBottom: 4 }}>
+                {topTeaching.title}
+              </div>
+              <p style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.5 }}>
+                {topTeaching.summary}
+              </p>
+            </div>
+          )}
         </div>
 
         <div className="dialog-foot">
+          {verses.length > 0 && (
+            <button
+              type="button"
+              className="btn ghost sm"
+              style={{ marginRight: 'auto' }}
+              onClick={handleCopyVerses}
+            >
+              {copied ? <Check size={14} /> : <Copy size={14} />}
+              {copied ? 'Copied KJV' : 'Copy verse'}
+            </button>
+          )}
           {parsed && (
             <>
               <button
