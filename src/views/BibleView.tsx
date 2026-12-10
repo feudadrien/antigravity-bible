@@ -8,14 +8,17 @@ import {
   ChevronUp,
   Compass,
   Frame,
+  Headphones,
   Layers,
   MapPin,
   MessageSquare,
+  Pause,
   Play,
   Search,
   Sparkles,
   Trash2,
   Users,
+  Volume2,
   X,
 } from 'lucide-react';
 import {
@@ -77,6 +80,7 @@ import {
   fetchAllSharedStudyPlates,
   fetchSharedStudyPlatesForChapter,
 } from '../services/sharedStudyPlateStore';
+import { useOptionalAudioReader } from '../state/AudioReaderContext';
 import { useStore } from '../state/store';
 import { GenerateStudyPlateModal } from '../components/GenerateStudyPlateModal';
 import { StudyPlateThumb } from '../components/StudyPlateThumb';
@@ -198,10 +202,33 @@ export const BibleView: React.FC<BibleViewProps> = ({
     mergeSharedStudyResources,
     showToast,
   } = useStore();
+  const audio = useOptionalAudioReader();
 
   const bookMeta = BOOK_BY_SLUG.get(bookSlug) || BOOK_BY_SLUG.get('john')!;
   const safeChapter = Math.min(Math.max(1, chapter), bookMeta.chapters);
   const chapterId = `${bookMeta.slug}-${safeChapter}`;
+
+  const isAudioOnThisChapter = Boolean(
+    audio &&
+      audio.session.status !== 'idle' &&
+      audio.session.bookSlug === bookMeta.slug &&
+      audio.session.chapter === safeChapter,
+  );
+  const isAudioPlayingHere = Boolean(
+    isAudioOnThisChapter &&
+      (audio?.session.status === 'playing' ||
+        audio?.session.status === 'synthesizing' ||
+        audio?.session.status === 'loading-script'),
+  );
+  const speakingVerseNum = isAudioOnThisChapter ? audio?.session.activeVerse ?? null : null;
+
+  useEffect(() => {
+    if (!isAudioPlayingHere || !speakingVerseNum || !audio?.preferences.autoScrollVerse) return;
+    const el = document.querySelector(`[data-bible-verse="${chapterId}:${speakingVerseNum}"]`);
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [isAudioPlayingHere, speakingVerseNum, chapterId, audio?.preferences.autoScrollVerse]);
 
   const [bookData, setBookData] = useState<BibleBookData | null>(null);
   const [loadingBook, setLoadingBook] = useState(true);
@@ -654,6 +681,29 @@ export const BibleView: React.FC<BibleViewProps> = ({
             <Compass size={14} /> Resources
           </button>
 
+          {audio && (
+            <button
+              type="button"
+              className={`btn secondary sm bb-listen-btn ${isAudioPlayingHere ? 'is-playing' : ''}`}
+              aria-label={
+                isAudioPlayingHere
+                  ? `Pause audio reading of ${bookMeta.name} ${safeChapter}`
+                  : `Listen to ${bookMeta.name} ${safeChapter} read aloud with music`
+              }
+              data-testid="bible-listen-btn"
+              onClick={() => {
+                if (isAudioOnThisChapter) {
+                  audio.togglePlayPause();
+                } else {
+                  void audio.playBibleChapter(bookMeta.slug, safeChapter, activeVerseNum || 1);
+                }
+              }}
+            >
+              {isAudioPlayingHere ? <Pause size={14} /> : <Headphones size={14} />}
+              <span>{isAudioPlayingHere ? 'Listening' : 'Listen'}</span>
+            </button>
+          )}
+
           <span className="pill-badge mono">KJV</span>
         </div>
 
@@ -798,14 +848,19 @@ export const BibleView: React.FC<BibleViewProps> = ({
             >
               {verses.map((v) => {
                 const isTaught = state.showTeachings && isVerseTaughtInMap(chapterId, v.v);
+                const isSpeaking = speakingVerseNum === v.v;
                 const hl = state.bibleHighlights[`${chapterId}:${v.v}`];
                 const ph = state.phraseHighlights.filter((p) => p.verseKey === `${chapterId}:${v.v}`);
                 return (
                   <span
                     key={v.v}
+                    data-bible-verse={`${chapterId}:${v.v}`}
                     onClick={() => {
                       setActiveVerseNum(v.v);
                       setSidebarTab('teaching');
+                      if (isAudioPlayingHere && audio) {
+                        audio.jumpToVerse(v.v);
+                      }
                     }}
                     onMouseUp={() => handleVerseMouseUp(v)}
                     style={{
@@ -814,7 +869,7 @@ export const BibleView: React.FC<BibleViewProps> = ({
                       borderRadius: 4,
                       padding: '1px 2px',
                     }}
-                    className={isTaught ? 'bb-taught-line' : ''}
+                    className={`${isTaught ? 'bb-taught-line' : ''} ${isSpeaking ? 'bb-verse--speaking-inline' : ''}`}
                   >
                     <sup className="bb-vnum">{v.v}</sup>
                     {renderVerseWithPhraseMarks(
@@ -836,6 +891,7 @@ export const BibleView: React.FC<BibleViewProps> = ({
             <div>
               {verses.map((v) => {
                 const isSelected = activeVerseNum === v.v;
+                const isSpeaking = speakingVerseNum === v.v;
                 const isTaught = state.showTeachings && isVerseTaughtInMap(chapterId, v.v);
                 const hl = state.bibleHighlights[`${chapterId}:${v.v}`];
                 const hasNote = Boolean(state.verseNotes[`${chapterId}:${v.v}`]);
@@ -853,9 +909,15 @@ export const BibleView: React.FC<BibleViewProps> = ({
                 return (
                   <div
                     key={v.v}
-                    className={`bb-verse ${isSelected ? 'selected' : ''} ${hl ? `hl-${hl}` : ''}`}
+                    data-bible-verse={`${chapterId}:${v.v}`}
+                    className={`bb-verse ${isSelected ? 'selected' : ''} ${isSpeaking ? 'bb-verse--speaking' : ''} ${hl ? `hl-${hl}` : ''}`}
                     style={{ fontFamily: 'var(--serif)', fontSize: fontSizePx, lineHeight: 1.66 }}
-                    onClick={() => setActiveVerseNum(v.v)}
+                    onClick={() => {
+                      setActiveVerseNum(v.v);
+                      if (isAudioPlayingHere && audio) {
+                        audio.jumpToVerse(v.v);
+                      }
+                    }}
                     onMouseUp={() => handleVerseMouseUp(v)}
                   >
                     <span className="bb-vnum">{v.v}</span>
@@ -872,6 +934,16 @@ export const BibleView: React.FC<BibleViewProps> = ({
                         },
                       )}
                     </span>
+                    {isSpeaking && audio && (
+                      <span
+                        className="bb-speaking-badge"
+                        data-testid="bible-speaking-badge"
+                        title={`Currently reading aloud (${audio.session.activeSpeaker})`}
+                      >
+                        <Volume2 size={11} />
+                        <span>{audio.session.activeSpeaker}</span>
+                      </span>
+                    )}
                     {primaryCurated && (
                       <button
                         type="button"
@@ -994,10 +1066,43 @@ export const BibleView: React.FC<BibleViewProps> = ({
             {sidebarTab === 'teaching' ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 <div>
-                  <span className="eyebrow">Selected Verse</span>
-                  <h3 style={{ fontSize: 22, marginTop: 2 }}>
-                    {bookMeta.name} {safeChapter}:{activeVerseNum}
-                  </h3>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <div>
+                      <span className="eyebrow">Selected Verse</span>
+                      <h3 style={{ fontSize: 22, marginTop: 2 }}>
+                        {bookMeta.name} {safeChapter}:{activeVerseNum}
+                      </h3>
+                    </div>
+                    {audio && (
+                      <button
+                        type="button"
+                        className="btn secondary sm"
+                        aria-label={`Listen starting from ${bookMeta.name} ${safeChapter}:${activeVerseNum}`}
+                        data-testid="bible-listen-from-verse-btn"
+                        onClick={() => {
+                          if (isAudioOnThisChapter) {
+                            audio.jumpToVerse(activeVerseNum);
+                            if (!isAudioPlayingHere) {
+                              audio.togglePlayPause();
+                            }
+                          } else {
+                            void audio.playBibleChapter(bookMeta.slug, safeChapter, activeVerseNum);
+                          }
+                        }}
+                      >
+                        <Headphones size={13} />
+                        <span>Listen from v.{activeVerseNum}</span>
+                      </button>
+                    )}
+                  </div>
                   {activeVerseObj && (
                     <p
                       style={{

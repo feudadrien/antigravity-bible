@@ -34,6 +34,27 @@
       },
       "description": "reCAPTCHA Enterprise public site key registered with Firebase App Check",
       "valueType": "STRING"
+    },
+    "tts_model_name": {
+      "defaultValue": {
+        "value": "gemini-3.8-flash-tts"
+      },
+      "description": "Primary Gemini TTS model for Dramatized Audio Bible Reader (auto-fails over to gemini-3.8-flash-lite-tts)",
+      "valueType": "STRING"
+    },
+    "tts_daily_limit_minutes": {
+      "defaultValue": {
+        "value": "60"
+      },
+      "description": "Per-browser daily soft counter (minutes) for synthesized AI Audio Bible narration",
+      "valueType": "STRING"
+    },
+    "bible_brain_api_key": {
+      "defaultValue": {
+        "value": ""
+      },
+      "description": "Optional Faith Comes By Hearing Bible Brain v4 API key to upgrade Classic KJV mode with studio audio and exact verse timestamps",
+      "valueType": "STRING"
     }
   }
 }

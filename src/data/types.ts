@@ -794,4 +794,100 @@ export interface BibleResourcesCompactMap {
   timelineChapters: Record<string, number>;
 }
 
+// --- Dramatized Audio Bible Reader & Adaptive Music Mixer ---
+
+export type AudioReaderEngine = 'ai-dramatized' | 'ai-narrator' | 'classic-kjv';
+
+export type AudioNarratorPreset = 'classic-deep' | 'warm-clear' | 'gentle-devotional';
+
+export type AudioScoreMood =
+  | 'psalms-harp'
+  | 'gospels-levantine'
+  | 'prophecy-cinematic'
+  | 'epistles-piano'
+  | 'sanctuary-strings';
+
+export type AudioMusicMood = 'auto' | AudioScoreMood | 'silence';
+
+export type AudioSpeakerRole =
+  | 'narrator'
+  | 'lord'
+  | 'prophet'
+  | 'apostle'
+  | 'man'
+  | 'woman'
+  | 'angel'
+  | 'crowd';
+
+export interface BibleAudioCastMember {
+  speaker: string;
+  role: AudioSpeakerRole;
+  voice: string;
+}
+
+export interface BibleAudioTurn {
+  id: string;
+  verseNum: number;
+  speaker: string;
+  role: AudioSpeakerRole;
+  style: string;
+  text: string;
+  pauseAfterMs?: number;
+}
+
+export interface BibleAudioScript {
+  id: string;
+  chapterId: string;
+  bookSlug: string;
+  chapter: number;
+  recommendedMood: AudioScoreMood;
+  cast: BibleAudioCastMember[];
+  turns: BibleAudioTurn[];
+  generatedModel: string;
+  creatorUid?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AudioReaderPreferences {
+  engine: AudioReaderEngine;
+  narratorPreset: AudioNarratorPreset;
+  musicMood: AudioMusicMood;
+  voiceVolume: number;
+  musicVolume: number;
+  playbackRate: number;
+  autoAdvanceChapter: boolean;
+  autoScrollVerse: boolean;
+  autoDuckMusic: boolean;
+  classicDramatized: boolean;
+  bibleBrainApiKey?: string;
+}
+
+export interface AudioPlaybackBookmark {
+  bookSlug: string;
+  chapter: number;
+  verse: number;
+  updatedAt: string;
+}
+
+export type AudioSleepTimerPreset = 'off' | 'chapter' | '10m' | '20m' | '30m';
+
+export type AudioQueueSource =
+  | {
+      kind: 'bible-chapter';
+      bookSlug: string;
+      bookName: string;
+      chapter: number;
+      startVerse?: number;
+    }
+  | {
+      kind: 'spoken-passage';
+      id: string;
+      title: string;
+      subtitle?: string;
+      text: string;
+      mood?: AudioScoreMood;
+    };
+
+
 

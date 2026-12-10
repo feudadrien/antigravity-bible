@@ -40,6 +40,17 @@ export default defineConfig({
             },
           },
           {
+            urlPattern: ({ url }) => url.pathname.startsWith('/assets/audio/scores/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'rcn-bible-audio-scores-v1',
+              expiration: {
+                maxEntries: 12,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+            },
+          },
+          {
             urlPattern: ({ url }) => url.pathname.startsWith('/data/'),
             handler: 'CacheFirst',
             options: {

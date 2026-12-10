@@ -1,0 +1,385 @@
+import {
+  getAI,
+  getGenerativeModel,
+  GoogleAIBackend,
+  ResponseModality,
+  type GenerationConfig,
+  type SpeechConfig,
+} from 'firebase/ai';
+import type {
+  AudioNarratorPreset,
+  AudioReaderEngine,
+  AudioSpeakerRole,
+  BibleAudioTurn,
+} from '../data/types';
+import { base64ToBlob, loadAudioBlob, saveAudioBlob } from '../state/mediaStore';
+import {
+  buildTtsModelCandidates,
+  DEFAULT_TTS_DAILY_LIMIT_MINUTES,
+  extractAudioInlinePart,
+  formatFirebaseAiError,
+  getFirebaseAiRuntime,
+} from './firebaseAi';
+
+export interface VoiceCastPresetMeta {
+  id: AudioNarratorPreset;
+  label: string;
+  tagline: string;
+  voices: Record<AudioSpeakerRole, string>;
+}
+
+/**
+ * 3 Reverent Classical Study Bible Voice Cast Presets mapped strictly to
+ * Gemini 3.8 Flash TTS's 30 verified studio prebuilt voices.
+ */
+export const VOICE_CAST_PRESETS: VoiceCastPresetMeta[] = [
+  {
+    id: 'classic-deep',
+    label: 'Classic Deep',
+    tagline: 'Measured authoritative baritone narrator · dignified Christ/LORD voice',
+    voices: {
+      narrator: 'Charon',
+      lord: 'Orus',
+      prophet: 'Algenib',
+      apostle: 'Alnilam',
+      man: 'Alnilam',
+      woman: 'Kore',
+      angel: 'Schedar',
+      crowd: 'Fenrir',
+    },
+  },
+  {
+    id: 'warm-clear',
+    label: 'Warm Clear',
+    tagline: 'Clear scholarly storytelling · expressive natural dialogue cast',
+    voices: {
+      narrator: 'Sadaltager',
+      lord: 'Orus',
+      prophet: 'Charon',
+      apostle: 'Iapetus',
+      man: 'Iapetus',
+      woman: 'Sulafat',
+      angel: 'Aoede',
+      crowd: 'Rasalgethi',
+    },
+  },
+  {
+    id: 'gentle-devotional',
+    label: 'Gentle Devotional',
+    tagline: 'Unhurried calm devotional voice · soft contemplative warmth',
+    voices: {
+      narrator: 'Enceladus',
+      lord: 'Algieba',
+      prophet: 'Umbriel',
+      apostle: 'Schedar',
+      man: 'Schedar',
+      woman: 'Vindemiatrix',
+      angel: 'Achernar',
+      crowd: 'Despina',
+    },
+  },
+];
+
+const PRESET_BY_ID = new Map<AudioNarratorPreset, VoiceCastPresetMeta>(
+  VOICE_CAST_PRESETS.map((p) => [p.id, p]),
+);
+
+export function getVoicePresetMeta(preset: AudioNarratorPreset): VoiceCastPresetMeta {
+  return PRESET_BY_ID.get(preset) || VOICE_CAST_PRESETS[0];
+}
+
+export function resolveVoiceForTurn(
+  turn: BibleAudioTurn,
+  preset: AudioNarratorPreset,
+  engine: AudioReaderEngine,
+): string {
+  const meta = getVoicePresetMeta(preset);
+  if (engine === 'ai-narrator') {
+    return meta.voices.narrator;
+  }
+  return meta.voices[turn.role] || meta.voices.narrator;
+}
+
+export function buildAudioBlobCacheKey(
+  chapterId: string,
+  preset: AudioNarratorPreset,
+  engine: AudioReaderEngine,
+  turnId: string,
+): string {
+  return `tts:v1:${chapterId}:${preset}:${engine}:${turnId}`;
+}
+
+// --- Per-browser daily TTS minutes soft counter (Blaze safeguard) ---
+
+const DAILY_TTS_QUOTA_KEY = 'rcn_audio_tts_daily_sec_v1';
+
+interface DailyTtsUsage {
+  date: string;
+  seconds: number;
+}
+
+function todayKey(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function getDailyTtsUsage(limitMinutes = DEFAULT_TTS_DAILY_LIMIT_MINUTES): {
+  usedSeconds: number;
+  usedMinutes: number;
+  limitMinutes: number;
+  remainingSeconds: number;
+} {
+  const today = todayKey();
+  let usedSeconds = 0;
+  try {
+    const raw = localStorage.getItem(DAILY_TTS_QUOTA_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as DailyTtsUsage;
+      if (parsed?.date === today && Number.isFinite(parsed.seconds)) {
+        usedSeconds = Math.max(0, parsed.seconds);
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  const limitSeconds = Math.max(60, limitMinutes * 60);
+  return {
+    usedSeconds,
+    usedMinutes: Math.round((usedSeconds / 60) * 10) / 10,
+    limitMinutes,
+    remainingSeconds: Math.max(0, limitSeconds - usedSeconds),
+  };
+}
+
+export function recordDailyTtsSeconds(deltaSeconds: number): void {
+  if (!Number.isFinite(deltaSeconds) || deltaSeconds <= 0) return;
+  const today = todayKey();
+  const current = getDailyTtsUsage();
+  try {
+    const next: DailyTtsUsage = {
+      date: today,
+      seconds: Math.round(current.usedSeconds + deltaSeconds),
+    };
+    localStorage.setItem(DAILY_TTS_QUOTA_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function resetDailyTtsUsage(): void {
+  try {
+    localStorage.removeItem(DAILY_TTS_QUOTA_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Wraps headerless 16-bit signed little-endian PCM (24 kHz mono) in a standard 44-byte RIFF WAV header
+ * when a Gemini TTS response returns raw `audio/L16` instead of `audio/wav`.
+ */
+function ensurePlayableWavBlob(base64: string, mimeType: string): Blob {
+  const lower = mimeType.toLowerCase();
+  const rawBlob = base64ToBlob(base64, mimeType);
+  if (!lower.includes('l16') && !lower.includes('pcm')) {
+    return rawBlob;
+  }
+
+  const rateMatch = /rate=(\d+)/i.exec(mimeType);
+  const sampleRate = rateMatch ? Number(rateMatch[1]) || 24000 : 24000;
+  const clean = base64.includes(',') ? base64.slice(base64.indexOf(',') + 1) : base64;
+  const binary = atob(clean);
+  const dataLen = binary.length;
+  const wavBytes = new Uint8Array(44 + dataLen);
+  const view = new DataView(wavBytes.buffer);
+
+  const writeStr = (off: number, str: string) => {
+    for (let i = 0; i < str.length; i++) wavBytes[off + i] = str.charCodeAt(i);
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + dataLen, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true); // PCM chunk size
+  view.setUint16(20, 1, true); // PCM format
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true); // byte rate
+  view.setUint16(32, 2, true); // block align
+  view.setUint16(34, 16, true); // bits per sample
+  writeStr(36, 'data');
+  view.setUint32(40, dataLen, true);
+  for (let i = 0; i < dataLen; i++) {
+    wavBytes[44 + i] = binary.charCodeAt(i);
+  }
+  return new Blob([wavBytes], { type: 'audio/wav' });
+}
+
+export interface SynthesizedTurnAudio {
+  blob: Blob;
+  voiceName: string;
+  modelUsed: string;
+  fromLocalCache: boolean;
+}
+
+/**
+ * Synthesizes a single KJV speaking turn with Gemini 3.8 Flash TTS (with failover to Flash-Lite TTS)
+ * and caches the returned audio blob in local IndexedDB for $0 instant offline replay.
+ */
+export async function synthesizeBibleAudioTurn(
+  chapterId: string,
+  turn: BibleAudioTurn,
+  preset: AudioNarratorPreset,
+  engine: Exclude<AudioReaderEngine, 'classic-kjv'>,
+  signal?: AbortSignal,
+): Promise<SynthesizedTurnAudio> {
+  const voiceName = resolveVoiceForTurn(turn, preset, engine);
+  const cacheKey = buildAudioBlobCacheKey(chapterId, preset, engine, turn.id);
+
+  // 1. Local IndexedDB cache hit -> instant $0 offline replay
+  const cached = await loadAudioBlob(cacheKey);
+  if (cached && cached.size > 100) {
+    return {
+      blob: cached,
+      voiceName,
+      modelUsed: 'indexeddb-cache',
+      fromLocalCache: true,
+    };
+  }
+
+  if (signal?.aborted) throw new Error('Audio synthesis cancelled.');
+
+  const runtime = await getFirebaseAiRuntime();
+  if (!runtime.ready || !runtime.app) {
+    throw new Error(
+      runtime.reason === 'offline'
+        ? 'OFFLINE_TTS_UNAVAILABLE'
+        : 'FIREBASE_AI_UNAVAILABLE',
+    );
+  }
+
+  const usage = getDailyTtsUsage(runtime.ttsDailyLimitMinutes);
+  if (usage.remainingSeconds <= 0) {
+    throw new Error(
+      `Daily AI Audio Reader limit reached (${usage.limitMinutes} min/day). Switch to Classic Human KJV mode or reset the daily counter in Audio Settings.`,
+    );
+  }
+
+  const ai = getAI(runtime.app, { backend: new GoogleAIBackend() });
+  const candidates = buildTtsModelCandidates(runtime.ttsModel);
+
+  const styleHint =
+    turn.style?.trim() ||
+    (turn.role === 'lord'
+      ? 'calm, compassionate, dignified authority'
+      : 'warm, measured Study Bible narration');
+
+  // Natural-language director cue + verbatim KJV line (compatible across Gemini 3.8 Flash TTS & Flash-Lite TTS)
+  const ttsPrompt = `Speak the following King James Version Scripture verbatim in a ${styleHint} tone. Do not add commentary or extra words:\n\n${turn.text}`;
+
+  const speechConfig: SpeechConfig = {
+    voiceConfig: {
+      prebuiltVoiceConfig: {
+        voiceName,
+      },
+    },
+  };
+
+  let lastError: unknown = null;
+  for (const modelName of candidates) {
+    if (signal?.aborted) throw new Error('Audio synthesis cancelled.');
+    try {
+      const generationConfig: GenerationConfig = {
+        responseModalities: [ResponseModality.AUDIO],
+        speechConfig,
+      };
+      const model = getGenerativeModel(ai, {
+        model: modelName,
+        generationConfig,
+      });
+      const res = await model.generateContent(ttsPrompt);
+      const extracted = extractAudioInlinePart(res.response);
+      if (extracted.inlineData?.data) {
+        const blob = ensurePlayableWavBlob(
+          extracted.inlineData.data,
+          extracted.inlineData.mimeType || 'audio/wav',
+        );
+        await saveAudioBlob(cacheKey, blob);
+        const estSeconds = Math.max(2, Math.round(turn.text.split(/\s+/).length / 2.4));
+        recordDailyTtsSeconds(estSeconds);
+        return {
+          blob,
+          voiceName,
+          modelUsed: modelName,
+          fromLocalCache: false,
+        };
+      }
+      lastError = new Error(extracted.errorReason || 'No audio returned by Gemini TTS.');
+    } catch (err) {
+      lastError = err;
+      const formatted = formatFirebaseAiError(err);
+      if (formatted.isAppCheck || formatted.isBillingOrQuota) {
+        throw new Error(formatted.summary);
+      }
+    }
+  }
+
+  const formatted = formatFirebaseAiError(lastError);
+  throw new Error(formatted.summary || 'Unable to synthesize AI Bible narration.');
+}
+
+/**
+ * Offline / fallback browser Web Speech API synthesis for a single KJV speaking turn.
+ */
+export function speakTurnWithBrowserFallback(
+  turn: BibleAudioTurn,
+  playbackRate: number,
+  voiceVolume: number,
+  onEnd: () => void,
+  onError?: () => void,
+): { stop: () => void } {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    onError?.();
+    return { stop: () => {} };
+  }
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(turn.text);
+    utter.rate = Math.max(0.6, Math.min(2, playbackRate * 0.94));
+    utter.volume = Math.max(0, Math.min(1, voiceVolume));
+    utter.pitch = turn.role === 'lord' ? 0.88 : turn.role === 'woman' ? 1.08 : 0.96;
+
+    const voices = window.speechSynthesis.getVoices();
+    const enVoice =
+      voices.find((v) => /en[-_]GB/i.test(v.lang) && /natural|neural|google|daniel/i.test(v.name)) ||
+      voices.find((v) => /en[-_]US/i.test(v.lang) && /natural|neural|google/i.test(v.name)) ||
+      voices.find((v) => /^en/i.test(v.lang));
+    if (enVoice) utter.voice = enVoice;
+
+    let done = false;
+    utter.onend = () => {
+      if (done) return;
+      done = true;
+      onEnd();
+    };
+    utter.onerror = () => {
+      if (done) return;
+      done = true;
+      onError?.();
+    };
+    window.speechSynthesis.speak(utter);
+    return {
+      stop: () => {
+        done = true;
+        try {
+          window.speechSynthesis.cancel();
+        } catch {
+          // ignore
+        }
+      },
+    };
+  } catch {
+    onError?.();
+    return { stop: () => {} };
+  }
+}

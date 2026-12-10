@@ -8,6 +8,7 @@ import {
   parseRoute,
   serializeRoute,
 } from './router/router';
+import { AudioReaderProvider, useOptionalAudioReader } from './state/AudioReaderContext';
 import { StoreProvider, useStore } from './state/store';
 import { AppShell } from './components/AppShell';
 import { CertificateModal } from './components/CertificateModal';
@@ -22,6 +23,16 @@ import { LessonView } from './views/LessonView';
 import { PathDetailView } from './views/PathDetailView';
 import { SchoolOfMinistryView } from './views/SchoolOfMinistryView';
 import { WatchView } from './views/WatchView';
+
+const WatchAudioGuard: React.FC<{ isWatchRoute: boolean }> = ({ isWatchRoute }) => {
+  const audio = useOptionalAudioReader();
+  useEffect(() => {
+    if (isWatchRoute) {
+      audio?.pauseForExternalMedia();
+    }
+  }, [isWatchRoute, audio]);
+  return null;
+};
 
 const AppContent: React.FC = () => {
   const { state, setLearnerName } = useStore();
@@ -101,15 +112,24 @@ const AppContent: React.FC = () => {
     });
   };
 
+  const handleAudioNavigateBible = useCallback(
+    (bookSlug: string, chapter: number, verse?: number) => {
+      navigate({ name: 'bible', bookSlug, chapter, verse });
+    },
+    [navigate],
+  );
+
   return (
-    <AppShell
-      activeTab={activeNavTab}
-      totalCurriculumLessons={ALL_LESSONS.length}
-      activeDockedVideo={dockedVideo}
-      onCloseDockedVideo={() => setDockedVideo(null)}
-      onNavigateTab={handleNavigateTab}
-      onOpenWatch={handleOpenWatch}
-    >
+    <AudioReaderProvider onNavigateBible={handleAudioNavigateBible}>
+      <WatchAudioGuard isWatchRoute={route.name === 'watch'} />
+      <AppShell
+        activeTab={activeNavTab}
+        totalCurriculumLessons={ALL_LESSONS.length}
+        activeDockedVideo={dockedVideo}
+        onCloseDockedVideo={() => setDockedVideo(null)}
+        onNavigateTab={handleNavigateTab}
+        onOpenWatch={handleOpenWatch}
+      >
       {route.name === 'home' && (
         <HomeView
           onOpenDevotion={(isoDate) => navigate({ name: 'devotion', isoDate })}
@@ -295,7 +315,8 @@ const AppContent: React.FC = () => {
         onChangeLearnerName={setLearnerName}
         onClose={() => setCertificateModal(null)}
       />
-    </AppShell>
+      </AppShell>
+    </AudioReaderProvider>
   );
 };
 

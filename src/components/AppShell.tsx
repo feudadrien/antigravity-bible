@@ -12,7 +12,10 @@ import {
   X,
 } from 'lucide-react';
 import type { ActiveVideoState, NavTab, PlayerMode, ThemeMode } from '../data/types';
+import { useOptionalAudioReader } from '../state/AudioReaderContext';
 import { useStore } from '../state/store';
+import { AudioMiniPlayer } from './AudioMiniPlayer';
+import { AudioStudioDrawer } from './AudioStudioDrawer';
 import { VideoPlayer } from './VideoPlayer';
 
 interface AppShellProps {
@@ -61,6 +64,13 @@ export const AppShell: React.FC<AppShellProps> = ({
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const audio = useOptionalAudioReader();
+
+  useEffect(() => {
+    if (activeDockedVideo) {
+      audio?.pauseForExternalMedia();
+    }
+  }, [activeDockedVideo, audio]);
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
@@ -358,6 +368,13 @@ export const AppShell: React.FC<AppShellProps> = ({
           </button>
         ))}
       </nav>
+
+      {audio && (
+        <>
+          <AudioMiniPlayer />
+          <AudioStudioDrawer />
+        </>
+      )}
 
       {toast && (
         <div className="toast-banner" role="status" aria-live="polite">

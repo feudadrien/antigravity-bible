@@ -312,6 +312,26 @@ async function main() {
     }
   }
 
+  // 7. Verify bundled offline Audio Bible instrumental score beds
+  const expectedScores = [
+    'psalms-harp.mp3',
+    'gospels-levantine.mp3',
+    'prophecy-cinematic.mp3',
+    'epistles-piano.mp3',
+    'sanctuary-strings.mp3',
+  ];
+  let scoresVerified = 0;
+  for (const filename of expectedScores) {
+    const abs = path.join(ROOT, 'public', 'assets', 'audio', 'scores', filename);
+    try {
+      const st = await fs.stat(abs);
+      if (st.size < 100000) errors.push(`Audio score bed too small (${st.size}B): ${filename}`);
+      else scoresVerified++;
+    } catch {
+      errors.push(`Missing offline Audio Bible score bed: /assets/audio/scores/${filename}`);
+    }
+  }
+
   console.log('Media & Curriculum Integrity Report:');
   console.log(`- YouTube videos verified via oEmbed: ${ytOk}/${ids.length}`);
   console.log(`- Paths: ${paths.length}, Core Lessons: ${Object.keys(coreLessons).length}, Expanded Lessons: ${expandedLessons.length}`);
@@ -319,6 +339,7 @@ async function main() {
   console.log(`- Compiled Bible index verified: ${compiledPassagesChecked} passages across ${cStats.books} books / ${cStats.chapters} chapters / ${cStats.distinctVerses} distinct verses`);
   console.log(`- Strong's citations verified: ${strongsVerified}/${strongsIds.size}`);
   console.log(`- Study Bible Resources verified: ${placeCount} places, ${peopleCount} profiles, ${eventCount} timeline events, ${platesVerified}/${plateMatches.length} WebP plates`);
+  console.log(`- Audio Bible offline score beds verified: ${scoresVerified}/${expectedScores.length} seamless MP3 loops`);
 
   if (errors.length > 0) {
     console.error('\nVerification errors:');

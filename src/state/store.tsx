@@ -1,6 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { LEARNING_PATHS, SOM_MODULES, getLessonById } from '../data';
 import type {
+  AudioPlaybackBookmark,
+  AudioReaderPreferences,
   BibleFontSize,
   BibleLayoutMode,
   CertificateRecord,
@@ -19,7 +21,12 @@ import type {
   VerseNote,
 } from '../data/types';
 import { mediaKeyForPlate } from '../services/sharedStudyPlateStore';
-import { clearAllVisualBlobs, deleteVisualBlob, deleteVisualBlobs } from './mediaStore';
+import {
+  clearAllAudioBlobs,
+  clearAllVisualBlobs,
+  deleteVisualBlob,
+  deleteVisualBlobs,
+} from './mediaStore';
 
 export const STORAGE_KEY = 'rcn_academy_expanded_v1';
 
@@ -71,7 +78,23 @@ export interface PersistedState {
   certificates: CertificateRecord[];
   chatSessions: ChatSession[];
   activeChatId: string | null;
+  audioPreferences: AudioReaderPreferences;
+  audioPlaybackBookmark?: AudioPlaybackBookmark | null;
 }
+
+export const DEFAULT_AUDIO_PREFERENCES: AudioReaderPreferences = {
+  engine: 'ai-dramatized',
+  narratorPreset: 'classic-deep',
+  musicMood: 'auto',
+  voiceVolume: 1,
+  musicVolume: 0.32,
+  playbackRate: 1,
+  autoAdvanceChapter: true,
+  autoScrollVerse: true,
+  autoDuckMusic: true,
+  classicDramatized: false,
+  bibleBrainApiKey: '',
+};
 
 export const DEFAULT_STATE: PersistedState = {
   version: 2,
@@ -105,6 +128,8 @@ export const DEFAULT_STATE: PersistedState = {
   certificates: [],
   chatSessions: [],
   activeChatId: null,
+  audioPreferences: DEFAULT_AUDIO_PREFERENCES,
+  audioPlaybackBookmark: null,
 };
 
 export function todayIsoDate(date = new Date()): string {
@@ -198,6 +223,16 @@ export function migrateState(raw: unknown): PersistedState {
       ? (obj.customStudyResources as CustomStudyResourceRecord[])
       : [],
     chatSessions: Array.isArray(obj.chatSessions) ? (obj.chatSessions as ChatSession[]) : [],
+    audioPreferences: {
+      ...DEFAULT_AUDIO_PREFERENCES,
+      ...(obj.audioPreferences && typeof obj.audioPreferences === 'object'
+        ? (obj.audioPreferences as Partial<AudioReaderPreferences>)
+        : {}),
+    },
+    audioPlaybackBookmark:
+      obj.audioPlaybackBookmark && typeof obj.audioPlaybackBookmark === 'object'
+        ? (obj.audioPlaybackBookmark as AudioPlaybackBookmark)
+        : null,
   };
 }
 
@@ -351,6 +386,8 @@ interface StoreContextValue {
   ) => void;
   setLiveAiEnabled: (enabled: boolean) => void;
   setTelemetryEnabled: (enabled: boolean) => void;
+  setAudioPreferences: (patch: Partial<AudioReaderPreferences>) => void;
+  setAudioPlaybackBookmark: (bookmark: AudioPlaybackBookmark | null) => void;
   setLearnerName: (name: string) => void;
   recordQuizAttempt: (lessonId: string, qIndex: number, optIndex: number, correctIndex: number) => void;
   dismissMissedQuestion: (lessonId: string, qIndex: number) => void;
@@ -1052,6 +1089,24 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const exportMarkdown = useCallback(() => buildMarkdownExport(state), [state]);
 
+  const setAudioPreferences = useCallback((patch: Partial<AudioReaderPreferences>) => {
+    setState((prev) => ({
+      ...prev,
+      audioPreferences: {
+        ...DEFAULT_AUDIO_PREFERENCES,
+        ...prev.audioPreferences,
+        ...patch,
+      },
+    }));
+  }, []);
+
+  const setAudioPlaybackBookmark = useCallback((bookmark: AudioPlaybackBookmark | null) => {
+    setState((prev) => ({
+      ...prev,
+      audioPlaybackBookmark: bookmark,
+    }));
+  }, []);
+
   const resetProgress = useCallback(() => {
     setState(DEFAULT_STATE);
     try {
@@ -1060,6 +1115,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       // ignore
     }
     void clearAllVisualBlobs();
+    void clearAllAudioBlobs();
   }, []);
 
   const value: StoreContextValue = {
@@ -1075,6 +1131,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setBiblePreferences,
     setLiveAiEnabled,
     setTelemetryEnabled,
+    setAudioPreferences,
+    setAudioPlaybackBookmark,
     setLearnerName,
     recordQuizAttempt,
     dismissMissedQuestion,

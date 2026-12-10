@@ -60,6 +60,35 @@ rules_version = '2';
 //   - byteSize: int (required, 1..350000)
 //   - updatedAt: timestamp (required, == request.time on create & update)
 //
+// Collection: /bibleAudioScripts/{scriptId}
+// Document ID: Canonical deterministic ID matching ^[a-z0-9-]+-[0-9]+__v1$
+//   (e.g., `john-16__v1`, `psalms-23__v1`, `1-corinthians-13__v1`, `song-of-solomon-2__v1`),
+//   6..60 chars. Canonical shared KJV dramatic reading scripts (~3-10 KB JSON/chapter)
+//   so every device/reader gets consistent character voice casting, speaking turns,
+//   and music mood.
+// Read Access: Public (`allow read: if true;`) - zero PII.
+// Write Access: Authenticated users (`request.auth != null`); creator-owned
+//   updates and deletes (`resource.data.creatorUid == request.auth.uid`).
+// Fields (strict `hasOnly`, exactly 11 required):
+//   - id: string (required, immutable, == scriptId, 6..60 chars, canonical format)
+//   - chapterId: string (required, immutable, 3..40 chars, ^[a-z0-9-]+-[0-9]+$,
+//       scriptId == chapterId + '__v1')
+//   - bookSlug: string (required, immutable, 2..30 chars, ^[a-z0-9-]+$,
+//       chapterId == bookSlug + '-' + string(chapter))
+//   - chapter: int (required, immutable, 1..150)
+//   - recommendedMood: string (required, in ['psalms-harp', 'gospels-levantine',
+//       'prophecy-cinematic', 'epistles-piano', 'sanctuary-strings'])
+//   - cast: list<AudioCastMember> (required, size 1..12; first & last elements validated:
+//       hasOnly(['speaker', 'role', 'voice']), speaker 1..48, role in allowed roles, voice 2..40)
+//   - turns: list<AudioTurn> (required, size 1..260; first & last elements validated:
+//       hasOnly(['id', 'verseNum', 'speaker', 'role', 'style', 'text', 'pauseAfterMs']),
+//       id 1..32, verseNum int 1..176, speaker 1..48, role in allowed roles, style 0..120,
+//       text 1..1600, optional pauseAfterMs null or int 0..2000)
+//   - generatedModel: string (required, 2..80 chars)
+//   - creatorUid: string (required, immutable, == request.auth.uid on create)
+//   - createdAt: timestamp (required, immutable, == request.time on create)
+//   - updatedAt: timestamp (required, == request.time on create & update)
+//
 // All other paths and subcollections: Denied by default.
 // ===============================================================
 
@@ -220,6 +249,68 @@ service cloud.firestore {
     }
 
     // ===============================================================
+    // Bible Audio Scripts Domain Helper Functions
+    // (Calibrated to stay well below Firestore's 1,000-expression runtime limit)
+    // ===============================================================
+
+    // Canonical deterministic script ID:
+    // e.g. `john-16__v1`, `psalms-23__v1`, `1-corinthians-13__v1`, `song-of-solomon-2__v1`
+    function isValidAudioScriptId(scriptId) {
+      return scriptId is string &&
+             scriptId.size() >= 6 &&
+             scriptId.size() <= 60 &&
+             scriptId.matches('^[a-z0-9-]+-[0-9]+__v1$');
+    }
+
+    // Validate dramatic audio character role enum
+    function isValidAudioRole(role) {
+      return role is string &&
+             role in ['narrator', 'lord', 'prophet', 'apostle', 'man', 'woman', 'angel', 'crowd'];
+    }
+
+    // Validate individual cast member map in `cast`
+    function isValidAudioCastMember(c) {
+      return c is map &&
+             c.keys().hasOnly(['speaker', 'role', 'voice']) &&
+             c.size() == 3 &&
+             c.speaker is string && c.speaker.size() >= 1 && c.speaker.size() <= 48 &&
+             isValidAudioRole(c.role) &&
+             c.voice is string && c.voice.size() >= 2 && c.voice.size() <= 40;
+    }
+
+    // Validate `cast` list (1..12 elements; inspect first & last elements)
+    function isValidAudioCastList(cast) {
+      return cast is list &&
+             cast.size() >= 1 &&
+             cast.size() <= 12 &&
+             isValidAudioCastMember(cast[0]) &&
+             (cast.size() == 1 || isValidAudioCastMember(cast[cast.size() - 1]));
+    }
+
+    // Validate individual speaking turn map in `turns`
+    function isValidAudioTurn(t) {
+      return t is map &&
+             t.keys().hasOnly(['id', 'verseNum', 'speaker', 'role', 'style', 'text', 'pauseAfterMs']) &&
+             t.id is string && t.id.size() >= 1 && t.id.size() <= 32 &&
+             t.verseNum is int && t.verseNum >= 1 && t.verseNum <= 176 &&
+             t.speaker is string && t.speaker.size() >= 1 && t.speaker.size() <= 48 &&
+             isValidAudioRole(t.role) &&
+             t.style is string && t.style.size() <= 120 &&
+             t.text is string && t.text.size() >= 1 && t.text.size() <= 1600 &&
+             (!('pauseAfterMs' in t) || t.pauseAfterMs == null ||
+               (t.pauseAfterMs is int && t.pauseAfterMs >= 0 && t.pauseAfterMs <= 2000));
+    }
+
+    // Validate `turns` list (1..260 elements; inspect first & last elements)
+    function isValidAudioTurnList(turns) {
+      return turns is list &&
+             turns.size() >= 1 &&
+             turns.size() <= 260 &&
+             isValidAudioTurn(turns[0]) &&
+             (turns.size() == 1 || isValidAudioTurn(turns[turns.size() - 1]));
+    }
+
+    // ===============================================================
     // Domain Validators (Used in BOTH create and update rules)
     // ===============================================================
 
@@ -322,6 +413,60 @@ service cloud.firestore {
              request.resource.data.plateId == resource.data.plateId;
     }
 
+    function isValidBibleAudioScript(scriptId, data) {
+      return isValidAudioScriptId(scriptId) &&
+             data.keys().hasOnly([
+               'id',
+               'chapterId',
+               'bookSlug',
+               'chapter',
+               'recommendedMood',
+               'cast',
+               'turns',
+               'generatedModel',
+               'creatorUid',
+               'createdAt',
+               'updatedAt'
+             ]) &&
+             data.size() == 11 &&
+             data.id is string && data.id == scriptId &&
+             data.bookSlug is string && data.bookSlug.size() >= 2 && data.bookSlug.size() <= 30 &&
+             data.bookSlug.matches('^[a-z0-9-]+$') &&
+             data.chapter is int && data.chapter >= 1 && data.chapter <= 150 &&
+             data.chapterId is string && data.chapterId.size() >= 3 && data.chapterId.size() <= 40 &&
+             data.chapterId.matches('^[a-z0-9-]+-[0-9]+$') &&
+             data.chapterId == data.bookSlug + '-' + string(data.chapter) &&
+             scriptId == data.chapterId + '__v1' &&
+             data.recommendedMood is string &&
+             data.recommendedMood in [
+               'psalms-harp',
+               'gospels-levantine',
+               'prophecy-cinematic',
+               'epistles-piano',
+               'sanctuary-strings'
+             ] &&
+             isValidAudioCastList(data.cast) &&
+             isValidAudioTurnList(data.turns) &&
+             data.generatedModel is string && data.generatedModel.size() >= 2 && data.generatedModel.size() <= 80 &&
+             data.creatorUid is string && data.creatorUid == request.auth.uid &&
+             data.createdAt is timestamp &&
+             data.updatedAt == request.time;
+    }
+
+    function immutableBibleAudioScriptFieldsUnchanged(data) {
+      return uidNotModified() &&
+             data.createdAt == resource.data.createdAt &&
+             data.id == resource.data.id &&
+             data.chapterId == resource.data.chapterId &&
+             data.bookSlug == resource.data.bookSlug &&
+             data.chapter == resource.data.chapter;
+    }
+
+    function isValidBibleAudioScriptUpdate(scriptId) {
+      return isValidBibleAudioScript(scriptId, request.resource.data) &&
+             immutableBibleAudioScriptFieldsUnchanged(request.resource.data);
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -360,6 +505,25 @@ service cloud.firestore {
                        isValidStudyPlateMediaUpdate(plateId);
 
       // Only the original creator may delete their plate artwork
+      allow delete: if isDocOwner();
+    }
+
+    // Shared KJV Dramatic Audio Reading Scripts (voice cast, speaking turns, music mood)
+    match /bibleAudioScripts/{scriptId} {
+      // Intentionally public-readable shared dramatic reading script cache (contains zero PII)
+      allow read: if true;
+
+      // Authenticated readers (including anonymous auth) may publish new canonical chapter scripts
+      allow create: if isAuthenticated() &&
+                       uidUnchanged() &&
+                       isValidBibleAudioScript(scriptId, request.resource.data) &&
+                       request.resource.data.createdAt == request.time;
+
+      // Only the original creator may refine mutable fields (mood, cast, turns, model)
+      allow update: if isDocOwner() &&
+                       isValidBibleAudioScriptUpdate(scriptId);
+
+      // Only the original creator may delete their chapter script
       allow delete: if isDocOwner();
     }
 

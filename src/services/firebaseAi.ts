@@ -27,6 +27,8 @@ import {
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const DEFAULT_IMAGE_MODEL = 'gemini-nano-banana-3';
 export const DEFAULT_IMAGE_DAILY_LIMIT = 50;
+export const DEFAULT_TTS_MODEL = 'gemini-3.8-flash-tts';
+export const DEFAULT_TTS_DAILY_LIMIT_MINUTES = 60;
 export const FALLBACK_GEMINI_MODELS = [
   'gemini-3.5-flash-lite',
   'gemini-4-hydrogen',
@@ -36,6 +38,10 @@ export const FALLBACK_IMAGE_MODELS = [
   'gemini-nano-banana-3',
   'gemini-nano-banana-2.1',
   'gemini-3.1-flash-image',
+] as const;
+export const FALLBACK_TTS_MODELS = [
+  'gemini-3.8-flash-tts',
+  'gemini-3.8-flash-lite-tts',
 ] as const;
 // Public client-side reCAPTCHA Enterprise Web site key (overridable via Remote Config)
 const DEFAULT_RECAPTCHA_SITE_KEY = '6Lc6JUMuAAAAAKiT8YH4mbCnee_qDsmuZmz15_Cj';
@@ -597,6 +603,76 @@ export function extractImageInlinePart(
   };
 }
 
+export function buildTtsModelCandidates(preferred?: string): string[] {
+  const ordered = [preferred?.trim() || DEFAULT_TTS_MODEL, ...FALLBACK_TTS_MODELS];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const model of ordered) {
+    if (!model || seen.has(model)) continue;
+    seen.add(model);
+    out.push(model);
+  }
+  return out;
+}
+
+export interface ExtractedAudioInlinePart {
+  inlineData?: { data: string; mimeType: string };
+  errorReason?: string;
+}
+
+export function extractAudioInlinePart(
+  response: ImageResponseLike | null | undefined,
+): ExtractedAudioInlinePart {
+  const candidates = safeGet(() => response?.candidates);
+  const firstCandidate =
+    safeGet(() => Array.isArray(candidates)) === true
+      ? safeGet(() => candidates?.[0])
+      : undefined;
+  const directParts = safeGet(() => firstCandidate?.content?.parts);
+  if (safeGet(() => Array.isArray(directParts)) === true && directParts) {
+    for (let i = 0; i < directParts.length; i++) {
+      const part = safeGet(() => directParts[i]) as
+        | { inlineData?: { data?: string; mimeType?: string }; thought?: boolean }
+        | null
+        | undefined;
+      if (!part || safeGet(() => part.thought) === true) continue;
+      const inline = safeGet(() => part.inlineData);
+      const data = safeGet(() => inline?.data);
+      const mimeType = safeGet(() => inline?.mimeType);
+      if (
+        typeof data === 'string' &&
+        data.length > 0 &&
+        typeof mimeType === 'string' &&
+        mimeType.toLowerCase().startsWith('audio/')
+      ) {
+        return { inlineData: { data, mimeType } };
+      }
+    }
+  }
+  const inlineFn = safeGet(() => response?.inlineDataParts);
+  if (typeof inlineFn === 'function') {
+    try {
+      const parts = inlineFn.call(response) || [];
+      for (const part of parts) {
+        if (part?.thought) continue;
+        const data = part?.inlineData?.data;
+        const mimeType = part?.inlineData?.mimeType;
+        if (data && mimeType && mimeType.toLowerCase().startsWith('audio/')) {
+          return { inlineData: { data, mimeType } };
+        }
+      }
+    } catch {
+      // fall through
+    }
+  }
+  const finishReason = safeGet(() => firstCandidate?.finishReason);
+  return {
+    errorReason: finishReason
+      ? `[${String(finishReason)}] No audio payload returned by TTS model.`
+      : 'No audio payload returned by TTS model.',
+  };
+}
+
 interface FirebaseWebConfig {
   apiKey: string;
   authDomain?: string;
@@ -613,6 +689,9 @@ let resolvedModelName = DEFAULT_GEMINI_MODEL;
 let resolvedImageModelName = DEFAULT_IMAGE_MODEL;
 let resolvedImageGenEnabled = true;
 let resolvedImageDailyLimit = DEFAULT_IMAGE_DAILY_LIMIT;
+let resolvedTtsModelName = DEFAULT_TTS_MODEL;
+let resolvedTtsDailyLimitMinutes = DEFAULT_TTS_DAILY_LIMIT_MINUTES;
+let resolvedBibleBrainApiKey = '';
 let resolvedSiteKey = DEFAULT_RECAPTCHA_SITE_KEY;
 let configLoaded = false;
 
@@ -653,6 +732,9 @@ export interface LiveAiStatus {
   imageModel: string;
   imageGenEnabled: boolean;
   imageDailyLimit: number;
+  ttsModel?: string;
+  ttsDailyLimitMinutes?: number;
+  bibleBrainApiKey?: string;
   reason: 'ready' | 'offline' | 'missing-firebase-config' | 'missing-app-check-key';
 }
 
@@ -668,6 +750,9 @@ export async function ensureFirebaseAiReady(): Promise<LiveAiStatus> {
       imageModel: resolvedImageModelName,
       imageGenEnabled: resolvedImageGenEnabled,
       imageDailyLimit: resolvedImageDailyLimit,
+      ttsModel: resolvedTtsModelName,
+      ttsDailyLimitMinutes: resolvedTtsDailyLimitMinutes,
+      bibleBrainApiKey: resolvedBibleBrainApiKey,
       reason: 'offline',
     };
   }
@@ -680,6 +765,9 @@ export async function ensureFirebaseAiReady(): Promise<LiveAiStatus> {
       imageModel: resolvedImageModelName,
       imageGenEnabled: resolvedImageGenEnabled,
       imageDailyLimit: resolvedImageDailyLimit,
+      ttsModel: resolvedTtsModelName,
+      ttsDailyLimitMinutes: resolvedTtsDailyLimitMinutes,
+      bibleBrainApiKey: resolvedBibleBrainApiKey,
       reason: 'missing-firebase-config',
     };
   }
@@ -701,6 +789,9 @@ export async function ensureFirebaseAiReady(): Promise<LiveAiStatus> {
         image_model_name: DEFAULT_IMAGE_MODEL,
         image_gen_enabled: 'true',
         image_daily_limit: String(DEFAULT_IMAGE_DAILY_LIMIT),
+        tts_model_name: DEFAULT_TTS_MODEL,
+        tts_daily_limit_minutes: String(DEFAULT_TTS_DAILY_LIMIT_MINUTES),
+        bible_brain_api_key: '',
         recaptcha_enterprise_site_key: defaultKey,
       };
       await fetchAndActivate(rc);
@@ -708,6 +799,9 @@ export async function ensureFirebaseAiReady(): Promise<LiveAiStatus> {
       const rcImageModel = getString(rc, 'image_model_name').trim();
       const rcImageEnabled = getString(rc, 'image_gen_enabled').trim().toLowerCase();
       const rcImageLimit = Number(getString(rc, 'image_daily_limit').trim());
+      const rcTtsModel = getString(rc, 'tts_model_name').trim();
+      const rcTtsLimit = Number(getString(rc, 'tts_daily_limit_minutes').trim());
+      const rcBibleBrainKey = getString(rc, 'bible_brain_api_key').trim();
       const rcSiteKey = getString(rc, 'recaptcha_enterprise_site_key').trim();
       if (rcModel) resolvedModelName = rcModel;
       if (rcImageModel) resolvedImageModelName = rcImageModel;
@@ -719,6 +813,11 @@ export async function ensureFirebaseAiReady(): Promise<LiveAiStatus> {
       if (Number.isFinite(rcImageLimit) && rcImageLimit > 0) {
         resolvedImageDailyLimit = Math.floor(rcImageLimit);
       }
+      if (rcTtsModel) resolvedTtsModelName = rcTtsModel;
+      if (Number.isFinite(rcTtsLimit) && rcTtsLimit > 0) {
+        resolvedTtsDailyLimitMinutes = Math.floor(rcTtsLimit);
+      }
+      if (rcBibleBrainKey) resolvedBibleBrainApiKey = rcBibleBrainKey;
       if (rcSiteKey) resolvedSiteKey = rcSiteKey;
     } catch {
       resolvedSiteKey = defaultKey;
@@ -751,6 +850,9 @@ export async function ensureFirebaseAiReady(): Promise<LiveAiStatus> {
     imageModel: resolvedImageModelName,
     imageGenEnabled: resolvedImageGenEnabled,
     imageDailyLimit: resolvedImageDailyLimit,
+    ttsModel: resolvedTtsModelName,
+    ttsDailyLimitMinutes: resolvedTtsDailyLimitMinutes,
+    bibleBrainApiKey: resolvedBibleBrainApiKey,
     reason: 'ready',
   };
 }
