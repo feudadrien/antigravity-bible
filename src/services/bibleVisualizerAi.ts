@@ -15,10 +15,13 @@ import type {
 } from '../data/types';
 import { base64ToBlob, saveVisualBlob } from '../state/mediaStore';
 import {
+  buildImageModelCandidates,
   DEFAULT_GEMINI_MODEL,
   DEFAULT_IMAGE_DAILY_LIMIT,
-  DEFAULT_IMAGE_MODEL,
+  extractImageInlinePart,
+  formatFirebaseAiError,
   getFirebaseAiRuntime,
+  type ImageGenerationConfig,
 } from './firebaseAi';
 
 export type BibleBookGenre = 'narrative' | 'epistle' | 'poetry' | 'prophecy';
@@ -589,7 +592,12 @@ export function resetDailyVisualQuota(): void {
 }
 
 async function compressImageBlob(rawBlob: Blob): Promise<Blob> {
-  if (typeof document === 'undefined' || typeof Image === 'undefined') {
+  if (
+    typeof document === 'undefined' ||
+    typeof Image === 'undefined' ||
+    typeof URL === 'undefined' ||
+    typeof URL.createObjectURL !== 'function'
+  ) {
     return rawBlob;
   }
   const objectUrl = URL.createObjectURL(rawBlob);
@@ -688,14 +696,18 @@ export async function generateBibleVisualPanels(
   }
 
   const ai = getAI(runtime.app, { backend: new GoogleAIBackend() });
-  const imageModelName = runtime.imageModel || DEFAULT_IMAGE_MODEL;
-  const imageModel = getGenerativeModel(ai, {
-    model: imageModelName,
-    generationConfig: {
-      responseModalities: [ResponseModality.TEXT, ResponseModality.IMAGE],
+  const imageCandidates = buildImageModelCandidates(runtime.imageModel);
+  // Lock 1K resolution (~$0.0336/img) & user-selected aspectRatio natively so
+  // gemini-nano-banana-3 honors 1:1, 9:16, and 16:9 instead of defaulting to 16:9.
+  const panelGenerationConfig: ImageGenerationConfig = {
+    responseModalities: [ResponseModality.IMAGE],
+    imageConfig: {
+      aspectRatio: input.aspectRatio,
+      imageSize: '1K',
     },
-  });
+  };
 
+  let activeImageModelName = imageCandidates[0];
   const outputPanels: BibleVisualPanel[] = [];
   let referenceInlinePart: { data: string; mimeType: string } | null = null;
   const batchStamp = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -738,34 +750,53 @@ export async function generateBibleVisualPanels(
       parts.push({ text: panel.sceneBrief });
     }
 
+    // Try fallback candidates on Panel 1, then lock the winning model across Panels 2-4 for cohesive style
+    const candidatesForPanel = i === 0 ? imageCandidates : [activeImageModelName];
     let imgPart: { data: string; mimeType: string } | null = null;
-    try {
-      const result = await imageModel.generateContent({
-        contents: [{ role: 'user', parts }],
-      });
-      const inlineParts = result.response.inlineDataParts();
-      const firstImage = inlineParts?.find((p) =>
-        p.inlineData.mimeType?.toLowerCase().startsWith('image/'),
-      );
-      if (firstImage?.inlineData?.data) {
-        imgPart = {
-          data: firstImage.inlineData.data,
-          mimeType: firstImage.inlineData.mimeType || 'image/png',
-        };
+    const panelAttempts: string[] = [];
+
+    for (const candidate of candidatesForPanel) {
+      try {
+        const imageModel = getGenerativeModel(ai, {
+          model: candidate,
+          generationConfig: panelGenerationConfig,
+        });
+        const result = await imageModel.generateContent({
+          contents: [{ role: 'user', parts }],
+        });
+        const extracted = extractImageInlinePart(result.response);
+        if (extracted.inlineData) {
+          imgPart = extracted.inlineData;
+          activeImageModelName = candidate;
+          break;
+        }
+        panelAttempts.push(`${candidate}: ${extracted.noImageReason || 'No inline image returned.'}`);
+      } catch (err) {
+        const info = formatFirebaseAiError(err);
+        if (info.isAppCheck) {
+          throw new Error(
+            `Firebase App Check verification blocked this browser session. Reload in a standard browser and try again. ${info.summary}`,
+          );
+        }
+        if (info.isBillingOrQuota) {
+          throw new Error(
+            `AI image model (${candidate}) returned a billing or quota error. Confirm Firebase Blaze billing and AI Studio prepayment credits on antigravity-68c54, or use Instant Editorial Card mode offline. ${info.summary}`,
+          );
+        }
+        if (info.isPermission) {
+          throw new Error(
+            `AI image model (${candidate}) denied access for this project configuration. ${info.summary}`,
+          );
+        }
+        panelAttempts.push(`${candidate}: ${info.summary}`);
       }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (/billing|quota|permission|403|402|plan/i.test(msg)) {
-        throw new Error(
-          `AI image model (${imageModelName}) returned a billing or quota error. Confirm Firebase Blaze billing is active for antigravity-68c54, or use Instant Editorial Card mode offline. (${msg.slice(0, 140)})`,
-        );
-      }
-      throw new Error(`Could not generate Plate ${i + 1}: ${msg.slice(0, 160)}`);
     }
 
     if (!imgPart) {
       throw new Error(
-        `The image model did not return artwork for Plate ${i + 1}. Try adjusting the style or switching to Symbolic Study Illustration.`,
+        panelAttempts.length > 0
+          ? `Could not generate Plate ${i + 1}: ${panelAttempts.join(' | ')}`
+          : `The image model did not return artwork for Plate ${i + 1}. Try adjusting the style or switching to Symbolic Study Illustration.`,
       );
     }
 
@@ -788,6 +819,6 @@ export async function generateBibleVisualPanels(
   return {
     spec,
     panels: outputPanels,
-    modelUsed: imageModelName,
+    modelUsed: activeImageModelName,
   };
 }

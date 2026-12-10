@@ -31,11 +31,15 @@ import {
   loadVisualBlobUrl,
   saveVisualBlob,
 } from '../state/mediaStore';
-import { getFirebaseAiRuntime } from './firebaseAi';
+import { DEFAULT_IMAGE_MODEL, getFirebaseAiRuntime } from './firebaseAi';
 
 export const SHARED_PLATES_COLLECTION = 'studyPlates';
 export const SHARED_MEDIA_COLLECTION = 'studyPlateMedia';
-const MAX_MEDIA_BYTES = 340_000;
+// Exact base64 450,000-char ceiling in firestore.rules is floor((450_000 - 23) / 4) * 3 = 337,482 B.
+// 330,000 B leaves ~10K chars of safe headroom while keeping plates strictly in Firestore.
+export const MAX_MEDIA_BYTES = 330_000;
+export const MAX_FIRESTORE_MEDIA_BYTES = 350_000;
+export const MAX_DATA_URL_CHARS = 450_000;
 
 let cachedAnonUid: string | null = null;
 let authInitPromise: Promise<string | null> | null = null;
@@ -164,7 +168,7 @@ function docDataToRecord(id: string, data: Record<string, unknown>): CustomStudy
     hasImage,
     mediaKey: hasImage ? mediaKeyForPlate(id) : undefined,
     artPrompt: typeof data.artPrompt === 'string' ? data.artPrompt : undefined,
-    generatedModel: String(data.generatedModel || 'gemini-nano-banana-2.1'),
+    generatedModel: String(data.generatedModel || DEFAULT_IMAGE_MODEL),
     creatorUid: typeof data.creatorUid === 'string' ? data.creatorUid : undefined,
     createdAt: isoFromFirestoreTime(data.createdAt),
     updatedAt: isoFromFirestoreTime(data.updatedAt),
@@ -221,7 +225,7 @@ function buildFirestorePlatePayload(
     relatedAnchors: cleanRelatedAnchors,
     tags: cleanTags,
     hasImage: Boolean(record.hasImage),
-    generatedModel: (record.generatedModel || 'gemini-nano-banana-2.1').slice(0, 80),
+    generatedModel: (record.generatedModel || DEFAULT_IMAGE_MODEL).slice(0, 80),
     creatorUid,
     updatedAt: serverTimestamp(),
   };
@@ -276,9 +280,40 @@ function extractSupportedMimeFromDataUrl(dataUrl: string): 'image/webp' | 'image
   return null;
 }
 
+interface PreparedCloudMedia {
+  mimeType: 'image/webp' | 'image/jpeg' | 'image/png';
+  dataUrl: string;
+  byteSize: number;
+}
+
+async function prepareCloudMediaPayload(blob: Blob): Promise<PreparedCloudMedia | null> {
+  const dataUrl = await blobToDataUrl(blob);
+  const mimeType = extractSupportedMimeFromDataUrl(dataUrl);
+  const byteSize = Math.floor(blob.size);
+  if (
+    !mimeType ||
+    dataUrl.length < 24 ||
+    dataUrl.length > MAX_DATA_URL_CHARS ||
+    byteSize <= 0 ||
+    byteSize > MAX_FIRESTORE_MEDIA_BYTES
+  ) {
+    return null;
+  }
+  return { mimeType, dataUrl, byteSize };
+}
+
 async function compressBlobForCloud(blob: Blob): Promise<Blob> {
-  if (blob.size <= MAX_MEDIA_BYTES && blob.type === 'image/webp') return blob;
-  if (typeof document === 'undefined' || typeof Image === 'undefined') return blob;
+  if (blob.size <= MAX_MEDIA_BYTES && (blob.type === 'image/webp' || blob.type === 'image/jpeg')) {
+    return blob;
+  }
+  if (
+    typeof document === 'undefined' ||
+    typeof Image === 'undefined' ||
+    typeof URL === 'undefined' ||
+    typeof URL.createObjectURL !== 'function'
+  ) {
+    return blob;
+  }
 
   const url = URL.createObjectURL(blob);
   try {
@@ -289,11 +324,18 @@ async function compressBlobForCloud(blob: Blob): Promise<Blob> {
       el.src = url;
     });
 
-    for (const [maxDim, quality] of [
-      [1024, 0.82],
-      [880, 0.76],
-      [720, 0.7],
-    ] as const) {
+    const attempts: readonly [string, number, number][] = [
+      ['image/webp', 1024, 0.82],
+      ['image/webp', 880, 0.76],
+      ['image/webp', 768, 0.7],
+      ['image/webp', 640, 0.62],
+      ['image/jpeg', 960, 0.8],
+      ['image/jpeg', 768, 0.72],
+      ['image/jpeg', 640, 0.64],
+    ];
+
+    let smallestBlob: Blob = blob;
+    for (const [mimeType, maxDim, quality] of attempts) {
       const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
       const w = Math.max(1, Math.round(img.naturalWidth * scale));
       const h = Math.max(1, Math.round(img.naturalHeight * scale));
@@ -302,15 +344,24 @@ async function compressBlobForCloud(blob: Blob): Promise<Blob> {
       canvas.height = h;
       const ctx = canvas.getContext('2d');
       if (!ctx) break;
+      if (mimeType === 'image/jpeg') {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, w, h);
+      }
       ctx.drawImage(img, 0, 0, w, h);
       const out = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob((b) => resolve(b), 'image/webp', quality),
+        canvas.toBlob((b) => resolve(b), mimeType, quality),
       );
-      if (out && out.size > 0 && out.size <= MAX_MEDIA_BYTES) {
-        return out;
+      if (out && out.size > 0) {
+        if (out.size < smallestBlob.size) {
+          smallestBlob = out;
+        }
+        if (out.size <= MAX_MEDIA_BYTES) {
+          return out;
+        }
       }
     }
-    return blob;
+    return smallestBlob;
   } catch {
     return blob;
   } finally {
@@ -462,6 +513,17 @@ export async function publishSharedStudyPlate(
       }
     }
 
+    let preparedMedia: PreparedCloudMedia | null = null;
+    if (cloudBlob) {
+      preparedMedia = await prepareCloudMediaPayload(cloudBlob);
+      if (!preparedMedia) {
+        return {
+          record: { ...record, mediaKey: key, isSharedCloud: false },
+          syncedToCloud: false,
+        };
+      }
+    }
+
     const payload = buildFirestorePlatePayload(record, uid, !existing.exists());
     if (existing.exists()) {
       // Remove immutable keys on update
@@ -481,20 +543,15 @@ export async function publishSharedStudyPlate(
       await setDoc(plateRef, payload);
     }
 
-    if (cloudBlob) {
-      const dataUrl = await blobToDataUrl(cloudBlob);
-      const exactMime = extractSupportedMimeFromDataUrl(dataUrl);
-      const byteSize = Math.floor(cloudBlob.size);
-      if (exactMime && dataUrl.length >= 24 && dataUrl.length <= 450_000 && byteSize > 0 && byteSize <= 350_000) {
-        await setDoc(doc(db, SHARED_MEDIA_COLLECTION, record.id), {
-          plateId: record.id,
-          creatorUid: uid,
-          mimeType: exactMime,
-          dataUrl,
-          byteSize,
-          updatedAt: serverTimestamp(),
-        });
-      }
+    if (preparedMedia) {
+      await setDoc(doc(db, SHARED_MEDIA_COLLECTION, record.id), {
+        plateId: record.id,
+        creatorUid: uid,
+        mimeType: preparedMedia.mimeType,
+        dataUrl: preparedMedia.dataUrl,
+        byteSize: preparedMedia.byteSize,
+        updatedAt: serverTimestamp(),
+      });
     }
 
     return {
@@ -535,6 +592,12 @@ export async function updateSharedStudyPlate(
   if (!uid || (record.creatorUid && record.creatorUid !== uid)) return false;
 
   try {
+    let preparedMedia: PreparedCloudMedia | null = null;
+    if (cloudBlob) {
+      preparedMedia = await prepareCloudMediaPayload(cloudBlob);
+      if (!preparedMedia) return false;
+    }
+
     const db = getFirestore(runtime.app);
     const full = buildFirestorePlatePayload(record, uid, false);
     const {
@@ -551,20 +614,15 @@ export async function updateSharedStudyPlate(
 
     await updateDoc(doc(db, SHARED_PLATES_COLLECTION, record.id), mutableFields);
 
-    if (cloudBlob) {
-      const dataUrl = await blobToDataUrl(cloudBlob);
-      const exactMime = extractSupportedMimeFromDataUrl(dataUrl);
-      const byteSize = Math.floor(cloudBlob.size);
-      if (exactMime && dataUrl.length >= 24 && dataUrl.length <= 450_000 && byteSize > 0 && byteSize <= 350_000) {
-        await setDoc(doc(db, SHARED_MEDIA_COLLECTION, record.id), {
-          plateId: record.id,
-          creatorUid: uid,
-          mimeType: exactMime,
-          dataUrl,
-          byteSize,
-          updatedAt: serverTimestamp(),
-        });
-      }
+    if (preparedMedia) {
+      await setDoc(doc(db, SHARED_MEDIA_COLLECTION, record.id), {
+        plateId: record.id,
+        creatorUid: uid,
+        mimeType: preparedMedia.mimeType,
+        dataUrl: preparedMedia.dataUrl,
+        byteSize: preparedMedia.byteSize,
+        updatedAt: serverTimestamp(),
+      });
     }
     return true;
   } catch {

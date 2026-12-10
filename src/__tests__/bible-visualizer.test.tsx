@@ -1,6 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  AIError,
+  AIErrorCode,
+  FinishReason,
+  ResponseModality,
+  getGenerativeModel,
+  type ModelParams,
+} from 'firebase/ai';
 import type { BibleVerse } from '../data/types';
 import { BibleVisualizerModal } from '../components/BibleVisualizerModal';
 import {
@@ -8,11 +16,13 @@ import {
   buildGlobalArtGuardrails,
   buildLocalVisualSpec,
   classifyBibleBookGenre,
+  generateBibleVisualPanels,
   getDailyVisualQuota,
   getRecommendedVisualStyle,
   incrementDailyVisualQuota,
   resetDailyVisualQuota,
 } from '../services/bibleVisualizerAi';
+import { getFirebaseAiRuntime } from '../services/firebaseAi';
 import {
   ASPECT_DIMENSIONS,
   computeVisualLayoutMetrics,
@@ -26,6 +36,23 @@ import {
 } from '../state/mediaStore';
 import { StoreProvider } from '../state/store';
 import { JournalView } from '../views/JournalView';
+
+vi.mock('firebase/ai', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('firebase/ai')>();
+  return {
+    ...actual,
+    getAI: vi.fn(() => ({ mockAi: true })),
+    getGenerativeModel: vi.fn(),
+  };
+});
+
+vi.mock('../services/firebaseAi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../services/firebaseAi')>();
+  return {
+    ...actual,
+    getFirebaseAiRuntime: vi.fn(actual.getFirebaseAiRuntime),
+  };
+});
 
 const PSALM_23_VERSES: BibleVerse[] = [
   { v: 1, text: 'A Psalm of David. The LORD is my shepherd; I shall not want.', tokens: [] },
@@ -217,5 +244,241 @@ describe('Study Bible Visualizer — AI Specs, Media Store, Canvas Layout & Jour
     } finally {
       getCtxSpy.mockRestore();
     }
+  });
+
+  afterEach(() => {
+    vi.mocked(getGenerativeModel).mockReset();
+    vi.mocked(getFirebaseAiRuntime).mockReset();
+  });
+
+  it('passes explicit 1K imageConfig + aspectRatio to gemini-nano-banana-3, locks fallback model across storyboard panels, and preserves full HTTP 429 errors', async () => {
+    const fakeImgBase64 = 'UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=';
+    vi.mocked(getFirebaseAiRuntime).mockResolvedValue({
+      ready: true,
+      app: { name: 'mock-app' } as never,
+      model: 'gemini-3.5-flash-lite',
+      imageModel: 'gemini-nano-banana-3',
+      imageGenEnabled: true,
+      imageDailyLimit: 50,
+      reason: 'ready',
+    });
+
+    const imageCalls: Array<{ model: string; generationConfig?: Record<string, unknown> }> = [];
+    vi.mocked(getGenerativeModel).mockImplementation((_ai, rawParams) => {
+      const params = rawParams as ModelParams;
+      if (params.model === 'gemini-3.5-flash-lite') {
+        return {
+          generateContent: vi.fn().mockRejectedValue(new Error('Use local spec fallback')),
+        } as never;
+      }
+
+      imageCalls.push({
+        model: params.model,
+        generationConfig: params.generationConfig as Record<string, unknown> | undefined,
+      });
+
+      if (params.model === 'gemini-nano-banana-3') {
+        return {
+          generateContent: vi.fn().mockRejectedValue(
+            Object.assign(
+              new Error(
+                'AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/antigravity-68c54/models/gemini-nano-banana-3:generateContent: [503 Service Unavailable] Overloaded (AI/fetch-error)',
+              ),
+              { customErrorData: { status: 503, statusText: 'Service Unavailable' } },
+            ),
+          ),
+        } as never;
+      }
+
+      return {
+        generateContent: vi.fn().mockResolvedValue({
+          response: {
+            candidates: [{ finishReason: FinishReason.STOP }],
+            inlineDataParts: () => [
+              { inlineData: { data: fakeImgBase64, mimeType: 'image/jpeg' } },
+            ],
+          },
+        }),
+      } as never;
+    });
+
+    const storyboard = await generateBibleVisualPanels({
+      bookSlug: 'psalms',
+      bookName: 'Psalms',
+      chapter: 23,
+      verses: PSALM_23_VERSES,
+      mode: 'storyboard',
+      verseStart: 1,
+      verseEnd: 6,
+      style: 'editorial-wash',
+      aspectRatio: '9:16',
+    });
+
+    expect(storyboard.panels).toHaveLength(4);
+    expect(storyboard.modelUsed).toBe('gemini-nano-banana-2.1');
+    // Panel 1 tried NB3 (503) -> NB2.1 (success), then Panels 2-4 locked NB2.1 directly
+    expect(imageCalls.map((c) => c.model)).toEqual([
+      'gemini-nano-banana-3',
+      'gemini-nano-banana-2.1',
+      'gemini-nano-banana-2.1',
+      'gemini-nano-banana-2.1',
+      'gemini-nano-banana-2.1',
+    ]);
+    expect(imageCalls[0].generationConfig).toEqual({
+      responseModalities: [ResponseModality.IMAGE],
+      imageConfig: { aspectRatio: '9:16', imageSize: '1K' },
+    });
+
+    // Verify HTTP 429 prepayment-credits error preserves full AI Studio link without truncation
+    vi.mocked(getGenerativeModel).mockImplementation((_ai, rawParams) => {
+      const params = rawParams as ModelParams;
+      if (params.model === 'gemini-3.5-flash-lite') {
+        return {
+          generateContent: vi.fn().mockRejectedValue(new Error('Use local spec fallback')),
+        } as never;
+      }
+      return {
+        generateContent: vi.fn().mockRejectedValue(
+          Object.assign(
+            new Error(
+              'AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/antigravity-68c54/models/gemini-nano-banana-3:generateContent: [429 Too Many Requests] Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. (AI/fetch-error)',
+            ),
+            {
+              customErrorData: {
+                status: 429,
+                statusText: 'Too Many Requests',
+                errorDetails: [{ reason: 'RESOURCE_EXHAUSTED' }],
+              },
+            },
+          ),
+        ),
+      } as never;
+    });
+
+    await expect(
+      generateBibleVisualPanels({
+        bookSlug: 'psalms',
+        bookName: 'Psalms',
+        chapter: 23,
+        verses: PSALM_23_VERSES,
+        mode: 'passage',
+        verseStart: 1,
+        verseEnd: 2,
+        style: 'editorial-wash',
+        aspectRatio: '16:9',
+      }),
+    ).rejects.toThrow(/HTTP 429 Too Many Requests · RESOURCE_EXHAUSTED.*https:\/\/ai\.studio\/projects/);
+  });
+
+  it('handles real @firebase/ai AIError(RESPONSE_ERROR) thrown by inlineDataParts() on NO_IMAGE fallback and IMAGE_SAFETY without leaking raw SDK strings', async () => {
+    const fakeImgBase64 = 'UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=';
+    vi.mocked(getFirebaseAiRuntime).mockResolvedValue({
+      ready: true,
+      app: { name: 'mock-app' } as never,
+      model: 'gemini-3.5-flash-lite',
+      imageModel: 'gemini-nano-banana-3',
+      imageGenEnabled: true,
+      imageDailyLimit: 50,
+      reason: 'ready',
+    });
+
+    const noImageResp = { candidates: [{ finishReason: FinishReason.NO_IMAGE }] };
+    const noImageAiError = new AIError(
+      AIErrorCode.RESPONSE_ERROR,
+      'Candidate was blocked due to NO_IMAGE. Response body stored in error.response',
+      { response: noImageResp as never },
+    );
+    const safetyResp = { candidates: [{ finishReason: FinishReason.IMAGE_SAFETY }] };
+    const safetyAiError = new AIError(
+      AIErrorCode.RESPONSE_ERROR,
+      'Candidate was blocked due to IMAGE_SAFETY. Response body stored in error.response',
+      { response: safetyResp as never },
+    );
+
+    // 1. NB3 inlineDataParts() throws NO_IMAGE RESPONSE_ERROR -> clean fallback to NB2.1
+    vi.mocked(getGenerativeModel).mockImplementation((_ai, rawParams) => {
+      const params = rawParams as ModelParams;
+      if (params.model === 'gemini-3.5-flash-lite') {
+        return {
+          generateContent: vi.fn().mockRejectedValue(new Error('Use local spec fallback')),
+        } as never;
+      }
+      if (params.model === 'gemini-nano-banana-3') {
+        return {
+          generateContent: vi.fn().mockResolvedValue({
+            response: {
+              candidates: noImageResp.candidates,
+              inlineDataParts: () => {
+                throw noImageAiError;
+              },
+            },
+          }),
+        } as never;
+      }
+      return {
+        generateContent: vi.fn().mockResolvedValue({
+          response: {
+            candidates: [{ finishReason: FinishReason.STOP }],
+            inlineDataParts: () => [
+              { inlineData: { data: fakeImgBase64, mimeType: 'image/jpeg' } },
+            ],
+          },
+        }),
+      } as never;
+    });
+
+    const recovered = await generateBibleVisualPanels({
+      bookSlug: 'psalms',
+      bookName: 'Psalms',
+      chapter: 23,
+      verses: PSALM_23_VERSES,
+      mode: 'passage',
+      verseStart: 1,
+      verseEnd: 2,
+      style: 'editorial-wash',
+      aspectRatio: '1:1',
+    });
+    expect(recovered.panels).toHaveLength(1);
+    expect(recovered.modelUsed).toBe('gemini-nano-banana-2.1');
+
+    // 2. All image candidates throw IMAGE_SAFETY RESPONSE_ERROR -> clean message without SDK leak
+    vi.mocked(getGenerativeModel).mockImplementation((_ai, rawParams) => {
+      const params = rawParams as ModelParams;
+      if (params.model === 'gemini-3.5-flash-lite') {
+        return {
+          generateContent: vi.fn().mockRejectedValue(new Error('Use local spec fallback')),
+        } as never;
+      }
+      return {
+        generateContent: vi.fn().mockResolvedValue({
+          response: {
+            candidates: safetyResp.candidates,
+            inlineDataParts: () => {
+              throw safetyAiError;
+            },
+          },
+        }),
+      } as never;
+    });
+
+    let caughtErr: Error | null = null;
+    try {
+      await generateBibleVisualPanels({
+        bookSlug: 'psalms',
+        bookName: 'Psalms',
+        chapter: 23,
+        verses: PSALM_23_VERSES,
+        mode: 'passage',
+        verseStart: 1,
+        verseEnd: 2,
+        style: 'editorial-wash',
+        aspectRatio: '16:9',
+      });
+    } catch (e) {
+      caughtErr = e as Error;
+    }
+    expect(caughtErr).not.toBeNull();
+    expect(caughtErr?.message).toContain('[IMAGE_SAFETY] Image blocked by safety filter');
+    expect(caughtErr?.message).not.toContain('Response body stored in error.response');
   });
 });

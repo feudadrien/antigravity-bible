@@ -525,7 +525,7 @@ export const StudyResourceModal: React.FC<StudyResourceModalProps> = ({
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                       <span className="eyebrow" style={{ color: 'var(--primary)' }}>
-                        One-Turn Plate Refinement (Nano Banana 2.1)
+                        One-Turn Plate Refinement (Nano Banana 3)
                       </span>
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                         <input

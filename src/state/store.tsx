@@ -18,6 +18,7 @@ import type {
   ThemeMode,
   VerseNote,
 } from '../data/types';
+import { mediaKeyForPlate } from '../services/sharedStudyPlateStore';
 import { clearAllVisualBlobs, deleteVisualBlob, deleteVisualBlobs } from './mediaStore';
 
 export const STORAGE_KEY = 'rcn_academy_expanded_v1';
@@ -816,6 +817,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       for (const incoming of records) {
         const cur = byId.get(incoming.id);
         if (!cur || (incoming.updatedAt && incoming.updatedAt > (cur.updatedAt || ''))) {
+          if (cur && incoming.updatedAt && incoming.updatedAt > (cur.updatedAt || '')) {
+            void deleteVisualBlob(cur.mediaKey || mediaKeyForPlate(incoming.id));
+          }
           byId.set(incoming.id, incoming);
           changed = true;
         }

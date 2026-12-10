@@ -301,7 +301,8 @@ async function main() {
   );
   let platesVerified = 0;
   for (const rel of plateMatches) {
-    const abs = path.join(ROOT, 'public', rel.replace(/^\//, ''));
+    const cleanRel = rel.split('?')[0].replace(/^\//, '');
+    const abs = path.join(ROOT, 'public', cleanRel);
     try {
       const st = await fs.stat(abs);
       if (st.size < 4096) errors.push(`Study plate asset too small (${st.size}B): ${rel}`);

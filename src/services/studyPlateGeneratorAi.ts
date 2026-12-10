@@ -31,9 +31,13 @@ import {
   incrementDailyVisualQuota,
 } from './bibleVisualizerAi';
 import {
+  buildImageModelCandidates,
   DEFAULT_GEMINI_MODEL,
-  DEFAULT_IMAGE_MODEL,
+  extractImageInlinePart,
+  FALLBACK_GEMINI_MODELS,
+  formatFirebaseAiError,
   getFirebaseAiRuntime,
+  type ImageGenerationConfig,
 } from './firebaseAi';
 import {
   buildCanonicalPlateId,
@@ -331,7 +335,14 @@ function clampCoord(n: number, fallback: number): number {
 }
 
 async function compressToWebp(rawBlob: Blob): Promise<Blob> {
-  if (typeof document === 'undefined' || typeof Image === 'undefined') return rawBlob;
+  if (
+    typeof document === 'undefined' ||
+    typeof Image === 'undefined' ||
+    typeof URL === 'undefined' ||
+    typeof URL.createObjectURL !== 'function'
+  ) {
+    return rawBlob;
+  }
   const objectUrl = URL.createObjectURL(rawBlob);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -546,12 +557,7 @@ export async function generateStudyPlateResource(
 
   const ai = getAI(runtime.app, { backend: new GoogleAIBackend() });
   const textCandidates = [
-    ...new Set([
-      runtime.model || DEFAULT_GEMINI_MODEL,
-      'gemini-3.5-flash-lite',
-      'gemini-4-hydrogen',
-      'gemini-3.1-flash-lite',
-    ]),
+    ...new Set([runtime.model || DEFAULT_GEMINI_MODEL, ...FALLBACK_GEMINI_MODELS]),
   ];
 
   const formatInstruction =
@@ -588,7 +594,7 @@ export async function generateStudyPlateResource(
 
   let textModelName = textCandidates[0];
   let dirResText = '';
-  let lastDirErr: unknown = null;
+  const textAttempts: string[] = [];
   for (const candidate of textCandidates) {
     try {
       const directorModel = getGenerativeModel(ai, {
@@ -604,18 +610,29 @@ export async function generateStudyPlateResource(
       textModelName = candidate;
       break;
     } catch (err) {
-      lastDirErr = err;
-      const msg = err instanceof Error ? err.message : String(err);
-      if (/app check|401|403/i.test(msg)) {
+      const info = formatFirebaseAiError(err);
+      if (info.isAppCheck) {
         throw new Error(
-          `Firebase App Check verification blocked this browser session. Reload the page in a standard browser (without blocking Google reCAPTCHA) and try again. (${msg.slice(0, 120)})`,
+          `Firebase App Check verification blocked this browser session. Reload the page in a standard browser (without blocking Google reCAPTCHA) and try again. ${info.summary}`,
         );
       }
+      if (info.isBillingOrQuota) {
+        throw new Error(
+          `AI study model (${candidate}) returned a billing or quota error. Confirm Firebase Blaze billing and AI Studio credits on antigravity-68c54. ${info.summary}`,
+        );
+      }
+      if (info.isPermission) {
+        throw new Error(
+          `AI study model (${candidate}) denied access for this project configuration. ${info.summary}`,
+        );
+      }
+      textAttempts.push(`${candidate}: ${info.summary}`);
     }
   }
   if (!dirResText) {
-    const msg = lastDirErr instanceof Error ? lastDirErr.message : String(lastDirErr || 'Unknown AI error');
-    throw new Error(`Could not draft scholarly Study Bible brief: ${msg.slice(0, 160)}`);
+    throw new Error(
+      `Could not draft scholarly Study Bible brief: ${textAttempts.join(' | ') || 'Unknown AI error'}`,
+    );
   }
 
   const parsed = JSON.parse(dirResText) as {
@@ -714,7 +731,7 @@ export async function generateStudyPlateResource(
     };
   }
 
-  // Stage B: Museum Plate Rendering via Nano Banana 2.1
+  // Stage B: Museum Plate Rendering via Nano Banana 3 (with fallback)
   options?.onProgress?.({
     step: 2,
     totalSteps,
@@ -733,62 +750,61 @@ export async function generateStudyPlateResource(
     .filter(Boolean)
     .join('\n\n');
 
-  const imageCandidates = [
-    ...new Set([
-      runtime.imageModel || DEFAULT_IMAGE_MODEL,
-      'gemini-nano-banana-2.1',
-      'gemini-3-pro-image',
-      'gemini-3.1-flash-lite-image',
-    ]),
-  ];
+  const imageCandidates = buildImageModelCandidates(runtime.imageModel);
+  // Lock 1K resolution (~$0.0336/img vs 2K ~$0.0504/img) & explicit aspectRatio so
+  // gemini-nano-banana-3 (which defaults to 16:9) frames study plates accurately.
+  const imageGenerationConfig: ImageGenerationConfig = {
+    responseModalities: [ResponseModality.IMAGE],
+    imageConfig: {
+      aspectRatio: input.format === 'annotated-diagram' ? '1:1' : '4:3',
+      imageSize: '1K',
+    },
+  };
 
   let imageModelName = imageCandidates[0];
   let imgData: { data: string; mimeType: string } | null = null;
-  let lastImgErr: unknown = null;
+  const imgAttempts: string[] = [];
   for (const candidate of imageCandidates) {
     try {
       const imageModel = getGenerativeModel(ai, {
         model: candidate,
-        generationConfig: {
-          responseModalities: [ResponseModality.TEXT, ResponseModality.IMAGE],
-        },
+        generationConfig: imageGenerationConfig,
       });
       const imgRes = await imageModel.generateContent({
         contents: [{ role: 'user', parts: [{ text: fullArtPrompt }] }],
       });
-      const inlineParts = imgRes.response.inlineDataParts();
-      const firstImg = inlineParts?.find((p) =>
-        p.inlineData.mimeType?.toLowerCase().startsWith('image/'),
-      );
-      if (firstImg?.inlineData?.data) {
-        imgData = {
-          data: firstImg.inlineData.data,
-          mimeType: firstImg.inlineData.mimeType || 'image/png',
-        };
+      const extracted = extractImageInlinePart(imgRes.response);
+      if (extracted.inlineData) {
+        imgData = extracted.inlineData;
         imageModelName = candidate;
         break;
       }
+      imgAttempts.push(`${candidate}: ${extracted.noImageReason || 'No inline image returned.'}`);
     } catch (err) {
-      lastImgErr = err;
-      const msg = err instanceof Error ? err.message : String(err);
-      if (/billing|402|plan/i.test(msg)) {
+      const info = formatFirebaseAiError(err);
+      if (info.isAppCheck) {
         throw new Error(
-          `AI image model (${candidate}) returned a billing error. Confirm Firebase Blaze billing on antigravity-68c54, or switch to Interactive Study Chart (zero image cost). (${msg.slice(0, 120)})`,
+          `Firebase App Check verification blocked this browser session. Reload in a standard browser and try again. ${info.summary}`,
         );
       }
-      if (/app check|401/i.test(msg)) {
+      if (info.isBillingOrQuota) {
         throw new Error(
-          `Firebase App Check verification blocked this browser session. Reload in a standard browser and try again. (${msg.slice(0, 120)})`,
+          `AI image model (${candidate}) returned a billing or quota error. Confirm Firebase Blaze billing and AI Studio prepayment credits on antigravity-68c54, or switch to Interactive Study Chart (zero image cost). ${info.summary}`,
         );
       }
+      if (info.isPermission) {
+        throw new Error(
+          `AI image model (${candidate}) denied access for this project configuration. ${info.summary}`,
+        );
+      }
+      imgAttempts.push(`${candidate}: ${info.summary}`);
     }
   }
 
   if (!imgData) {
-    const errMsg = lastImgErr instanceof Error ? lastImgErr.message : '';
     throw new Error(
-      errMsg
-        ? `Could not render Study Bible plate: ${errMsg.slice(0, 150)}`
+      imgAttempts.length > 0
+        ? `Could not render Study Bible plate: ${imgAttempts.join(' | ')}`
         : 'The image model did not return artwork for this passage. Try switching to Interactive Study Chart or refining your focus note.',
     );
   }
@@ -895,6 +911,9 @@ export async function refineStudyPlateResource(
   if (!runtime.ready || !runtime.app) {
     throw new Error('Reconnect to Firebase AI to refine this Study Bible plate.');
   }
+  if (!runtime.imageGenEnabled) {
+    throw new Error('On-demand AI image generation is currently paused by site configuration.');
+  }
 
   const quota = getDailyVisualQuota(runtime.imageDailyLimit);
   if (quota.remaining < 1) {
@@ -914,13 +933,15 @@ export async function refineStudyPlateResource(
   const currentBlob = await loadVisualBlob(key);
 
   const ai = getAI(runtime.app, { backend: new GoogleAIBackend() });
-  const imageModelName = runtime.imageModel || DEFAULT_IMAGE_MODEL;
-  const imageModel = getGenerativeModel(ai, {
-    model: imageModelName,
-    generationConfig: {
-      responseModalities: [ResponseModality.TEXT, ResponseModality.IMAGE],
+  const imageCandidates = buildImageModelCandidates(runtime.imageModel);
+  // Omit aspectRatio during conversational edit so existing plate proportions are preserved;
+  // lock imageSize: '1K' (~$0.0336/img vs 2K ~$0.0504/img).
+  const refineGenerationConfig: ImageGenerationConfig = {
+    responseModalities: [ResponseModality.IMAGE],
+    imageConfig: {
+      imageSize: '1K',
     },
-  });
+  };
 
   const parts: Part[] = [];
   if (currentBlob) {
@@ -944,21 +965,59 @@ export async function refineStudyPlateResource(
     });
   }
 
-  const imgRes = await imageModel.generateContent({
-    contents: [{ role: 'user', parts }],
-  });
-  const firstImg = imgRes.response
-    .inlineDataParts()
-    ?.find((p) => p.inlineData.mimeType?.toLowerCase().startsWith('image/'));
+  let imageModelName = imageCandidates[0];
+  let refinedImg: { data: string; mimeType: string } | null = null;
+  const refineAttempts: string[] = [];
 
-  if (!firstImg?.inlineData?.data) {
-    throw new Error('The image model did not return a refined plate. Try rephrasing your note.');
+  for (const candidate of imageCandidates) {
+    try {
+      const imageModel = getGenerativeModel(ai, {
+        model: candidate,
+        generationConfig: refineGenerationConfig,
+      });
+      const imgRes = await imageModel.generateContent({
+        contents: [{ role: 'user', parts }],
+      });
+      const extracted = extractImageInlinePart(imgRes.response);
+      if (extracted.inlineData) {
+        refinedImg = extracted.inlineData;
+        imageModelName = candidate;
+        break;
+      }
+      refineAttempts.push(`${candidate}: ${extracted.noImageReason || 'No inline image returned.'}`);
+    } catch (err) {
+      const info = formatFirebaseAiError(err);
+      if (info.isAppCheck) {
+        throw new Error(
+          `Firebase App Check verification blocked this browser session. Reload in a standard browser and try again. ${info.summary}`,
+        );
+      }
+      if (info.isBillingOrQuota) {
+        throw new Error(
+          `AI image model (${candidate}) returned a billing or quota error during plate refinement. Confirm Firebase Blaze billing and AI Studio prepayment credits on antigravity-68c54. ${info.summary}`,
+        );
+      }
+      if (info.isPermission) {
+        throw new Error(
+          `AI image model (${candidate}) denied access during plate refinement. ${info.summary}`,
+        );
+      }
+      refineAttempts.push(`${candidate}: ${info.summary}`);
+    }
+  }
+
+  if (!refinedImg) {
+    throw new Error(
+      refineAttempts.length > 0
+        ? `Could not refine Study Bible plate: ${refineAttempts.join(' | ')}`
+        : 'The image model did not return a refined plate. Try rephrasing your note.',
+    );
   }
 
   incrementDailyVisualQuota(1);
   if (options?.signal?.aborted) throw new Error('Refinement cancelled.');
 
-  const rawBlob = base64ToBlob(firstImg.inlineData.data, firstImg.inlineData.mimeType || 'image/png');
+  const rawBlob = base64ToBlob(refinedImg.data, refinedImg.mimeType);
   const webpBlob = await compressToWebp(rawBlob);
 
   let hotspots = existing.hotspots;
@@ -994,6 +1053,7 @@ export async function refineStudyPlateResource(
   const updated: CustomStudyResourceRecord = {
     ...existing,
     hotspots,
+    generatedModel: imageModelName,
     updatedAt: new Date().toISOString(),
   };
 

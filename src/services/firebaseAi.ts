@@ -1,5 +1,13 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
-import { getAI, getGenerativeModel, GoogleAIBackend } from 'firebase/ai';
+import {
+  FinishReason,
+  getAI,
+  getGenerativeModel,
+  GoogleAIBackend,
+  type GenerateContentResponse,
+  type GenerationConfig,
+  type ImageConfig,
+} from 'firebase/ai';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import { fetchAndActivate, getRemoteConfig, getString } from 'firebase/remote-config';
 import { formatSeconds } from '../data';
@@ -17,11 +25,577 @@ import {
 } from './localRag';
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
-export const DEFAULT_IMAGE_MODEL = 'gemini-nano-banana-2.1';
+export const DEFAULT_IMAGE_MODEL = 'gemini-nano-banana-3';
 export const DEFAULT_IMAGE_DAILY_LIMIT = 50;
-const FALLBACK_GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.8-flash'];
+export const FALLBACK_GEMINI_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-4-hydrogen',
+  'gemini-3.8-flash',
+] as const;
+export const FALLBACK_IMAGE_MODELS = [
+  'gemini-nano-banana-3',
+  'gemini-nano-banana-2.1',
+  'gemini-3.1-flash-image',
+] as const;
 // Public client-side reCAPTCHA Enterprise Web site key (overridable via Remote Config)
 const DEFAULT_RECAPTCHA_SITE_KEY = '6Lc6JUMuAAAAAKiT8YH4mbCnee_qDsmuZmz15_Cj';
+
+export type ImageGenerationConfig = GenerationConfig & {
+  imageConfig?: ImageConfig;
+};
+
+export interface FormattedAiError {
+  status?: number;
+  statusText?: string;
+  code?: string;
+  reason?: string;
+  cleanMessage: string;
+  summary: string;
+  isAppCheck: boolean;
+  isBillingOrQuota: boolean;
+  isPermission: boolean;
+  isModelNotFound: boolean;
+}
+
+/**
+ * Returns a deduplicated ordered list of image models, prioritizing Remote Config /
+ * caller preference first, then flagship Nano Banana 3 -> 2.1 -> 3.1 Flash Image.
+ */
+export function buildImageModelCandidates(preferred?: string): string[] {
+  const ordered = [preferred?.trim() || DEFAULT_IMAGE_MODEL, ...FALLBACK_IMAGE_MODELS];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const model of ordered) {
+    if (!model || seen.has(model)) continue;
+    seen.add(model);
+    out.push(model);
+  }
+  return out;
+}
+
+export interface PromptFeedbackLike {
+  blockReason?: string;
+  blockReasonMessage?: string;
+  safetyRatings?: unknown;
+}
+
+export type ImageResponseLike = Pick<GenerateContentResponse, 'candidates'> & {
+  promptFeedback?: PromptFeedbackLike | GenerateContentResponse['promptFeedback'] | null;
+  /**
+   * `@firebase/ai@2.16.0` `GoogleAIMapper.mapGenerateContentResponse()` maps
+   * `googleAIResponse.promptFeedback` onto `response.prompt` instead of `response.promptFeedback`.
+   */
+  prompt?: PromptFeedbackLike | GenerateContentResponse['promptFeedback'] | null;
+  text?: () => string;
+  inlineDataParts?: () =>
+    | Array<{ inlineData?: { data?: string; mimeType?: string }; thought?: boolean }>
+    | undefined;
+};
+
+export interface ExtractedImageInlinePart {
+  inlineData?: { data: string; mimeType: string };
+  noImageReason?: string;
+  finishReason?: string;
+  isSafety?: boolean;
+}
+
+/**
+ * Mirrors `@firebase/ai@2.16.0`'s full `badFinishReasons` list so blocked, recited,
+ * malformed, or non-image candidates never leak partial or draft `inlineData`.
+ */
+const BAD_IMAGE_FINISH_REASONS: ReadonlySet<string> = new Set([
+  FinishReason.RECITATION,
+  FinishReason.SAFETY,
+  FinishReason.BLOCKLIST,
+  FinishReason.PROHIBITED_CONTENT,
+  FinishReason.SPII,
+  FinishReason.MALFORMED_FUNCTION_CALL,
+  FinishReason.IMAGE_SAFETY,
+  FinishReason.IMAGE_PROHIBITED_CONTENT,
+  FinishReason.IMAGE_OTHER,
+  FinishReason.NO_IMAGE,
+  FinishReason.IMAGE_RECITATION,
+  FinishReason.LANGUAGE,
+  FinishReason.UNEXPECTED_TOOL_CALL,
+  FinishReason.TOO_MANY_TOOL_CALLS,
+  FinishReason.MISSING_THOUGHT_SIGNATURE,
+  FinishReason.MALFORMED_RESPONSE,
+]);
+
+interface AiErrorDetailLike {
+  reason?: string;
+  domain?: string;
+  message?: string;
+  metadata?: Record<string, unknown>;
+}
+
+interface AiErrorLike {
+  message?: string;
+  code?: string;
+  customErrorData?: {
+    status?: number;
+    statusText?: string;
+    errorDetails?: AiErrorDetailLike[];
+    response?: ImageResponseLike;
+  };
+  customData?: {
+    status?: number;
+    statusText?: string;
+    errorDetails?: AiErrorDetailLike[];
+    response?: ImageResponseLike;
+  };
+}
+
+function safeGet<T>(fn: () => T): T | undefined {
+  try {
+    return fn();
+  } catch {
+    return undefined;
+  }
+}
+
+function getPromptFeedback(
+  response: ImageResponseLike | null | undefined,
+): PromptFeedbackLike | null | undefined {
+  const pf = safeGet(() => response?.promptFeedback) as PromptFeedbackLike | null | undefined;
+  if (pf && safeGet(() => pf.blockReason)) return pf;
+  const prompt = safeGet(() => response?.prompt) as PromptFeedbackLike | null | undefined;
+  if (prompt && safeGet(() => prompt.blockReason)) return prompt;
+  return pf ?? prompt;
+}
+
+function extractRawErrorMessage(err: unknown): string {
+  if (err == null) return 'Unknown AI error';
+  if (typeof err === 'string') {
+    const trimmed = err.trim();
+    return trimmed && trimmed !== '[object Object]' ? trimmed : 'Unknown AI error';
+  }
+  if (safeGet(() => err instanceof Error) === true) {
+    const msg = safeGet(() => (err as Error).message);
+    const trimmed = typeof msg === 'string' ? msg.trim() : '';
+    return trimmed && trimmed !== '[object Object]' ? trimmed : 'Unknown AI error';
+  }
+  if (typeof err === 'object') {
+    const msg = safeGet(() => (err as { message?: unknown }).message);
+    if (typeof msg === 'string') {
+      const trimmed = msg.trim();
+      if (trimmed && trimmed !== '[object Object]') return trimmed;
+    }
+  }
+  const coerced = safeGet(() => String(err).trim());
+  if (coerced && coerced !== '[object Object]') return coerced;
+  return 'Unknown AI error';
+}
+
+/**
+ * Extracts structured HTTP status, statusText, reason, and URL-stripped detail from
+ * Firebase AI Logic `AIError` objects so the ~143-char `firebasevertexai.googleapis.com`
+ * URL prefix never truncates actionable status codes or billing links.
+ */
+export function formatFirebaseAiError(err: unknown): FormattedAiError {
+  const errObj = (err && typeof err === 'object' ? err : {}) as AiErrorLike;
+  const rawCode = safeGet(() => errObj.code);
+  const code = typeof rawCode === 'string' && rawCode.trim() ? rawCode.trim() : undefined;
+  const meta =
+    safeGet(() => errObj.customErrorData) ?? safeGet(() => errObj.customData);
+
+  const isResponseError = code === 'response-error' || code === 'AI/response-error';
+  const metaResponse = safeGet(() => meta?.response);
+  if (isResponseError && metaResponse) {
+    const noImg = describeNoImageResponse(metaResponse);
+    return {
+      code,
+      reason: noImg.finishReason,
+      cleanMessage: noImg.detail,
+      summary: noImg.detail,
+      isAppCheck: false,
+      isBillingOrQuota: false,
+      isPermission: false,
+      isModelNotFound: false,
+    };
+  }
+
+  const rawMessage = extractRawErrorMessage(err);
+
+  const rawStatus = safeGet(() => meta?.status);
+  let status =
+    typeof rawStatus === 'number' && Number.isFinite(rawStatus) ? rawStatus : undefined;
+  const rawStatusText = safeGet(() => meta?.statusText);
+  let statusText =
+    typeof rawStatusText === 'string' && rawStatusText.trim()
+      ? rawStatusText.trim()
+      : undefined;
+
+  const rawDetails = safeGet(() => meta?.errorDetails);
+  const details: AiErrorDetailLike[] =
+    rawDetails && safeGet(() => Array.isArray(rawDetails)) === true ? rawDetails : [];
+  const detailsLen = safeGet(() => details.length) ?? 0;
+  let reason: string | undefined;
+  for (let i = 0; i < detailsLen; i++) {
+    const candidateReason = safeGet(() => {
+      const item = details[i];
+      return typeof item?.reason === 'string' ? item.reason.trim() : '';
+    });
+    if (candidateReason) {
+      reason = candidateReason;
+      break;
+    }
+  }
+
+  // Strip the long `AI: Error fetching from https://firebasevertexai.googleapis.com/...:generateContent: ` prefix
+  let stripped = rawMessage.replace(
+    /^(?:AI:\s*)?Error fetching from https?:\/\/\S+?:(?:\s+|$)/i,
+    '',
+  );
+  const strippedUrlPrefix = stripped !== rawMessage;
+
+  // Extract `[429 Too Many Requests]` or HTTP/2 empty-statusText `[429 ]` and remove redundant bracket prefix
+  const bracketMatch = stripped.match(/^\[(\d{3})(?:\s+([^\]]*))?\]\s*/);
+  if (bracketMatch) {
+    if (status === undefined) status = Number(bracketMatch[1]);
+    const trimmedBracketStatusText = bracketMatch[2]?.trim();
+    if (!statusText && trimmedBracketStatusText) {
+      statusText = trimmedBracketStatusText;
+    }
+    stripped = stripped.slice(bracketMatch[0].length);
+  }
+
+  // Strip trailing SDK code suffix like `(AI/fetch-error)` and internal response-body hints
+  stripped = stripped
+    .replace(/\s*\(AI\/[a-z0-9-]+\)\s*$/i, '')
+    .replace(/\.?\s*Response body stored in error\.response\b\.?/gi, '')
+    .trim();
+
+  // Detect standard gRPC status/reason tokens in message if errorDetails had no reason
+  if (!reason) {
+    const tokenMatch = stripped.match(
+      /\b(RESOURCE_EXHAUSTED|BILLING_DISABLED|PERMISSION_DENIED|UNAUTHENTICATED|NOT_FOUND|INVALID_ARGUMENT|FAILED_PRECONDITION)\b/,
+    );
+    if (tokenMatch) {
+      reason = tokenMatch[1];
+    } else if (status === 429 && /prepay|credit|quota|rate|exhausted/i.test(stripped)) {
+      reason = 'RESOURCE_EXHAUSTED';
+    }
+  }
+
+  // Preserve generous detail (up to 420 chars post-URL-strip) so full 429 prepay URLs survive intact
+  const cleanCandidate =
+    stripped ||
+    (status !== undefined || strippedUrlPrefix
+      ? statusText || reason || 'Request failed.'
+      : rawMessage);
+  const cleanMessage =
+    cleanCandidate.replace(/\s+/g, ' ').trim().slice(0, 420) || 'Unknown AI error';
+  const combined = `${status ?? ''} ${statusText ?? ''} ${code ?? ''} ${reason ?? ''} ${cleanMessage}`;
+
+  const isAppCheck =
+    status === 401 ||
+    /\bapp[\s-]?check\b|recaptcha|firebaseappcheck|UNAUTHENTICATED/i.test(combined);
+  const isNon5xx = status === undefined || status < 500;
+  const isBillingOrQuota =
+    !isAppCheck &&
+    (status === 402 ||
+      status === 429 ||
+      (isNon5xx &&
+        /\bbilling\b|\bquota\b|\bprepay(?:ment)?\b|\bprepaid\b|\bcredits?\b|RESOURCE_EXHAUSTED|BILLING_DISABLED|\bblaze\b|\b(?:spark|blaze|billing|pricing|free|paid)\s+plan\b/i.test(
+          combined,
+        )));
+  const isPermission = status === 403 && !isAppCheck && !isBillingOrQuota;
+  const isModelNotFound =
+    status === 404 ||
+    /\bNOT_FOUND\b|model\s+[^\s]+\s+is\s+not\s+found|is not found for API version/i.test(combined);
+
+  let prefix = '';
+  if (status !== undefined) {
+    prefix = `[HTTP ${status}${statusText ? ` ${statusText}` : ''}${reason ? ` · ${reason}` : ''}]`;
+  } else if (reason || code) {
+    prefix = `[${[code, reason].filter(Boolean).join(' · ')}]`;
+  }
+
+  const summary = prefix ? `${prefix} ${cleanMessage}` : cleanMessage;
+
+  return {
+    status,
+    statusText,
+    code,
+    reason,
+    cleanMessage,
+    summary,
+    isAppCheck,
+    isBillingOrQuota,
+    isPermission,
+    isModelNotFound,
+  };
+}
+
+/**
+ * Inspects a GenerateContentResponse that returned no inline image data and extracts
+ * actionable finishReason diagnostics (NO_IMAGE, IMAGE_SAFETY, SAFETY, etc.).
+ */
+export function describeNoImageResponse(
+  response: ImageResponseLike | null | undefined,
+): { finishReason?: string; isSafety: boolean; detail: string } {
+  const candidates = safeGet(() => response?.candidates);
+  const candidate =
+    safeGet(() => Array.isArray(candidates)) === true
+      ? safeGet(() => candidates?.[0])
+      : undefined;
+  const rawFinishReason = safeGet(() => candidate?.finishReason);
+  const finishReason =
+    typeof rawFinishReason === 'string' && rawFinishReason.trim()
+      ? rawFinishReason.trim()
+      : undefined;
+  const rawFinishMessage = safeGet(() => candidate?.finishMessage);
+  const finishMessage =
+    typeof rawFinishMessage === 'string' ? rawFinishMessage.trim() : undefined;
+
+  let modelText = '';
+  const textFn = safeGet(() => response?.text);
+  if (typeof textFn === 'function') {
+    const rawText = safeGet(() => textFn.call(response));
+    if (typeof rawText === 'string') {
+      modelText = rawText.trim().slice(0, 220);
+    }
+  }
+  if (!modelText) {
+    const candidateParts = safeGet(() => candidate?.content?.parts);
+    if (safeGet(() => Array.isArray(candidateParts)) === true && candidateParts) {
+      const partsLen = safeGet(() => candidateParts.length) ?? 0;
+      const textPieces: string[] = [];
+      for (let i = 0; i < partsLen; i++) {
+        const piece = safeGet(() => {
+          const p = candidateParts[i] as { text?: unknown; thought?: unknown } | null | undefined;
+          if (!p || p.thought === true) return '';
+          return typeof p.text === 'string' ? p.text : '';
+        });
+        if (piece) textPieces.push(piece);
+      }
+      modelText = textPieces.join('').trim().slice(0, 220);
+    }
+  }
+
+  const promptFeedback = getPromptFeedback(response);
+  const rawBlockReason = safeGet(() => promptFeedback?.blockReason);
+  const blockReason =
+    typeof rawBlockReason === 'string' && rawBlockReason.trim()
+      ? rawBlockReason.trim()
+      : undefined;
+
+  if ((!candidate || !finishReason) && blockReason) {
+    const rawBlockMsg = safeGet(() => promptFeedback?.blockReasonMessage);
+    const blockMsg = typeof rawBlockMsg === 'string' ? rawBlockMsg.trim() : undefined;
+    const isPromptSafety =
+      blockReason === 'SAFETY' ||
+      blockReason === 'PROHIBITED_CONTENT' ||
+      blockReason === 'BLOCKLIST';
+    return {
+      finishReason: blockReason,
+      isSafety: isPromptSafety,
+      detail: isPromptSafety
+        ? `[${blockReason}] Image blocked by safety filter${blockMsg ? `: ${blockMsg}` : '.'}`
+        : `[${blockReason}] ${blockMsg || 'Prompt was blocked.'}`,
+    };
+  }
+
+  const extra = finishMessage || modelText;
+
+  const isSafety =
+    finishReason === FinishReason.IMAGE_SAFETY ||
+    finishReason === FinishReason.IMAGE_PROHIBITED_CONTENT ||
+    finishReason === FinishReason.SAFETY ||
+    finishReason === FinishReason.PROHIBITED_CONTENT;
+
+  if (isSafety) {
+    return {
+      finishReason,
+      isSafety: true,
+      detail: `[${finishReason}] Image blocked by safety filter${extra ? `: ${extra}` : '.'}`,
+    };
+  }
+
+  if (finishReason === FinishReason.NO_IMAGE) {
+    return {
+      finishReason,
+      isSafety: false,
+      detail: `[NO_IMAGE] Model declined to render artwork${extra ? `: ${extra}` : '.'}`,
+    };
+  }
+
+  if (finishReason === FinishReason.IMAGE_RECITATION || finishReason === FinishReason.RECITATION) {
+    return {
+      finishReason,
+      isSafety: false,
+      detail: `[${finishReason}] Image blocked due to recitation${extra ? `: ${extra}` : '.'}`,
+    };
+  }
+
+  if (finishReason === FinishReason.BLOCKLIST) {
+    return {
+      finishReason,
+      isSafety: true,
+      detail: `[BLOCKLIST] Image blocked by blocklist filter${extra ? `: ${extra}` : '.'}`,
+    };
+  }
+
+  if (finishReason === FinishReason.SPII) {
+    return {
+      finishReason,
+      isSafety: true,
+      detail: `[SPII] Image blocked due to sensitive personal information${extra ? `: ${extra}` : '.'}`,
+    };
+  }
+
+  if (finishReason === FinishReason.IMAGE_OTHER) {
+    return {
+      finishReason,
+      isSafety: false,
+      detail: `[IMAGE_OTHER] Image generation stopped unexpectedly${extra ? `: ${extra}` : '.'}`,
+    };
+  }
+
+  const parts = [
+    finishReason ? `[${finishReason}]` : '',
+    extra || 'No inline image returned.',
+  ].filter(Boolean);
+  return {
+    finishReason,
+    isSafety: false,
+    detail: parts.join(' '),
+  };
+}
+
+/**
+ * Safely extracts the first non-thought inline image part from a Firebase AI `GenerateContentResponse`.
+ * In `@firebase/ai@2.16.0`, `response.inlineDataParts()` throws `AIError('response-error')`
+ * on bad finish reasons (`NO_IMAGE`, `IMAGE_SAFETY`, `IMAGE_RECITATION`, etc.), while
+ * `GoogleAIBackend` maps prompt blocks to `response.prompt` and thinking models may emit
+ * interim `{ thought: true }` draft images ahead of the final artwork.
+ */
+export function extractImageInlinePart(
+  response: ImageResponseLike | null | undefined,
+): ExtractedImageInlinePart {
+  const candidates = safeGet(() => response?.candidates);
+  const firstCandidate =
+    safeGet(() => Array.isArray(candidates)) === true
+      ? safeGet(() => candidates?.[0])
+      : undefined;
+  const rawFinishReason = safeGet(() => firstCandidate?.finishReason);
+  const firstFinishReason =
+    typeof rawFinishReason === 'string' && rawFinishReason.trim()
+      ? rawFinishReason.trim()
+      : undefined;
+  const promptFeedback = getPromptFeedback(response);
+  const rawPromptBlockReason = safeGet(() => promptFeedback?.blockReason);
+  const hasPromptBlock =
+    typeof rawPromptBlockReason === 'string' && rawPromptBlockReason.trim().length > 0;
+  const directParts = safeGet(() => firstCandidate?.content?.parts);
+  const hasDirectParts =
+    safeGet(() => Array.isArray(directParts)) === true &&
+    (safeGet(() => directParts?.length) ?? 0) > 0;
+
+  const isBlockedCandidate =
+    Boolean(firstFinishReason && BAD_IMAGE_FINISH_REASONS.has(firstFinishReason)) ||
+    (hasPromptBlock && (!firstCandidate || (!firstFinishReason && !hasDirectParts)));
+
+  if (isBlockedCandidate) {
+    const noImg = describeNoImageResponse(response);
+    return {
+      noImageReason: noImg.detail,
+      finishReason: noImg.finishReason,
+      isSafety: noImg.isSafety,
+    };
+  }
+
+  if (hasDirectParts && directParts) {
+    const directLen = safeGet(() => directParts.length) ?? 0;
+    for (let i = 0; i < directLen; i++) {
+      const part = safeGet(() => directParts[i]) as
+        | { inlineData?: { data?: string; mimeType?: string }; thought?: boolean }
+        | null
+        | undefined;
+      if (!part) continue;
+      if (safeGet(() => part.thought) === true) continue;
+      const inline = safeGet(() => part.inlineData);
+      const data = safeGet(() => inline?.data);
+      const mimeType = safeGet(() => inline?.mimeType);
+      if (
+        typeof data === 'string' &&
+        data &&
+        typeof mimeType === 'string' &&
+        mimeType.toLowerCase().startsWith('image/')
+      ) {
+        return {
+          inlineData: {
+            data,
+            mimeType: mimeType || 'image/jpeg',
+          },
+        };
+      }
+    }
+  }
+
+  let fallbackResponse: ImageResponseLike | null | undefined = response;
+  const inlineDataPartsFn = safeGet(() => response?.inlineDataParts);
+  if (typeof inlineDataPartsFn === 'function') {
+    try {
+      const inlineParts = inlineDataPartsFn.call(response);
+      if (safeGet(() => Array.isArray(inlineParts)) === true && inlineParts) {
+        const inlineLen = safeGet(() => inlineParts.length) ?? 0;
+        for (let i = 0; i < inlineLen; i++) {
+          const part = safeGet(() => inlineParts[i]) as
+            | { inlineData?: { data?: string; mimeType?: string }; thought?: boolean }
+            | null
+            | undefined;
+          if (!part) continue;
+          if (safeGet(() => part.thought) === true) continue;
+          const inline = safeGet(() => part.inlineData);
+          const data = safeGet(() => inline?.data);
+          const mimeType = safeGet(() => inline?.mimeType);
+          if (
+            typeof data === 'string' &&
+            data &&
+            typeof mimeType === 'string' &&
+            mimeType.toLowerCase().startsWith('image/')
+          ) {
+            return {
+              inlineData: {
+                data,
+                mimeType: mimeType || 'image/jpeg',
+              },
+            };
+          }
+        }
+      }
+    } catch (err) {
+      const errObj = (err && typeof err === 'object' ? err : {}) as AiErrorLike;
+      const rawErrCode = safeGet(() => errObj.code);
+      const errCode = typeof rawErrCode === 'string' ? rawErrCode.trim() : '';
+      const errResponse = (safeGet(() => errObj.customErrorData?.response) ??
+        safeGet(() => errObj.customData?.response)) as ImageResponseLike | undefined;
+      if (errCode === 'response-error' || errCode === 'AI/response-error' || errResponse) {
+        const errCandidates = safeGet(() => errResponse?.candidates);
+        const errHasCandidates =
+          safeGet(() => Array.isArray(errCandidates)) === true &&
+          (safeGet(() => errCandidates?.length) ?? 0) > 0;
+        const errPromptFeedback = getPromptFeedback(errResponse);
+        if (errHasCandidates || errPromptFeedback) {
+          fallbackResponse = errResponse;
+        } else if (!fallbackResponse && errResponse) {
+          fallbackResponse = errResponse;
+        }
+      } else {
+        throw err;
+      }
+    }
+  }
+
+  const noImg = describeNoImageResponse(fallbackResponse);
+  return {
+    noImageReason: noImg.detail,
+    finishReason: noImg.finishReason,
+    isSafety: noImg.isSafety,
+  };
+}
 
 interface FirebaseWebConfig {
   apiKey: string;

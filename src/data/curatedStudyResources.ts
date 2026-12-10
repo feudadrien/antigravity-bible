@@ -32,7 +32,7 @@ export const CURATED_STUDY_RESOURCES: CuratedStudyResource[] = [
       'Constructed of acacia wood overlaid inside and out with pure gold (Exodus 25:10-22), the Ark housed the stone tablets of the Ten Commandments, a golden pot of manna, and Aaron’s rod that budded (Hebrews 9:4). Its solid-gold lid—the mercy seat (kapporet)—featured two hammered cherubim facing inward with outstretched wings, where the high priest sprinkled atonement blood once a year on the Day of Atonement (Leviticus 16:14-15).',
     dimensions: '2.5 × 1.5 × 1.5 cubits · approx. 3.75 ft × 2.25 ft × 2.25 ft (1.14 × 0.68 × 0.68 m)',
     materialNote: 'Acacia wood overlaid with pure gold; solid gold mercy seat & cherubim',
-    imageSrc: '/assets/study-plates/ark-of-the-covenant.webp',
+    imageSrc: '/assets/study-plates/ark-of-the-covenant.webp?v=2',
     anchor: { chapterId: 'exodus-25', verseStart: 10, verseEnd: 22, label: 'Exodus 25:10-22' },
     relatedAnchors: [
       { chapterId: 'exodus-37', verseStart: 1, verseEnd: 9, label: 'Exodus 37:1-9' },
@@ -71,7 +71,7 @@ export const CURATED_STUDY_RESOURCES: CuratedStudyResource[] = [
       'The first furnishing encountered upon entering the Tabernacle courtyard, this hollow acacia-wood square altar was overlaid with bronze and fitted with four corner horns and an interior bronze grating halfway down (Exodus 27:1-8). Burnt, grain, peace, sin, and trespass offerings were brought here continually, with its fire kept burning without interruption (Leviticus 6:12-13).',
     dimensions: '5 × 5 × 3 cubits · approx. 7.5 ft × 7.5 ft × 4.5 ft (2.3 × 2.3 × 1.4 m)',
     materialNote: 'Hollow acacia-wood frame overlaid with bronze; bronze grate, rings & utensils',
-    imageSrc: '/assets/study-plates/altar-of-burnt-offering.webp',
+    imageSrc: '/assets/study-plates/altar-of-burnt-offering.webp?v=2',
     anchor: { chapterId: 'exodus-27', verseStart: 1, verseEnd: 8, label: 'Exodus 27:1-8' },
     relatedAnchors: [
       { chapterId: 'exodus-38', verseStart: 1, verseEnd: 7, label: 'Exodus 38:1-7' },
@@ -128,7 +128,7 @@ export const CURATED_STUDY_RESOURCES: CuratedStudyResource[] = [
       'Designed “for glory and for beauty” (Exodus 28:1-43), the High Priest’s vestments included a fine white linen tunic, a seamless blue robe trimmed with alternating woven pomegranates and gold bells, a richly embroidered ephod with two shoulder onyx stones engraved with Israel’s tribes, a square breastpiece holding 12 distinct gemstones (4 rows of 3) alongside the Urim and Thummim, and a linen turban bearing a gold plate inscribed “HOLINESS TO THE LORD” (Exodus 28:36).',
     dimensions: 'Breastpiece folded square: 1 span × 1 span (approx. 9 in × 9 in / 23 cm)',
     materialNote: 'Fine twined linen, gold thread, blue/purple/scarlet yarn, 12 engraved precious stones',
-    imageSrc: '/assets/study-plates/high-priest-garments.webp',
+    imageSrc: '/assets/study-plates/high-priest-garments.webp?v=2',
     anchor: { chapterId: 'exodus-28', verseStart: 1, verseEnd: 43, label: 'Exodus 28:1-43' },
     relatedAnchors: [
       { chapterId: 'exodus-39', verseStart: 1, verseEnd: 31, label: 'Exodus 39:1-31' },
@@ -165,7 +165,7 @@ export const CURATED_STUDY_RESOURCES: CuratedStudyResource[] = [
       'In first-century synagogues, Hebrew Scriptures were copied by hand onto stitched columns of treated sheepskin parchment (or papyrus) rolled around wooden handles—like the scroll of Isaiah handed to Jesus in Nazareth (Luke 4:16-20). Precious scrolls were preserved inside tall lidded clay jars, a practice confirmed both in Jeremiah 32:14 and by the Qumran Dead Sea Scrolls discoveries.',
     dimensions: 'Great Isaiah Scroll: ~24 ft (7.3 m) long × 10.5 in (27 cm) high across 54 columns',
     materialNote: 'Prepared sheepskin parchment, carbon ink, reed pen, turned wood rollers & terracotta jar',
-    imageSrc: '/assets/study-plates/ancient-torah-scroll.webp',
+    imageSrc: '/assets/study-plates/ancient-torah-scroll.webp?v=2',
     anchor: { chapterId: 'luke-4', verseStart: 16, verseEnd: 20, label: 'Luke 4:16-20' },
     relatedAnchors: [
       { chapterId: 'jeremiah-32', verseStart: 14, verseEnd: 14, label: 'Jeremiah 32:14' },
@@ -183,7 +183,7 @@ export const CURATED_STUDY_RESOURCES: CuratedStudyResource[] = [
       'The name Gethsemane (Matthew 26:36; Mark 14:32) means “oil press” (gat shemanim). First-century olive oil production used two stages: olives were crushed to pulp inside a circular carved limestone basin (yam) by an upright rolling millstone (memel), then packed into stacked woven hemp baskets pressed under a heavy timber beam weighted with carved limestone blocks until pure golden oil flowed into collecting jars.',
     dimensions: 'Crushing basin ~5–6 ft diameter; lever beam 12–18 ft with 300–600 lb stone weights',
     materialNote: 'Carved Judean limestone basin & weights, heavy timber beam, woven baskets',
-    imageSrc: '/assets/study-plates/first-century-olive-press.webp',
+    imageSrc: '/assets/study-plates/first-century-olive-press.webp?v=2',
     anchor: { chapterId: 'matthew-26', verseStart: 36, verseEnd: 42, label: 'Matthew 26:36-42' },
     relatedAnchors: [
       { chapterId: 'mark-14', verseStart: 32, verseEnd: 36, label: 'Mark 14:32-36' },
@@ -201,7 +201,7 @@ export const CURATED_STUDY_RESOURCES: CuratedStudyResource[] = [
       'Because Jewish purity law taught that carved limestone did not contract ritual uncleanness (unlike porous clay), large lathe-turned stone jars holding 20–30 gallons (“two or three firkins apiece,” John 2:6) were prized in 1st-century Galilee and Judea. Alongside them, palm-sized wheel-made Herodian clay oil lamps burned olive oil through linen wicks, illustrating Jesus’ parables of watchfulness (Matthew 25:1-13; Psalm 119:105).',
     dimensions: 'Stone purification jars: 20–30 gal (75–115 L); Herodian lamp: ~3.5 in (9 cm) long',
     materialNote: 'Lathe-turned chalky Judean limestone vessels; wheel-made terracotta clay lamps',
-    imageSrc: '/assets/study-plates/stone-water-jars-lamp.webp',
+    imageSrc: '/assets/study-plates/stone-water-jars-lamp.webp?v=2',
     anchor: { chapterId: 'john-2', verseStart: 6, verseEnd: 10, label: 'John 2:6-10' },
     relatedAnchors: [
       { chapterId: 'matthew-25', verseStart: 1, verseEnd: 10, label: 'Matthew 25:1-10' },

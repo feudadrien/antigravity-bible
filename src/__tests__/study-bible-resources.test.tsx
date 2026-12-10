@@ -183,9 +183,25 @@ describe('Study Bible Visual Reference Resources (Illustrations, Maps, Diagrams,
     expect(illustrations).toHaveLength(12);
     for (const plate of illustrations) {
       expect(plate.imageSrc).toBeTruthy();
-      const absPath = path.join(PUBLIC_DIR, plate.imageSrc!.replace(/^\//, ''));
+      const cleanRel = plate.imageSrc!.split('?')[0].replace(/^\//, '');
+      const absPath = path.join(PUBLIC_DIR, cleanRel);
       expect(fs.existsSync(absPath)).toBe(true);
       expect(fs.statSync(absPath).size).toBeGreaterThan(4096);
+      const header = fs.readFileSync(absPath).subarray(0, 12).toString('ascii');
+      expect(header.startsWith('RIFF') && header.slice(8, 12) === 'WEBP').toBe(true);
+    }
+
+    const upgradedIds = [
+      'illus-ancient-scroll',
+      'illus-altar-of-burnt-offering',
+      'illus-olive-press',
+      'illus-high-priest-garments',
+      'illus-stone-jars-lamp',
+      'illus-ark-of-the-covenant',
+    ];
+    for (const id of upgradedIds) {
+      const plate = illustrations.find((r) => r.id === id);
+      expect(plate?.imageSrc).toMatch(/\?v=2$/);
     }
   });
 
