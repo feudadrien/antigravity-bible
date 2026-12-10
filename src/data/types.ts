@@ -557,3 +557,207 @@ export interface SavedBibleVisual {
   createdAt: string;
 }
 
+/* Study Bible Reference Resources (Maps, Diagrams, Artifact Illustrations, Charts & Profiles) */
+
+export type StudyResourceCategory =
+  | 'map'
+  | 'diagram'
+  | 'illustration'
+  | 'chart'
+  | 'profile';
+
+export interface StudyResourceAnchor {
+  chapterId: string;
+  verseStart?: number;
+  verseEnd?: number;
+  label: string;
+}
+
+export interface StudyDiagramHotspot {
+  id: string;
+  num: number;
+  label: string;
+  x: number;
+  y: number;
+  summary: string;
+  refs: string[];
+}
+
+export interface StudyChartRow {
+  period?: string;
+  title: string;
+  detail: string;
+  refs: string[];
+  badge?: string;
+}
+
+export type MapRegionOverlayId =
+  | 'herod-tetrarchies'
+  | 'twelve-tribes'
+  | 'near-east-persia'
+  | 'paul-journeys'
+  | 'solomon-jerusalem'
+  | 'exodus-sinai'
+  | 'judea-samaria'
+  | 'seven-churches'
+  | 'united-monarchy'
+  | 'divided-kingdom';
+
+export type StudyDiagramKey =
+  | 'tabernacle-plan'
+  | 'solomon-temple'
+  | 'herod-temple'
+  | 'camp-of-israel'
+  | 'jerusalem-solomon'
+  | 'armor-of-god'
+  | 'noahs-ark'
+  | 'feasts-calendar';
+
+export interface CuratedStudyMapConfig {
+  bounds: { minLat: number; maxLat: number; minLon: number; maxLon: number };
+  era: string;
+  regionOverlayId?: MapRegionOverlayId;
+  featuredPlaceNames: string[];
+  routes?: { label: string; color: string; dashed?: boolean; points: [number, number][] }[];
+  legend?: { label: string; color: string }[];
+  customPins?: {
+    id: string;
+    name: string;
+    lat: number;
+    lon: number;
+    role?: string;
+    refs?: string[];
+    major?: boolean;
+  }[];
+}
+
+export interface CuratedStudyResource {
+  id: string;
+  category: Exclude<StudyResourceCategory, 'profile'>;
+  title: string;
+  subtitle?: string;
+  summary: string;
+  anchor: StudyResourceAnchor;
+  relatedAnchors: StudyResourceAnchor[];
+  tags: string[];
+  mapConfig?: CuratedStudyMapConfig;
+  diagramKey?: StudyDiagramKey;
+  hotspots?: StudyDiagramHotspot[];
+  imageSrc?: string;
+  dimensions?: string;
+  materialNote?: string;
+  chartLayout?: 'timeline' | 'table' | 'grid';
+  chartColumns?: string[];
+  chartRows?: StudyChartRow[];
+}
+
+export interface BiblicalPlaceRecord {
+  id: string;
+  name: string;
+  type: string;
+  lat: number;
+  lon: number;
+  modernName?: string;
+  confidence?: string;
+  comment?: string;
+  verseCount: number;
+  sampleRefs: string[];
+}
+
+export interface BibleGeoIndexFile {
+  version: number;
+  hash: string;
+  stats: {
+    places: number;
+    books: number;
+    chapters: number;
+    verses: number;
+  };
+  places: Record<string, BiblicalPlaceRecord>;
+  byChapter: Record<string, string[]>;
+  byVerse: Record<string, string[]>;
+}
+
+export interface BiblicalPersonProfile {
+  id: string;
+  name: string;
+  title?: string;
+  gender?: string;
+  era?: string;
+  birthYear?: string;
+  deathYear?: string;
+  anchorRef: string;
+  anchorChapterId: string;
+  anchorVerse: number;
+  bio: string;
+  fatherId?: string;
+  motherId?: string;
+  spouseIds?: string[];
+  childIds?: string[];
+  verseCount: number;
+  keyRefs: string[];
+}
+
+export interface BiblePeopleIndexFile {
+  version: number;
+  hash: string;
+  stats: {
+    people: number;
+    books: number;
+    chapters: number;
+    verses: number;
+  };
+  order: string[];
+  people: Record<string, BiblicalPersonProfile>;
+  byChapter: Record<string, string[]>;
+  byVerse: Record<string, string[]>;
+}
+
+export interface BiblicalTimelineEvent {
+  id: string;
+  title: string;
+  year: number | null;
+  yearLabel: string;
+  duration?: string;
+  era: string;
+  anchorRef: string;
+  anchorChapterId: string;
+  anchorVerse: number;
+  refs: string[];
+  chapters: string[];
+}
+
+export interface BibleTimelineIndexFile {
+  version: number;
+  hash: string;
+  stats: {
+    events: number;
+    books: number;
+    chapters: number;
+  };
+  events: BiblicalTimelineEvent[];
+  byBook: Record<string, string[]>;
+  byChapter: Record<string, string[]>;
+}
+
+export interface BibleResourcesCompactMap {
+  version: number;
+  hashes: {
+    geo: string;
+    people: string;
+    timeline: string;
+  };
+  stats: {
+    places: number;
+    people: number;
+    events: number;
+    geoChapters: number;
+    peopleChapters: number;
+    timelineChapters: number;
+  };
+  geoChapters: Record<string, number>;
+  peopleChapters: Record<string, number>;
+  timelineChapters: Record<string, number>;
+}
+
+

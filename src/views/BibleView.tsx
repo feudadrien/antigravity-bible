@@ -1,16 +1,21 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  BarChart3,
   BookOpen,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  Image as ImageIcon,
+  Compass,
+  Frame,
+  Layers,
+  MapPin,
   MessageSquare,
   Play,
   Search,
   Sparkles,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import {
@@ -34,18 +39,46 @@ import {
   lookupStrongsEntry,
   parseScriptureRef,
 } from '../data/bibleLoader';
+import {
+  buildDynamicBookTimelineResource,
+  buildDynamicChapterMapResource,
+  getCachedGeoIndex,
+  getCachedPeopleIndex,
+  getCachedTimelineIndex,
+  getCategoryLabel,
+  getCuratedResourcesForChapter,
+  getCuratedResourcesForVerse,
+  getCuratedResourcesStartingAtVerse,
+  getPeopleForChapter,
+  getPeopleForVerse,
+  getPlacesForChapter,
+  getPlacesForVerse,
+  getTimelineEventsForBook,
+  loadBibleGeoIndex,
+  loadBiblePeopleIndex,
+  loadBibleTimelineIndex,
+} from '../data/resourcesLoader';
 import type {
   ActiveVideoState,
   BibleBookData,
+  BibleGeoIndexFile,
+  BiblePeopleIndexFile,
   BibleTeachingsIndexFile,
+  BibleTimelineIndexFile,
   BibleVerse,
+  CuratedStudyResource,
   HighlightCategory,
   PhraseHighlight,
   StrongsEntry,
+  StudyResourceCategory,
 } from '../data/types';
 import { type BibleSearchHit, searchBibleVerses } from '../services/searchClient';
 import { useStore } from '../state/store';
-import { BibleVisualizerModal } from '../components/BibleVisualizerModal';
+import {
+  type ActiveStudyResourceItem,
+  StudyResourceModal,
+} from '../components/StudyResourceModal';
+import { StudyResourcesDrawer } from '../components/StudyResourcesDrawer';
 import { VideoPlayer } from '../components/VideoPlayer';
 
 interface BibleViewProps {
@@ -58,6 +91,7 @@ interface BibleViewProps {
   onAskPrompt: (prompt: string) => void;
   onDockVideo: (video: ActiveVideoState) => void;
   onOpenWatch: (videoId: string, seconds?: number) => void;
+  onOpenScripture?: (ref: string) => void;
   onOpenJournalVisuals?: () => void;
 }
 
@@ -144,7 +178,7 @@ export const BibleView: React.FC<BibleViewProps> = ({
   onAskPrompt,
   onDockVideo,
   onOpenWatch,
-  onOpenJournalVisuals,
+  onOpenScripture,
 }) => {
   const {
     state,
@@ -166,8 +200,16 @@ export const BibleView: React.FC<BibleViewProps> = ({
   const [teachingsIndex, setTeachingsIndex] = useState<BibleTeachingsIndexFile | null>(() =>
     getCachedBibleTeachingsIndex(),
   );
+  const [geoIndex, setGeoIndex] = useState<BibleGeoIndexFile | null>(() => getCachedGeoIndex());
+  const [peopleIndex, setPeopleIndex] = useState<BiblePeopleIndexFile | null>(() =>
+    getCachedPeopleIndex(),
+  );
+  const [timelineIndex, setTimelineIndex] = useState<BibleTimelineIndexFile | null>(() =>
+    getCachedTimelineIndex(),
+  );
+
   const [activeVerseNum, setActiveVerseNum] = useState<number>(selectedVerse || 1);
-  const [sidebarTab, setSidebarTab] = useState<'teaching' | 'word'>(
+  const [sidebarTab, setSidebarTab] = useState<'teaching' | 'visuals' | 'word'>(
     selectedStrongs ? 'word' : 'teaching',
   );
   const [teacherFilter, setTeacherFilter] = useState<string>('All');
@@ -188,8 +230,12 @@ export const BibleView: React.FC<BibleViewProps> = ({
   const [searchTotal, setSearchTotal] = useState(0);
   const [searching, setSearching] = useState(false);
 
-  const [visualizerOpen, setVisualizerOpen] = useState(false);
-  const [visualizerScope, setVisualizerScope] = useState<'verse' | 'range' | 'chapter'>('verse');
+  const [resourcesDrawerOpen, setResourcesDrawerOpen] = useState(false);
+  const [resourcesInitialCat, setResourcesInitialCat] = useState<StudyResourceCategory | null>(
+    null,
+  );
+  const [activeResource, setActiveResource] = useState<ActiveStudyResourceItem | null>(null);
+  const [resourceOpenedFromDrawer, setResourceOpenedFromDrawer] = useState(false);
 
   const [noteDraft, setNoteDraft] = useState('');
   const [selectedPhrase, setSelectedPhrase] = useState<{
@@ -200,10 +246,6 @@ export const BibleView: React.FC<BibleViewProps> = ({
   } | null>(null);
 
   const taughtMap = useMemo(() => getTaughtChaptersMap(), []);
-  const chapterSavedVisualsCount = useMemo(
-    () => state.savedVisuals.filter((v) => v.chapterId === chapterId).length,
-    [state.savedVisuals, chapterId],
-  );
 
   useEffect(() => {
     let active = true;
@@ -216,10 +258,122 @@ export const BibleView: React.FC<BibleViewProps> = ({
           // Graceful fallback to curated notes + compact map if offline before first cache
         });
     }
+    if (!geoIndex) {
+      loadBibleGeoIndex()
+        .then((idx) => {
+          if (active) setGeoIndex(idx);
+        })
+        .catch(() => {});
+    }
+    if (!peopleIndex) {
+      loadBiblePeopleIndex()
+        .then((idx) => {
+          if (active) setPeopleIndex(idx);
+        })
+        .catch(() => {});
+    }
+    if (!timelineIndex) {
+      loadBibleTimelineIndex()
+        .then((idx) => {
+          if (active) setTimelineIndex(idx);
+        })
+        .catch(() => {});
+    }
     return () => {
       active = false;
     };
-  }, [teachingsIndex]);
+  }, [teachingsIndex, geoIndex, peopleIndex, timelineIndex]);
+
+  const chapterCuratedResources = useMemo(
+    () => getCuratedResourcesForChapter(chapterId),
+    [chapterId],
+  );
+  const verseCuratedResources = useMemo(
+    () => getCuratedResourcesForVerse(chapterId, activeVerseNum),
+    [chapterId, activeVerseNum],
+  );
+  const chapterPlaces = useMemo(
+    () => getPlacesForChapter(chapterId, geoIndex),
+    [chapterId, geoIndex],
+  );
+  const versePlaces = useMemo(
+    () => getPlacesForVerse(chapterId, activeVerseNum, geoIndex),
+    [chapterId, activeVerseNum, geoIndex],
+  );
+  const versePlaceIdSet = useMemo(() => new Set(versePlaces.map((p) => p.id)), [versePlaces]);
+  const chapterPeople = useMemo(
+    () => getPeopleForChapter(chapterId, peopleIndex),
+    [chapterId, peopleIndex],
+  );
+  const versePeople = useMemo(
+    () => getPeopleForVerse(chapterId, activeVerseNum, peopleIndex),
+    [chapterId, activeVerseNum, peopleIndex],
+  );
+  const bookEvents = useMemo(
+    () => getTimelineEventsForBook(bookMeta.slug, timelineIndex),
+    [bookMeta.slug, timelineIndex],
+  );
+  const dynamicChapterMap = useMemo(
+    () =>
+      buildDynamicChapterMapResource(
+        chapterId,
+        bookMeta.name,
+        safeChapter,
+        chapterPlaces,
+        versePlaces,
+      ),
+    [chapterId, bookMeta.name, safeChapter, chapterPlaces, versePlaces],
+  );
+  const dynamicBookTimeline = useMemo(
+    () => buildDynamicBookTimelineResource(bookMeta.slug, bookMeta.name, chapterId, bookEvents),
+    [bookMeta.slug, bookMeta.name, chapterId, bookEvents],
+  );
+
+  // Ordered visual study plates for the active verse + chapter (curated first, then auto-atlas & chronology)
+  const chapterVisualResources = useMemo<CuratedStudyResource[]>(() => {
+    const out: CuratedStudyResource[] = [...chapterCuratedResources];
+    const hasCuratedMap = out.some((r) => r.category === 'map');
+    if (dynamicChapterMap && (!hasCuratedMap || chapterPlaces.length > 0)) {
+      out.push(dynamicChapterMap);
+    }
+    const hasCuratedChart = out.some((r) => r.category === 'chart');
+    if (dynamicBookTimeline && !hasCuratedChart) {
+      out.push(dynamicBookTimeline);
+    }
+    return out;
+  }, [chapterCuratedResources, dynamicChapterMap, chapterPlaces.length, dynamicBookTimeline]);
+
+  // Featured visuals directly tied to the clicked verse (falls back cleanly to chapter map/plates if verse has places)
+  const activeVerseVisualCards = useMemo<CuratedStudyResource[]>(() => {
+    const list: CuratedStudyResource[] = [...verseCuratedResources];
+    const hasMap = list.some((r) => r.category === 'map');
+    if (!hasMap && versePlaces.length > 0) {
+      const chMap = chapterCuratedResources.find((r) => r.category === 'map') || dynamicChapterMap;
+      if (chMap) list.push(chMap);
+    }
+    return list;
+  }, [verseCuratedResources, versePlaces.length, chapterCuratedResources, dynamicChapterMap]);
+
+  const totalChapterVisualsCount =
+    chapterVisualResources.length + (chapterPeople.length > 0 ? 1 : 0);
+
+  const openResourceItem = (item: ActiveStudyResourceItem, fromDrawer = false) => {
+    setResourceOpenedFromDrawer(fromDrawer);
+    if (fromDrawer) setResourcesDrawerOpen(false);
+    setActiveResource(item);
+  };
+
+  const handleOpenRefFromResource = (ref: string) => {
+    if (onOpenScripture) {
+      onOpenScripture(ref);
+      return;
+    }
+    const parsed = parseScriptureRef(ref);
+    if (parsed) {
+      setActiveResource(null);
+      onNavigateBible(parsed.bookSlug, parsed.chapter, parsed.verseStart ?? undefined);
+    }
+  };
 
   useEffect(() => {
     if (!pickerOpen && !searchOpen) return;
@@ -450,14 +604,13 @@ export const BibleView: React.FC<BibleViewProps> = ({
           <button
             type="button"
             className="btn secondary sm"
-            aria-label={`Visualize ${bookMeta.name} ${safeChapter}`}
-            disabled={loadingBook || verses.length === 0}
+            aria-label="Open Study Bible Resources (Maps, Diagrams, Illustrations, Charts, Profiles)"
             onClick={() => {
-              setVisualizerScope(verses.length >= 4 ? 'chapter' : 'verse');
-              setVisualizerOpen(true);
+              setResourcesInitialCat(null);
+              setResourcesDrawerOpen(true);
             }}
           >
-            <ImageIcon size={14} /> Visualize chapter
+            <Compass size={14} /> Resources
           </button>
 
           <span className="pill-badge mono">KJV</span>
@@ -471,6 +624,14 @@ export const BibleView: React.FC<BibleViewProps> = ({
             onClick={() => setBiblePreferences({ showTeachings: !state.showTeachings })}
           >
             Apostles&apos; Teachings
+          </button>
+          <button
+            type="button"
+            className={`chip ${state.showStudyVisuals ? 'active' : ''}`}
+            aria-pressed={state.showStudyVisuals}
+            onClick={() => setBiblePreferences({ showStudyVisuals: !state.showStudyVisuals })}
+          >
+            Study visuals
           </button>
           <button
             type="button"
@@ -638,6 +799,15 @@ export const BibleView: React.FC<BibleViewProps> = ({
                 const hl = state.bibleHighlights[`${chapterId}:${v.v}`];
                 const hasNote = Boolean(state.verseNotes[`${chapterId}:${v.v}`]);
                 const ph = state.phraseHighlights.filter((p) => p.verseKey === `${chapterId}:${v.v}`);
+                const vCurated = state.showStudyVisuals
+                  ? getCuratedResourcesStartingAtVerse(chapterId, v.v)
+                  : [];
+                const vPlaces = state.showStudyVisuals
+                  ? getPlacesForVerse(chapterId, v.v, geoIndex)
+                  : [];
+                const primaryCurated = vCurated[0];
+                const showGeoBadge =
+                  state.showStudyVisuals && !primaryCurated && vPlaces.length > 0 && Boolean(dynamicChapterMap);
 
                 return (
                   <div
@@ -661,6 +831,52 @@ export const BibleView: React.FC<BibleViewProps> = ({
                         },
                       )}
                     </span>
+                    {primaryCurated && (
+                      <button
+                        type="button"
+                        className="bb-visual-pill"
+                        title={`Open ${getCategoryLabel(primaryCurated.category)}: ${primaryCurated.title}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveVerseNum(v.v);
+                          openResourceItem({ kind: 'curated', resource: primaryCurated }, false);
+                        }}
+                      >
+                        {primaryCurated.category === 'illustration' ? (
+                          <Frame size={11} />
+                        ) : primaryCurated.category === 'diagram' ? (
+                          <Layers size={11} />
+                        ) : primaryCurated.category === 'map' ? (
+                          <Compass size={11} />
+                        ) : (
+                          <BarChart3 size={11} />
+                        )}
+                        <span>
+                          {primaryCurated.category === 'illustration'
+                            ? 'Illustration'
+                            : primaryCurated.category === 'diagram'
+                              ? 'Diagram'
+                              : primaryCurated.category === 'map'
+                                ? 'Map'
+                                : 'Timeline'}
+                        </span>
+                      </button>
+                    )}
+                    {showGeoBadge && dynamicChapterMap && (
+                      <button
+                        type="button"
+                        className="bb-visual-pill bb-visual-pill--map"
+                        title={`Map sites in v.${v.v}: ${vPlaces.map((p) => p.name).join(', ')}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveVerseNum(v.v);
+                          openResourceItem({ kind: 'curated', resource: dynamicChapterMap }, false);
+                        }}
+                      >
+                        <MapPin size={11} />
+                        <span>{vPlaces[0].name}</span>
+                      </button>
+                    )}
                     {hasNote && (
                       <span
                         className="pill-badge pill-badge--primary"
@@ -696,12 +912,13 @@ export const BibleView: React.FC<BibleViewProps> = ({
         {/* Right Sticky Study Sidebar */}
         <aside className="sticky-aside">
           <div className="card" style={{ padding: 18 }}>
-            <div className="chip-row" role="tablist" style={{ marginBottom: 14 }}>
+            <div className="chip-row" role="tablist" style={{ marginBottom: 14, gap: 6 }}>
               <button
                 type="button"
                 role="tab"
                 aria-selected={sidebarTab === 'teaching'}
                 className={`chip ${sidebarTab === 'teaching' ? 'active' : ''}`}
+                style={{ padding: '6px 10px', fontSize: 12.5 }}
                 onClick={() => setSidebarTab('teaching')}
               >
                 From the teaching
@@ -709,8 +926,19 @@ export const BibleView: React.FC<BibleViewProps> = ({
               <button
                 type="button"
                 role="tab"
+                aria-selected={sidebarTab === 'visuals'}
+                className={`chip ${sidebarTab === 'visuals' ? 'active' : ''}`}
+                style={{ padding: '6px 10px', fontSize: 12.5 }}
+                onClick={() => setSidebarTab('visuals')}
+              >
+                Visuals{totalChapterVisualsCount > 0 ? ` (${totalChapterVisualsCount})` : ''}
+              </button>
+              <button
+                type="button"
+                role="tab"
                 aria-selected={sidebarTab === 'word'}
                 className={`chip ${sidebarTab === 'word' ? 'active' : ''}`}
+                style={{ padding: '6px 10px', fontSize: 12.5 }}
                 onClick={() => {
                   setSidebarTab('word');
                   if (!state.showWordStudy) {
@@ -741,43 +969,109 @@ export const BibleView: React.FC<BibleViewProps> = ({
                       &ldquo;{activeVerseObj.text}&rdquo;
                     </p>
                   )}
-                  <div className="chip-row" style={{ marginTop: 10 }}>
-                    <button
-                      type="button"
-                      className="btn secondary sm"
-                      disabled={loadingBook || verses.length === 0}
-                      onClick={() => {
-                        setVisualizerScope('verse');
-                        setVisualizerOpen(true);
-                      }}
-                    >
-                      <ImageIcon size={13} /> Visualize verse
-                    </button>
-                    {verses.length > 1 && (
+
+                  {/* Instant Study Bible Visual Reference Cards Anchored to This Verse */}
+                  {(activeVerseVisualCards.length > 0 || versePeople.length > 0) ? (
+                    <div className="sres-verse-strip">
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                          marginBottom: 8,
+                        }}
+                      >
+                        <span className="eyebrow" style={{ color: 'var(--primary)' }}>
+                          Study Visuals on {bookMeta.name} {safeChapter}:{activeVerseNum}
+                        </span>
+                        <button
+                          type="button"
+                          className="link-btn"
+                          style={{ fontSize: 11.5 }}
+                          onClick={() => setSidebarTab('visuals')}
+                        >
+                          All chapter atlas ›
+                        </button>
+                      </div>
+
+                      <div className="sres-mini-list">
+                        {activeVerseVisualCards.slice(0, 3).map((res) => (
+                          <button
+                            key={res.id}
+                            type="button"
+                            className="sres-mini-card"
+                            onClick={() => openResourceItem({ kind: 'curated', resource: res }, false)}
+                          >
+                            {res.imageSrc ? (
+                              <img
+                                src={res.imageSrc}
+                                alt=""
+                                className="sres-mini-thumb"
+                                loading="lazy"
+                              />
+                            ) : (
+                              <span className="sres-mini-icon">
+                                {res.category === 'map' ? (
+                                  <Compass size={16} />
+                                ) : res.category === 'diagram' ? (
+                                  <Layers size={16} />
+                                ) : (
+                                  <BarChart3 size={16} />
+                                )}
+                              </span>
+                            )}
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <span className="eyebrow" style={{ color: 'var(--gold)', fontSize: 10 }}>
+                                {getCategoryLabel(res.category)}
+                              </span>
+                              <div className="sres-mini-title">{res.title}</div>
+                            </div>
+                            <ChevronRight size={14} color="var(--muted)" />
+                          </button>
+                        ))}
+                      </div>
+
+                      {versePeople.length > 0 && (
+                        <div className="chip-row" style={{ marginTop: 8, gap: 5 }}>
+                          {versePeople.slice(0, 4).map((person) => (
+                            <button
+                              key={person.id}
+                              type="button"
+                              className="chip"
+                              style={{ padding: '3px 9px', fontSize: 11.5 }}
+                              onClick={() => openResourceItem({ kind: 'profile', person }, false)}
+                            >
+                              <Users size={11} /> {person.name}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="chip-row" style={{ marginTop: 10 }}>
+                      {chapterVisualResources.length > 0 && (
+                        <button
+                          type="button"
+                          className="btn secondary sm"
+                          onClick={() => setSidebarTab('visuals')}
+                        >
+                          <Compass size={13} /> Chapter Visuals &amp; Atlas ({totalChapterVisualsCount})
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="chip"
                         style={{ padding: '5px 10px', fontSize: 12 }}
-                        disabled={loadingBook}
                         onClick={() => {
-                          setVisualizerScope('range');
-                          setVisualizerOpen(true);
+                          setResourcesInitialCat(null);
+                          setResourcesDrawerOpen(true);
                         }}
                       >
-                        Range / Plate
+                        Browse Resources
                       </button>
-                    )}
-                    {chapterSavedVisualsCount > 0 && onOpenJournalVisuals && (
-                      <button
-                        type="button"
-                        className="link-btn"
-                        style={{ fontSize: 12 }}
-                        onClick={onOpenJournalVisuals}
-                      >
-                        {chapterSavedVisualsCount} saved ›
-                      </button>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Phrase selection capture bar */}
@@ -1236,6 +1530,130 @@ export const BibleView: React.FC<BibleViewProps> = ({
                   {activeVerseNum} ›
                 </button>
               </div>
+            ) : sidebarTab === 'visuals' ? (
+              /* STUDY BIBLE VISUALS & ATLAS (MAPS, DIAGRAMS, ILLUSTRATIONS, TIMELINES & PROFILES) */
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <div>
+                  <span className="eyebrow" style={{ color: 'var(--gold)' }}>
+                    Study Bible Visuals &amp; Atlas
+                  </span>
+                  <h3 style={{ fontSize: 21, marginTop: 2 }}>
+                    {bookMeta.name} {safeChapter}
+                  </h3>
+                  <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 4 }}>
+                    Maps, diagrams, museum artifact illustrations, timelines, and people profiles
+                    anchored to this passage.
+                  </p>
+                </div>
+
+                {chapterVisualResources.length > 0 ? (
+                  <div className="sres-mini-list">
+                    {chapterVisualResources.map((res) => (
+                      <button
+                        key={res.id}
+                        type="button"
+                        className="sres-mini-card"
+                        onClick={() => openResourceItem({ kind: 'curated', resource: res }, false)}
+                      >
+                        {res.imageSrc ? (
+                          <img
+                            src={res.imageSrc}
+                            alt=""
+                            className="sres-mini-thumb"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <span className="sres-mini-icon">
+                            {res.category === 'map' ? (
+                              <Compass size={16} />
+                            ) : res.category === 'diagram' ? (
+                              <Layers size={16} />
+                            ) : (
+                              <BarChart3 size={16} />
+                            )}
+                          </span>
+                        )}
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <span className="eyebrow" style={{ color: 'var(--gold)', fontSize: 10 }}>
+                            {getCategoryLabel(res.category)} · {res.anchor.label}
+                          </span>
+                          <div className="sres-mini-title">{res.title}</div>
+                        </div>
+                        <ChevronRight size={14} color="var(--muted)" />
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>
+                    No dedicated geographic sites or plates are indexed directly on{' '}
+                    {bookMeta.name} {safeChapter} yet. Open the full Resources atlas below to
+                    browse all Maps, Diagrams, Illustrations, Charts, and 3,067 Profiles.
+                  </p>
+                )}
+
+                {chapterPlaces.length > 0 && dynamicChapterMap && (
+                  <div>
+                    <span className="eyebrow" style={{ display: 'block', marginBottom: 7 }}>
+                      Biblical Places in {bookMeta.name} {safeChapter} ({chapterPlaces.length})
+                    </span>
+                    <div className="chip-row" style={{ gap: 6 }}>
+                      {chapterPlaces.slice(0, 12).map((pl) => {
+                        const inVerse = versePlaceIdSet.has(pl.id);
+                        return (
+                          <button
+                            key={pl.id}
+                            type="button"
+                            className={`chip ${inVerse ? 'gold' : ''}`}
+                            style={{ padding: '4px 9px', fontSize: 12 }}
+                            onClick={() =>
+                              openResourceItem({ kind: 'curated', resource: dynamicChapterMap }, false)
+                            }
+                          >
+                            <MapPin size={11} /> {pl.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {chapterPeople.length > 0 && (
+                  <div>
+                    <span className="eyebrow" style={{ display: 'block', marginBottom: 7 }}>
+                      People Profiles in {bookMeta.name} {safeChapter} ({chapterPeople.length})
+                    </span>
+                    <div className="chip-row" style={{ gap: 6 }}>
+                      {chapterPeople.slice(0, 12).map((person) => (
+                        <button
+                          key={person.id}
+                          type="button"
+                          className="chip"
+                          style={{ padding: '4px 9px', fontSize: 12 }}
+                          onClick={() => openResourceItem({ kind: 'profile', person }, false)}
+                        >
+                          <Users size={11} /> {person.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  className="btn secondary sm"
+                  onClick={() => {
+                    setResourcesInitialCat(null);
+                    setResourcesDrawerOpen(true);
+                  }}
+                >
+                  <Compass size={14} /> Open Full Study Resources Atlas ›
+                </button>
+
+                <p style={{ fontSize: 11, color: 'var(--faint)', lineHeight: 1.45 }}>
+                  Atlas data: OpenBible.info Geocoding (CC BY 4.0) · Theographic Bible Metadata (CC
+                  BY-SA 4.0) · Easton’s Bible Dictionary (PD).
+                </p>
+              </div>
             ) : (
               /* WORD STUDY (STRONG'S LEXICON) */
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -1654,20 +2072,39 @@ export const BibleView: React.FC<BibleViewProps> = ({
         </div>
       )}
 
-      {/* Study Bible Passage & Chapter Visualizer Studio */}
-      <BibleVisualizerModal
-        open={visualizerOpen}
-        bookSlug={bookMeta.slug}
-        bookName={bookMeta.name}
-        chapter={safeChapter}
-        verses={verses}
-        initialVerse={activeVerseNum}
-        initialScope={visualizerScope}
-        chapterSummary={chapterSummary}
-        teachings={activeVerseTeachings}
-        activeStrongs={strongsEntry}
-        onClose={() => setVisualizerOpen(false)}
-        onOpenJournalVisuals={onOpenJournalVisuals}
+      {/* Study Bible Searchable Resources Drawer (Maps, Diagrams, Illustrations, Charts & Profiles) */}
+      <StudyResourcesDrawer
+        open={resourcesDrawerOpen}
+        initialCategory={resourcesInitialCat}
+        currentBookSlug={bookMeta.slug}
+        currentBookName={bookMeta.name}
+        currentChapter={safeChapter}
+        chapterPlaces={chapterPlaces}
+        versePlaces={versePlaces}
+        chapterPeople={chapterPeople}
+        bookEvents={bookEvents}
+        geoIndex={geoIndex}
+        peopleIndex={peopleIndex}
+        timelineIndex={timelineIndex}
+        onSelectResource={(item, fromDrawer) => openResourceItem(item, fromDrawer)}
+        onClose={() => setResourcesDrawerOpen(false)}
+      />
+
+      {/* Unified Study Bible Resource Viewer Modal (Illustration, Map, Diagram, Chart, Profile) */}
+      <StudyResourceModal
+        item={activeResource}
+        chapterPlaces={chapterPlaces}
+        versePlaceIds={versePlaceIdSet}
+        peopleIndex={peopleIndex}
+        canGoBack={resourceOpenedFromDrawer}
+        onBack={() => {
+          setActiveResource(null);
+          setResourcesDrawerOpen(true);
+        }}
+        onClose={() => setActiveResource(null)}
+        onSelectPerson={(person) => setActiveResource({ kind: 'profile', person })}
+        onOpenScripture={handleOpenRefFromResource}
+        onNavigateBible={(slug, ch, v) => onNavigateBible(slug, ch, v)}
       />
     </div>
   );

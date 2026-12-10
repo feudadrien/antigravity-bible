@@ -274,12 +274,50 @@ async function main() {
     else strongsVerified++;
   }
 
+  // 6. Verify Study Bible Visual Reference indexes & museum plate assets
+  const [geoIndex, peopleIndex, timelineIndex, resourcesMap, curatedSource] = await Promise.all([
+    readJson(path.join(PUBLIC_DATA, 'bible', 'geo-index.json')),
+    readJson(path.join(PUBLIC_DATA, 'bible', 'people-index.json')),
+    readJson(path.join(PUBLIC_DATA, 'bible', 'timeline-index.json')),
+    readJson(path.join(EXTRACTED, 'bible-resources-map.json')),
+    fs.readFile(path.join(ROOT, 'src', 'data', 'curatedStudyResources.ts'), 'utf8'),
+  ]);
+
+  const placeCount = Object.keys(geoIndex.places || {}).length;
+  const peopleCount = Object.keys(peopleIndex.people || {}).length;
+  const eventCount = (timelineIndex.events || []).length;
+  if (placeCount < 1200) errors.push(`geo-index.json places below threshold: ${placeCount}`);
+  if (peopleCount < 3000) errors.push(`people-index.json profiles below threshold: ${peopleCount}`);
+  if (eventCount < 450) errors.push(`timeline-index.json events below threshold: ${eventCount}`);
+  if ((resourcesMap.stats?.places || 0) !== placeCount) {
+    errors.push('bible-resources-map.json place count is out of sync with geo-index.json');
+  }
+  if ((resourcesMap.stats?.people || 0) !== peopleCount) {
+    errors.push('bible-resources-map.json people count is out of sync with people-index.json');
+  }
+
+  const plateMatches = [...curatedSource.matchAll(/imageSrc:\s*'(\/assets\/study-plates\/[^']+)'/g)].map(
+    (m) => m[1],
+  );
+  let platesVerified = 0;
+  for (const rel of plateMatches) {
+    const abs = path.join(ROOT, 'public', rel.replace(/^\//, ''));
+    try {
+      const st = await fs.stat(abs);
+      if (st.size < 4096) errors.push(`Study plate asset too small (${st.size}B): ${rel}`);
+      else platesVerified++;
+    } catch {
+      errors.push(`Missing study plate asset referenced in curatedStudyResources.ts: ${rel}`);
+    }
+  }
+
   console.log('Media & Curriculum Integrity Report:');
   console.log(`- YouTube videos verified via oEmbed: ${ytOk}/${ids.length}`);
   console.log(`- Paths: ${paths.length}, Core Lessons: ${Object.keys(coreLessons).length}, Expanded Lessons: ${expandedLessons.length}`);
   console.log(`- Scripture references verified: ${refsVerified}/${refsToCheck.size}`);
   console.log(`- Compiled Bible index verified: ${compiledPassagesChecked} passages across ${cStats.books} books / ${cStats.chapters} chapters / ${cStats.distinctVerses} distinct verses`);
   console.log(`- Strong's citations verified: ${strongsVerified}/${strongsIds.size}`);
+  console.log(`- Study Bible Resources verified: ${placeCount} places, ${peopleCount} profiles, ${eventCount} timeline events, ${platesVerified}/${plateMatches.length} WebP plates`);
 
   if (errors.length > 0) {
     console.error('\nVerification errors:');

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build:bible-index": "node scripts/build-bible-teachings-index.mjs",
+    "build:bible-resources": "node scripts/build-bible-resources.mjs",
     "build": "npm run build:bible-index && tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

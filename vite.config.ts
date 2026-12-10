@@ -17,12 +17,24 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.pathname === '/data/bible/teachings-index.json',
+            urlPattern: ({ url }) =>
+              /^\/data\/bible\/(?:teachings|geo|people|timeline)-index\.json$/.test(url.pathname),
             handler: 'StaleWhileRevalidate',
             options: {
-              cacheName: 'rcn-bible-teachings-index-v1',
+              cacheName: 'rcn-bible-study-indexes-v2',
               expiration: {
-                maxEntries: 4,
+                maxEntries: 12,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+            },
+          },
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/assets/study-plates/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'rcn-study-plates-v1',
+              expiration: {
+                maxEntries: 40,
                 maxAgeSeconds: 60 * 60 * 24 * 365,
               },
             },
@@ -33,7 +45,7 @@ export default defineConfig({
             options: {
               cacheName: 'rcn-bible-strongs-data-v2',
               expiration: {
-                maxEntries: 90,
+                maxEntries: 120,
                 maxAgeSeconds: 60 * 60 * 24 * 365,
               },
             },

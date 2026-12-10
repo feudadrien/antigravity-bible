@@ -40,6 +40,7 @@ export interface PersistedState {
   guidedLocksEnabled: boolean;
   showTeachings: boolean;
   showWordStudy: boolean;
+  showStudyVisuals: boolean;
   bibleFontSize: BibleFontSize;
   bibleLayout: BibleLayoutMode;
   liveAiEnabled: boolean;
@@ -75,6 +76,7 @@ export const DEFAULT_STATE: PersistedState = {
   guidedLocksEnabled: true,
   showTeachings: true,
   showWordStudy: true,
+  showStudyVisuals: true,
   bibleFontSize: 'md',
   bibleLayout: 'verse',
   liveAiEnabled: true,
@@ -333,7 +335,10 @@ interface StoreContextValue {
   unlockPathPreview: (pathId: string) => void;
   setBiblePreferences: (
     patch: Partial<
-      Pick<PersistedState, 'showTeachings' | 'showWordStudy' | 'bibleFontSize' | 'bibleLayout'>
+      Pick<
+      PersistedState,
+      'showTeachings' | 'showWordStudy' | 'showStudyVisuals' | 'bibleFontSize' | 'bibleLayout'
+    >
     >,
   ) => void;
   setLiveAiEnabled: (enabled: boolean) => void;
@@ -446,7 +451,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const setBiblePreferences = useCallback(
     (
       patch: Partial<
-        Pick<PersistedState, 'showTeachings' | 'showWordStudy' | 'bibleFontSize' | 'bibleLayout'>
+        Pick<
+      PersistedState,
+      'showTeachings' | 'showWordStudy' | 'showStudyVisuals' | 'bibleFontSize' | 'bibleLayout'
+    >
       >,
     ) => {
       setState((prev) => ({ ...prev, ...patch }));
