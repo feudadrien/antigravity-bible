@@ -12,6 +12,8 @@ import {
   verifyKjvVerbatimIntegrity,
 } from '../services/bibleAudioDirectorAi';
 import {
+  buildAudioBlobCacheKey,
+  buildTtsTranscriptInput,
   getVoicePresetMeta,
   resolveVoiceForTurn,
   VOICE_CAST_PRESETS,
@@ -200,6 +202,12 @@ describe('Dramatized Audio Bible Reader & Adaptive Music Mixer', () => {
     };
     expect(resolveVoiceForTurn(lordTurn, 'classic-deep', 'ai-dramatized')).toBe('Orus');
     expect(resolveVoiceForTurn(lordTurn, 'classic-deep', 'ai-narrator')).toBe('Charon');
+    expect(buildTtsTranscriptInput(lordTurn)).toBe(
+      'Howbeit when he, the Spirit of truth, is come.',
+    );
+    expect(buildAudioBlobCacheKey('john-16', 'classic-deep', 'ai-dramatized', 't-2')).toBe(
+      'tts:v2:john-16:classic-deep:ai-dramatized:t-2',
+    );
 
     const script = buildDeterministicBibleAudioScript('psalms', 23, [
       { v: 1, text: 'The LORD is my shepherd; I shall not want.', tokens: [] },

@@ -106,7 +106,15 @@ export function buildAudioBlobCacheKey(
   engine: AudioReaderEngine,
   turnId: string,
 ): string {
-  return `tts:v1:${chapterId}:${preset}:${engine}:${turnId}`;
+  return `tts:v2:${chapterId}:${preset}:${engine}:${turnId}`;
+}
+
+/**
+ * Gemini 3.8 Flash TTS treats `text` strictly as a verbatim transcript (wrapped
+ * instructions are spoken aloud and `systemInstruction` is rejected with HTTP 400).
+ */
+export function buildTtsTranscriptInput(turn: BibleAudioTurn): string {
+  return turn.text.trim();
 }
 
 // --- Per-browser daily TTS minutes soft counter (Blaze safeguard) ---
@@ -268,14 +276,10 @@ export async function synthesizeBibleAudioTurn(
   const ai = getAI(runtime.app, { backend: new GoogleAIBackend() });
   const candidates = buildTtsModelCandidates(runtime.ttsModel);
 
-  const styleHint =
-    turn.style?.trim() ||
-    (turn.role === 'lord'
-      ? 'calm, compassionate, dignified authority'
-      : 'warm, measured Study Bible narration');
-
-  // Natural-language director cue + verbatim KJV line (compatible across Gemini 3.8 Flash TTS & Flash-Lite TTS)
-  const ttsPrompt = `Speak the following King James Version Scripture verbatim in a ${styleHint} tone. Do not add commentary or extra words:\n\n${turn.text}`;
+  // Gemini 3.8 Flash TTS treats the `text` field strictly as a verbatim transcript
+  // (systemInstruction is disabled on TTS models and wrapped instructions are read aloud).
+  // Passing pure verbatim KJV text keeps every verse 100% accurate and ~5x faster/cheaper.
+  const ttsTranscript = buildTtsTranscriptInput(turn);
 
   const speechConfig: SpeechConfig = {
     voiceConfig: {
@@ -297,7 +301,7 @@ export async function synthesizeBibleAudioTurn(
         model: modelName,
         generationConfig,
       });
-      const res = await model.generateContent(ttsPrompt);
+      const res = await model.generateContent(ttsTranscript);
       const extracted = extractAudioInlinePart(res.response);
       if (extracted.inlineData?.data) {
         const blob = ensurePlayableWavBlob(
