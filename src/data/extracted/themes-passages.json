@@ -1,0 +1,197 @@
+{
+  "teachers": [
+    "Gideon Odoma",
+    "Daniel Ogidi",
+    "Tolu Agboola",
+    "Ezekiel Oiganji",
+    "Tony George Audu"
+  ],
+  "themes": [
+    "Abiding in Christ",
+    "Accountability",
+    "Acts 6:4 Order",
+    "Adamic Rank",
+    "Alignment with Heaven",
+    "Altars & Covenants",
+    "Ancient Paths",
+    "Anointing & Power",
+    "Apologetics",
+    "Apostolic Blueprint",
+    "Appetite Mastery",
+    "Authority in the Spirit",
+    "Baptism of Fire",
+    "Behold the Man",
+    "Bible Study Habits",
+    "Biblical Hermeneutics",
+    "Binding the Strong Man",
+    "Blameless Character",
+    "Bridge Technology",
+    "Calling & Commissioning",
+    "Celebrity Culture",
+    "Character vs Charisma",
+    "Christological Lens",
+    "Church Governance",
+    "Clinical Referral Boundaries",
+    "Confession & Faith",
+    "Consecration",
+    "Corporate Prayer",
+    "Counseling Boundaries",
+    "Courts of Heaven",
+    "Cross & Self-Denial",
+    "Cultural Compromise",
+    "Cycle of Prayer",
+    "Deliverance",
+    "Demonic Strongholds",
+    "Discernment",
+    "Doctrinal Soundness",
+    "Dual-Realm Citizenship",
+    "El Shaddai",
+    "Endurance in Ministry",
+    "Enos & Calling on God",
+    "Exegesis & Context",
+    "Expulsion & Holiness",
+    "Faith & Obedience",
+    "Fallen Self",
+    "Family Altars",
+    "Fear & Courage",
+    "First Love",
+    "Flesh vs Spirit",
+    "Freshness of Truth",
+    "Generational Patterns",
+    "Grace & Sufficiency",
+    "Greek Interlinear",
+    "Guarding the Flock",
+    "Guarding the Heart",
+    "Hearing God",
+    "Holiness & Purity",
+    "Holy Spirit Fellowship",
+    "Humility in Leadership",
+    "Idle Words",
+    "Impartation",
+    "Incense & Worship",
+    "Inner Chamber",
+    "Intercession",
+    "Issachar Anointing",
+    "Journey of Faith",
+    "Justification by Faith",
+    "Kingdom Stewardship",
+    "Knowledge of the Father",
+    "Legal Ground in Warfare",
+    "Living Sacrifice",
+    "Lordship of Christ",
+    "Mastery of Flesh",
+    "Mind Renewal",
+    "Ministerial Ethics",
+    "New Man in Christ",
+    "No Vacancy Consecration",
+    "Offense & Clarity",
+    "Organic Union",
+    "Pattern Man",
+    "Peniel Encounters",
+    "Pentecostal Fire",
+    "Personal Deliverance",
+    "Prayer Altar Protocols",
+    "Prayerlessness & Fainting",
+    "Praying in Tongues",
+    "Preferred Interpretation",
+    "Prescription vs Description",
+    "Product-Based Christianity",
+    "Prophetic Accuracy",
+    "Prophetic Posture",
+    "Pulpit Stewardship",
+    "Quarry Site",
+    "Reasonable Service",
+    "Reckoning of Faith",
+    "Revival & Intensity",
+    "Salvation by Grace",
+    "Spiritual Mapping",
+    "Spiritual Warfare",
+    "Substructure vs Superstructure",
+    "Tarrying for Power",
+    "Territorial Princes",
+    "Vigilance in Prayer",
+    "Workplace Presence"
+  ],
+  "mostTaughtPassages": [
+    {
+      "ref": "John 15:1-5",
+      "chapterId": "john-15"
+    },
+    {
+      "ref": "John 5:39",
+      "chapterId": "john-5"
+    },
+    {
+      "ref": "John 16:1-4",
+      "chapterId": "john-16"
+    },
+    {
+      "ref": "Romans 12:1-2",
+      "chapterId": "romans-12"
+    },
+    {
+      "ref": "Romans 8:5-13",
+      "chapterId": "romans-8"
+    },
+    {
+      "ref": "Obadiah 1:17",
+      "chapterId": "obadiah-1"
+    },
+    {
+      "ref": "Luke 11:20-26",
+      "chapterId": "luke-11"
+    },
+    {
+      "ref": "Luke 18:1",
+      "chapterId": "luke-18"
+    },
+    {
+      "ref": "Matthew 12:36",
+      "chapterId": "matthew-12"
+    },
+    {
+      "ref": "1 Corinthians 3:10-11",
+      "chapterId": "1-corinthians-3"
+    },
+    {
+      "ref": "1 Timothy 3:1-7",
+      "chapterId": "1-timothy-3"
+    },
+    {
+      "ref": "2 Timothy 2:15",
+      "chapterId": "2-timothy-2"
+    },
+    {
+      "ref": "Acts 6:4",
+      "chapterId": "acts-6"
+    },
+    {
+      "ref": "Acts 19:20",
+      "chapterId": "acts-19"
+    },
+    {
+      "ref": "Genesis 4:26",
+      "chapterId": "genesis-4"
+    },
+    {
+      "ref": "Galatians 5:16-25",
+      "chapterId": "galatians-5"
+    },
+    {
+      "ref": "Ephesians 6:10-18",
+      "chapterId": "ephesians-6"
+    },
+    {
+      "ref": "Revelation 2:2-4",
+      "chapterId": "revelation-2"
+    },
+    {
+      "ref": "Ezekiel 8:8",
+      "chapterId": "ezekiel-8"
+    },
+    {
+      "ref": "Judges 6:25-27",
+      "chapterId": "judges-6"
+    }
+  ]
+}

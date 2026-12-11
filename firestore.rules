@@ -1,0 +1,564 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes a local-first + shared-cache Study Bible
+// application using silent Firebase Anonymous Auth (`signInAnonymously`) with
+// zero PII stored in Firestore and zero Cloud Storage. Shared Study Bible plates,
+// their compressed artwork, and dramatic audio scripts are intentionally
+// public-readable so every reader clicking a verse sees the exact same canonical
+// Study Bible content consistently.
+//
+// Collection: /studyPlates/{plateId}
+// Document ID: Canonical deterministic ID matching
+//   ^[a-z0-9-]+-([1-9]|[1-9][0-9]|1[0-4][0-9]|150)_[0-9]+(-[0-9]+)?__(artifact|annotated-diagram|historical-scene|study-chart)$
+//   (e.g., `daniel-2_31-35__annotated-diagram`, `john-3_16__artifact`), 8..100 chars.
+// Read Access: Public (`allow read: if true;`) - zero PII.
+// Write Access: Authenticated users (`request.auth != null`) may create;
+//   creator-owned (`resource.data.creatorUid == request.auth.uid`) or admin custom
+//   claim (`request.auth.token.admin == true`) updates and deletes.
+// Fields (strict `hasOnly`, 27 allowed: 19 required + 8 optional):
+//   - id: string (required, immutable, == plateId, 8..100 chars, canonical format)
+//   - category: string (required, immutable, in ['illustration', 'diagram', 'chart'])
+//   - plateFormat: string (required, immutable, in ['artifact', 'annotated-diagram', 'historical-scene', 'study-chart'])
+//   - plateFinish: string (required, in ['museum-white', 'editorial-wash', 'historical-oil', 'archival-plate'])
+//   - title: string (required, 3..140 chars)
+//   - subtitle: string (required, 0..180 chars)
+//   - summary: string (required, 10..2000 chars)
+//   - chapterId: string (required, immutable, 3..40 chars, `<bookSlug>-<1..150>`)
+//   - bookSlug: string (required, immutable, one of 66 canonical KJV book slugs)
+//   - verseStart: int (required, immutable, 1..176)
+//   - verseEnd: int (required, immutable, verseStart..176)
+//   - anchorLabel: string (required, 3..60 chars)
+//   - relatedAnchors: list<StudyResourceAnchor> (required, size <= 8, first/last validated)
+//   - tags: list<string> (required, size <= 16, first/last element type & length validated)
+//   - dimensions: string (optional, <= 200 chars)
+//   - materialNote: string (optional, <= 240 chars)
+//   - hasImage: bool (required)
+//   - imageUrl: string|null (optional, empty or local `/assets/study-plates/<slug>.webp` only)
+//   - hotspots: list<StudyDiagramHotspot> (optional, size <= 8, first/last & refs validated)
+//   - chartLayout: string (optional, in ['timeline', 'table', 'grid'])
+//   - chartColumns: list<string> (optional, size <= 4, first/last validated)
+//   - chartRows: list<StudyChartRow> (optional, size <= 40, first/last & refs validated)
+//   - artPrompt: string (optional, <= 3500 chars)
+//   - generatedModel: string (required, 2..80 chars)
+//   - creatorUid: string (required, immutable, == request.auth.uid on create)
+//   - createdAt: timestamp (required, immutable, == request.time on create)
+//   - updatedAt: timestamp (required, == request.time on create & update)
+//
+// Collection: /studyPlateMedia/{plateId}
+// Document ID: Same canonical `plateId` as `/studyPlates/{plateId}` (8..100 chars).
+//   Separated from metadata so listing `studyPlates` never pulls image bytes.
+// Read Access: Public `get` only (`allow get: if true; allow list: if false;`) -
+//   prevents unauthenticated bulk scraping of ~450 KB blobs. Zero PII.
+// Write Access:
+//   - create: Authenticated users only, AND parent `/studyPlates/{plateId}` MUST exist
+//     after the write (`existsAfter`/`getAfter`, supporting atomic `writeBatch`) and be
+//     owned by `request.auth.uid` (blocks pre-squatting and media hijacking).
+//   - update/delete: Original creator (with parent plate ownership verification if parent
+//     exists) OR admin custom claim (`request.auth.token.admin == true`).
+// Fields (strict `hasOnly`, all 6 required):
+//   - plateId: string (required, immutable, == plateId)
+//   - creatorUid: string (required, immutable, == request.auth.uid on create)
+//   - mimeType: string (required, in ['image/webp', 'image/jpeg', 'image/png'])
+//   - dataUrl: string (required, 24..450000 chars, base64 data URI matching mimeType,
+//       mathematically bound to `byteSize`)
+//   - byteSize: int (required, 1..350000, bound to `dataUrl.size()`)
+//   - updatedAt: timestamp (required, == request.time on create & update)
+//
+// Collection: /bibleAudioScripts/{scriptId}
+// Document ID: Canonical deterministic ID matching ^[a-z0-9-]+-[0-9]+__v1$
+//   (e.g., `john-16__v1`, `psalms-23__v1`, `1-corinthians-13__v1`, `song-of-solomon-2__v1`),
+//   6..60 chars. Canonical shared KJV dramatic reading scripts (~3-10 KB JSON/chapter).
+// Read Access: Public (`allow read: if true;`) - zero PII.
+// Write Access: Authenticated users (`request.auth != null`) may create;
+//   creator-owned or admin custom claim (`request.auth.token.admin == true`) updates & deletes.
+// Fields (strict `hasOnly`, exactly 11 required):
+//   - id: string (required, immutable, == scriptId, 6..60 chars, canonical format)
+//   - chapterId: string (required, immutable, 3..40 chars, `<bookSlug>-<chapter>`,
+//       scriptId == chapterId + '__v1')
+//   - bookSlug: string (required, immutable, one of 66 canonical KJV book slugs)
+//   - chapter: int (required, immutable, 1..150)
+//   - recommendedMood: string (required, in ['psalms-harp', 'gospels-levantine',
+//       'prophecy-cinematic', 'epistles-piano', 'sanctuary-strings'])
+//   - cast: list<AudioCastMember> (required, size 1..12; first & last elements validated)
+//   - turns: list<AudioTurn> (required, size 1..260; first & last elements validated)
+//   - generatedModel: string (required, 2..80 chars)
+//   - creatorUid: string (required, immutable, == request.auth.uid on create)
+//   - createdAt: timestamp (required, immutable, == request.time on create)
+//   - updatedAt: timestamp (required, == request.time on create & update)
+//
+// All other paths and subcollections: Denied by default.
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Core Auth & Ownership Helper Functions
+    // ===============================================================
+
+    // Check if the request has a valid Firebase Auth token (including anonymous auth)
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the caller holds a server-minted admin custom claim for moderation recovery
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.admin == true;
+    }
+
+    // Check if the authenticated user owns the existing document via creatorUid
+    function isDocOwner() {
+      return isAuthenticated() &&
+             resource.data.creatorUid is string &&
+             request.auth.uid == resource.data.creatorUid;
+    }
+
+    // Verify creatorUid matches the authenticated caller on create
+    function uidUnchanged() {
+      return request.resource.data.creatorUid == request.auth.uid;
+    }
+
+    // Ensure creatorUid cannot be modified on update
+    function uidNotModified() {
+      return request.resource.data.creatorUid == resource.data.creatorUid;
+    }
+
+    // ===============================================================
+    // Canonical KJV Domain Helper Functions
+    // (Calibrated to stay well below Firestore's 1,000-expression runtime limit)
+    // ===============================================================
+
+    // Exact 66 canonical KJV book slugs (regex uses 4 CEL expressions vs ~72 for a 66-item list)
+    function isValidBookSlug(slug) {
+      return slug is string &&
+             slug.matches('^(genesis|exodus|leviticus|numbers|deuteronomy|joshua|judges|ruth|1-samuel|2-samuel|1-kings|2-kings|1-chronicles|2-chronicles|ezra|nehemiah|esther|job|psalms|proverbs|ecclesiastes|song-of-solomon|isaiah|jeremiah|lamentations|ezekiel|daniel|hosea|joel|amos|obadiah|jonah|micah|nahum|habakkuk|zephaniah|haggai|zechariah|malachi|matthew|mark|luke|john|acts|romans|1-corinthians|2-corinthians|galatians|ephesians|philippians|colossians|1-thessalonians|2-thessalonians|1-timothy|2-timothy|titus|philemon|hebrews|james|1-peter|2-peter|1-john|2-john|3-john|jude|revelation)$');
+    }
+
+    // Canonical deterministic plate ID with chapter bounded to 1..150:
+    // e.g. `daniel-2_31-35__annotated-diagram` or `john-3_16__artifact`
+    function isValidPlateId(plateId) {
+      return plateId is string &&
+             plateId.size() >= 8 &&
+             plateId.size() <= 100 &&
+             plateId.matches('^[a-z0-9-]+-([1-9]|[1-9][0-9]|1[0-4][0-9]|150)_[0-9]+(-[0-9]+)?__(artifact|annotated-diagram|historical-scene|study-chart)$');
+    }
+
+    // Enforce consistent mapping between plateFormat and category
+    function isConsistentCategoryAndFormat(category, plateFormat) {
+      return (plateFormat == 'study-chart' && category == 'chart') ||
+             (plateFormat == 'annotated-diagram' && category == 'diagram') ||
+             ((plateFormat == 'artifact' || plateFormat == 'historical-scene') && category == 'illustration');
+    }
+
+    // Ensure canonical plateId matches chapterId, verse range, and plateFormat
+    function plateIdMatchesAnchorAndFormat(plateId, data) {
+      return plateId == data.chapterId + '_' + string(data.verseStart) + '-' + string(data.verseEnd) + '__' + data.plateFormat ||
+             (data.verseStart == data.verseEnd &&
+              plateId == data.chapterId + '_' + string(data.verseStart) + '__' + data.plateFormat);
+    }
+
+    // Validate `refs` list (up to 8 strings; inspect first element)
+    function isValidRefList(refs) {
+      return refs is list &&
+             refs.size() <= 8 &&
+             (refs.size() == 0 || (refs[0] is string && refs[0].size() <= 80));
+    }
+
+    // Validate `tags` list (up to 16 strings; inspect first & last elements)
+    function isValidTagList(tags) {
+      return tags is list &&
+             tags.size() <= 16 &&
+             (tags.size() == 0 || (tags[0] is string && tags[0].size() <= 60)) &&
+             (tags.size() <= 1 || (tags[tags.size() - 1] is string && tags[tags.size() - 1].size() <= 60));
+    }
+
+    // Validate individual StudyResourceAnchor map in `relatedAnchors`
+    function isValidRelatedAnchor(anc) {
+      return anc is map &&
+             anc.keys().hasOnly(['chapterId', 'verseStart', 'verseEnd', 'label']) &&
+             anc.chapterId is string && anc.chapterId.size() <= 40 &&
+             anc.label is string && anc.label.size() <= 80 &&
+             (!('verseStart' in anc) || (anc.verseStart is int && anc.verseStart >= 1 && anc.verseStart <= 176)) &&
+             (!('verseEnd' in anc) || (anc.verseEnd is int && anc.verseEnd >= 1 && anc.verseEnd <= 176));
+    }
+
+    // Validate `relatedAnchors` list (up to 8 elements; inspect first & last elements)
+    function isValidRelatedAnchorList(anchors) {
+      return anchors is list &&
+             anchors.size() <= 8 &&
+             (anchors.size() == 0 || isValidRelatedAnchor(anchors[0])) &&
+             (anchors.size() <= 1 || isValidRelatedAnchor(anchors[anchors.size() - 1]));
+    }
+
+    // Validate individual StudyDiagramHotspot map in `hotspots`
+    // Note: h.size() == 7 paired with validating all 7 distinct required keys enforces strict `hasOnly` & `hasAll`.
+    function isValidHotspot(h) {
+      return h is map &&
+             h.size() == 7 &&
+             h.id is string && h.id.size() <= 60 &&
+             h.num is int && h.num >= 1 && h.num <= 20 &&
+             h.label is string && h.label.size() <= 120 &&
+             h.x >= 0 && h.x <= 1000 &&
+             h.y >= 0 && h.y <= 1000 &&
+             h.summary is string && h.summary.size() <= 600 &&
+             isValidRefList(h.refs);
+    }
+
+    // Validate `hotspots` list (up to 8 elements; inspect first & last elements)
+    function isValidHotspotList(hotspots) {
+      return hotspots is list &&
+             hotspots.size() <= 8 &&
+             (hotspots.size() == 0 || isValidHotspot(hotspots[0])) &&
+             (hotspots.size() <= 1 || isValidHotspot(hotspots[hotspots.size() - 1]));
+    }
+
+    // Validate `chartColumns` list (up to 4 strings; inspect first & last elements)
+    function isValidChartColumns(cols) {
+      return cols is list &&
+             cols.size() <= 4 &&
+             (cols.size() == 0 || (cols[0] is string && cols[0].size() <= 80)) &&
+             (cols.size() <= 1 || (cols[cols.size() - 1] is string && cols[cols.size() - 1].size() <= 80));
+    }
+
+    // Validate individual StudyChartRow map in `chartRows`
+    function isValidChartRow(row) {
+      return row is map &&
+             row.keys().hasOnly(['period', 'title', 'detail', 'refs', 'badge']) &&
+             row.title is string && row.title.size() <= 160 &&
+             row.detail is string && row.detail.size() <= 600 &&
+             isValidRefList(row.refs) &&
+             (!('period' in row) || (row.period is string && row.period.size() <= 60)) &&
+             (!('badge' in row) || (row.badge is string && row.badge.size() <= 40));
+    }
+
+    // Validate `chartRows` list (up to 40 elements; inspect first & last elements)
+    function isValidChartRows(rows) {
+      return rows is list &&
+             rows.size() <= 40 &&
+             (rows.size() == 0 || isValidChartRow(rows[0])) &&
+             (rows.size() <= 1 || isValidChartRow(rows[rows.size() - 1]));
+    }
+
+    // Validate base64 image data URI strictly matches allowed raster mimeType (blocks SVG/HTML XSS)
+    function isValidImageDataUrl(dataUrl, mimeType) {
+      return dataUrl is string &&
+             dataUrl.size() >= 24 &&
+             dataUrl.size() <= 450000 &&
+             (
+               (mimeType == 'image/webp' && dataUrl[0:23] == 'data:image/webp;base64,') ||
+               (mimeType == 'image/jpeg' && dataUrl[0:23] == 'data:image/jpeg;base64,') ||
+               (mimeType == 'image/png'  && dataUrl[0:22] == 'data:image/png;base64,')
+             );
+    }
+
+    // ===============================================================
+    // Bible Audio Scripts Domain Helper Functions
+    // (Calibrated to stay well below Firestore's 1,000-expression runtime limit)
+    // ===============================================================
+
+    // Canonical deterministic script ID:
+    // e.g. `john-16__v1`, `psalms-23__v1`, `1-corinthians-13__v1`, `song-of-solomon-2__v1`
+    function isValidAudioScriptId(scriptId) {
+      return scriptId is string &&
+             scriptId.size() >= 6 &&
+             scriptId.size() <= 60 &&
+             scriptId.matches('^[a-z0-9-]+-[0-9]+__v1$');
+    }
+
+    // Validate dramatic audio character role enum
+    function isValidAudioRole(role) {
+      return role is string &&
+             role in ['narrator', 'lord', 'prophet', 'apostle', 'man', 'woman', 'angel', 'crowd'];
+    }
+
+    // Validate individual cast member map in `cast`
+    function isValidAudioCastMember(c) {
+      return c is map &&
+             c.keys().hasOnly(['speaker', 'role', 'voice']) &&
+             c.size() == 3 &&
+             c.speaker is string && c.speaker.size() >= 1 && c.speaker.size() <= 48 &&
+             isValidAudioRole(c.role) &&
+             c.voice is string && c.voice.size() >= 2 && c.voice.size() <= 40;
+    }
+
+    // Validate `cast` list (1..12 elements; inspect first & last elements)
+    function isValidAudioCastList(cast) {
+      return cast is list &&
+             cast.size() >= 1 &&
+             cast.size() <= 12 &&
+             isValidAudioCastMember(cast[0]) &&
+             (cast.size() == 1 || isValidAudioCastMember(cast[cast.size() - 1]));
+    }
+
+    // Validate individual speaking turn map in `turns`
+    function isValidAudioTurn(t) {
+      return t is map &&
+             t.keys().hasOnly(['id', 'verseNum', 'speaker', 'role', 'style', 'text', 'pauseAfterMs']) &&
+             t.id is string && t.id.size() >= 1 && t.id.size() <= 32 &&
+             t.verseNum is int && t.verseNum >= 1 && t.verseNum <= 176 &&
+             t.speaker is string && t.speaker.size() >= 1 && t.speaker.size() <= 48 &&
+             isValidAudioRole(t.role) &&
+             t.style is string && t.style.size() <= 120 &&
+             t.text is string && t.text.size() >= 1 && t.text.size() <= 1600 &&
+             (!('pauseAfterMs' in t) || t.pauseAfterMs == null ||
+               (t.pauseAfterMs is int && t.pauseAfterMs >= 0 && t.pauseAfterMs <= 2000));
+    }
+
+    // Validate `turns` list (1..260 elements; inspect first & last elements)
+    function isValidAudioTurnList(turns) {
+      return turns is list &&
+             turns.size() >= 1 &&
+             turns.size() <= 260 &&
+             isValidAudioTurn(turns[0]) &&
+             (turns.size() == 1 || isValidAudioTurn(turns[turns.size() - 1]));
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update rules)
+    // ===============================================================
+
+    // Shared schema & mutable-field validator called on BOTH create and update
+    function isValidStudyPlateMutable(data) {
+      return data.keys().hasOnly([
+               'id',
+               'category',
+               'plateFormat',
+               'plateFinish',
+               'title',
+               'subtitle',
+               'summary',
+               'chapterId',
+               'bookSlug',
+               'verseStart',
+               'verseEnd',
+               'anchorLabel',
+               'relatedAnchors',
+               'tags',
+               'dimensions',
+               'materialNote',
+               'hasImage',
+               'imageUrl',
+               'hotspots',
+               'chartLayout',
+               'chartColumns',
+               'chartRows',
+               'artPrompt',
+               'generatedModel',
+               'creatorUid',
+               'createdAt',
+               'updatedAt'
+             ]) &&
+             data.plateFinish in ['museum-white', 'editorial-wash', 'historical-oil', 'archival-plate'] &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+             data.subtitle is string && data.subtitle.size() <= 180 &&
+             data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 2000 &&
+             data.anchorLabel is string && data.anchorLabel.size() >= 3 && data.anchorLabel.size() <= 60 &&
+             isValidRelatedAnchorList(data.relatedAnchors) &&
+             isValidTagList(data.tags) &&
+             (!('dimensions' in data) || (data.dimensions is string && data.dimensions.size() <= 200)) &&
+             (!('materialNote' in data) || (data.materialNote is string && data.materialNote.size() <= 240)) &&
+             data.hasImage is bool &&
+             (!('imageUrl' in data) ||
+               data.imageUrl == null ||
+               (data.imageUrl is string &&
+                data.imageUrl.size() <= 200 &&
+                (data.imageUrl == '' ||
+                 data.imageUrl.matches('^/assets/study-plates/[a-z0-9-]+\\.webp(\\?v=[0-9]+)?$')))) &&
+             (!('hotspots' in data) || isValidHotspotList(data.hotspots)) &&
+             (!('chartLayout' in data) || data.chartLayout in ['timeline', 'table', 'grid']) &&
+             (!('chartColumns' in data) || isValidChartColumns(data.chartColumns)) &&
+             (!('chartRows' in data) || isValidChartRows(data.chartRows)) &&
+             (!('artPrompt' in data) || (data.artPrompt is string && data.artPrompt.size() <= 3500)) &&
+             data.generatedModel is string && data.generatedModel.size() >= 2 && data.generatedModel.size() <= 80 &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidStudyPlate(plateId, data) {
+      return isValidPlateId(plateId) &&
+             data.id == plateId &&
+             isConsistentCategoryAndFormat(data.category, data.plateFormat) &&
+             isValidBookSlug(data.bookSlug) &&
+             data.chapterId is string &&
+             data.chapterId.matches('^' + data.bookSlug + '-([1-9]|[1-9][0-9]|1[0-4][0-9]|150)$') &&
+             data.verseStart is int && data.verseStart >= 1 && data.verseStart <= 176 &&
+             data.verseEnd is int && data.verseEnd >= data.verseStart && data.verseEnd <= 176 &&
+             plateIdMatchesAnchorAndFormat(plateId, data) &&
+             data.createdAt is timestamp &&
+             isValidStudyPlateMutable(data);
+    }
+
+    function immutableStudyPlateFieldsUnchanged(data) {
+      return uidNotModified() &&
+             data.createdAt == resource.data.createdAt &&
+             data.id == resource.data.id &&
+             data.chapterId == resource.data.chapterId &&
+             data.bookSlug == resource.data.bookSlug &&
+             data.verseStart == resource.data.verseStart &&
+             data.verseEnd == resource.data.verseEnd &&
+             data.plateFormat == resource.data.plateFormat &&
+             data.category == resource.data.category;
+    }
+
+    function isValidStudyPlateUpdate(plateId) {
+      return plateId == resource.data.id &&
+             immutableStudyPlateFieldsUnchanged(request.resource.data) &&
+             isValidStudyPlateMutable(request.resource.data);
+    }
+
+    function isValidStudyPlateMedia(plateId, data) {
+      // data.size() == 6 paired with validating all 6 distinct required keys enforces strict `hasOnly` & `hasAll`.
+      return data.size() == 6 &&
+             isValidPlateId(plateId) &&
+             data.plateId == plateId &&
+             data.creatorUid is string && data.creatorUid.size() >= 1 && data.creatorUid.size() <= 128 &&
+             data.mimeType in ['image/webp', 'image/jpeg', 'image/png'] &&
+             isValidImageDataUrl(data.dataUrl, data.mimeType) &&
+             data.byteSize is int && data.byteSize > 0 && data.byteSize <= 350000 &&
+             data.dataUrl.size() >= data.byteSize &&
+             data.dataUrl.size() <= (data.byteSize * 4) / 3 + 64 &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidStudyPlateMediaUpdate(plateId) {
+      return isValidStudyPlateMedia(plateId, request.resource.data) &&
+             uidNotModified() &&
+             request.resource.data.plateId == resource.data.plateId;
+    }
+
+    function isValidBibleAudioScript(scriptId, data) {
+      return isValidAudioScriptId(scriptId) &&
+             data.keys().hasOnly([
+               'id',
+               'chapterId',
+               'bookSlug',
+               'chapter',
+               'recommendedMood',
+               'cast',
+               'turns',
+               'generatedModel',
+               'creatorUid',
+               'createdAt',
+               'updatedAt'
+             ]) &&
+             data.size() == 11 &&
+             data.id is string && data.id == scriptId &&
+             isValidBookSlug(data.bookSlug) &&
+             data.chapter is int && data.chapter >= 1 && data.chapter <= 150 &&
+             data.chapterId is string && data.chapterId.size() >= 3 && data.chapterId.size() <= 40 &&
+             data.chapterId.matches('^[a-z0-9-]+-[0-9]+$') &&
+             data.chapterId == data.bookSlug + '-' + string(data.chapter) &&
+             scriptId == data.chapterId + '__v1' &&
+             data.recommendedMood is string &&
+             data.recommendedMood in [
+               'psalms-harp',
+               'gospels-levantine',
+               'prophecy-cinematic',
+               'epistles-piano',
+               'sanctuary-strings'
+             ] &&
+             isValidAudioCastList(data.cast) &&
+             isValidAudioTurnList(data.turns) &&
+             data.generatedModel is string && data.generatedModel.size() >= 2 && data.generatedModel.size() <= 80 &&
+             data.creatorUid is string && data.creatorUid.size() >= 1 && data.creatorUid.size() <= 128 &&
+             data.createdAt is timestamp &&
+             data.updatedAt == request.time;
+    }
+
+    function immutableBibleAudioScriptFieldsUnchanged(data) {
+      return uidNotModified() &&
+             data.createdAt == resource.data.createdAt &&
+             data.id == resource.data.id &&
+             data.chapterId == resource.data.chapterId &&
+             data.bookSlug == resource.data.bookSlug &&
+             data.chapter == resource.data.chapter;
+    }
+
+    function isValidBibleAudioScriptUpdate(scriptId) {
+      return isValidBibleAudioScript(scriptId, request.resource.data) &&
+             immutableBibleAudioScriptFieldsUnchanged(request.resource.data);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Shared Study Bible Plates (metadata, annotations, diagram hotspots, charts)
+    match /studyPlates/{plateId} {
+      // Intentionally public-readable shared cache (contains zero PII)
+      allow read: if true;
+
+      // Authenticated readers (including anonymous auth) may publish new canonical plates
+      allow create: if isAuthenticated() &&
+                       uidUnchanged() &&
+                       isValidStudyPlate(plateId, request.resource.data) &&
+                       request.resource.data.createdAt == request.time;
+
+      // Original creator or admin may refine mutable fields or adjust hotspot pins
+      allow update: if (isDocOwner() || isAdmin()) &&
+                       isValidStudyPlateUpdate(plateId);
+
+      // Original creator or admin may delete the plate
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    // Shared Study Bible Plate Artwork (compressed base64 WebP/JPEG/PNG payloads)
+    match /studyPlateMedia/{plateId} {
+      // Public `get` by known plateId only; `list` denied to block bulk blob scraping
+      allow get: if true;
+      allow list: if false;
+
+      // Authenticated readers may upload artwork ONLY when parent plate exists (or is
+      // atomically created in the same writeBatch) and is owned by the caller
+      allow create: if isAuthenticated() &&
+                       uidUnchanged() &&
+                       isValidStudyPlateMedia(plateId, request.resource.data) &&
+                       existsAfter(/databases/$(database)/documents/studyPlates/$(plateId)) &&
+                       getAfter(/databases/$(database)/documents/studyPlates/$(plateId)).data.creatorUid == request.auth.uid;
+
+      // Original creator (who also owns parent plate if present) or admin may replace artwork
+      allow update: if (
+                         (isDocOwner() &&
+                          (!exists(/databases/$(database)/documents/studyPlates/$(plateId)) ||
+                           get(/databases/$(database)/documents/studyPlates/$(plateId)).data.creatorUid == request.auth.uid)) ||
+                         isAdmin()
+                       ) &&
+                       isValidStudyPlateMediaUpdate(plateId);
+
+      // Original creator (who also owns parent plate if present) or admin may delete artwork
+      allow delete: if (isDocOwner() &&
+                        (!exists(/databases/$(database)/documents/studyPlates/$(plateId)) ||
+                         get(/databases/$(database)/documents/studyPlates/$(plateId)).data.creatorUid == request.auth.uid)) ||
+                       isAdmin();
+    }
+
+    // Shared KJV Dramatic Audio Reading Scripts (voice cast, speaking turns, music mood)
+    match /bibleAudioScripts/{scriptId} {
+      // Intentionally public-readable shared dramatic reading script cache (contains zero PII)
+      allow read: if true;
+
+      // Authenticated readers (including anonymous auth) may publish new canonical chapter scripts
+      allow create: if isAuthenticated() &&
+                       uidUnchanged() &&
+                       isValidBibleAudioScript(scriptId, request.resource.data) &&
+                       request.resource.data.createdAt == request.time;
+
+      // Original creator or admin may refine mutable fields (mood, cast, turns, model)
+      allow update: if (isDocOwner() || isAdmin()) &&
+                       isValidBibleAudioScriptUpdate(scriptId);
+
+      // Original creator or admin may delete the chapter script
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    // ===============================================================
+    // Default Deny Catch-All (Blocks all other paths & subcollections)
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

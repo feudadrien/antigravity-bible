@@ -1,0 +1,60 @@
+{
+  "parameters": {
+    "ai_model_name": {
+      "defaultValue": {
+        "value": "gemini-3.5-flash-lite"
+      },
+      "description": "Primary Gemini model for Ask Teachers (auto-fails over to gemini-4-hydrogen / gemini-3.8-flash)",
+      "valueType": "STRING"
+    },
+    "image_model_name": {
+      "defaultValue": {
+        "value": "gemini-nano-banana-3"
+      },
+      "description": "Primary flagship image generation model for Study Bible Plates & Bible Visualizer (auto-fails over to gemini-nano-banana-2.1 / gemini-3.1-flash-image)",
+      "valueType": "STRING"
+    },
+    "image_gen_enabled": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Master kill-switch for on-demand AI Study Plate & Bible Visualizer image generation",
+      "valueType": "STRING"
+    },
+    "image_daily_limit": {
+      "defaultValue": {
+        "value": "50"
+      },
+      "description": "Per-browser daily soft counter for generated Study Bible illustrations",
+      "valueType": "STRING"
+    },
+    "recaptcha_enterprise_site_key": {
+      "defaultValue": {
+        "value": "6Lc6JUMuAAAAAKiT8YH4mbCnee_qDsmuZmz15_Cj"
+      },
+      "description": "reCAPTCHA Enterprise public site key registered with Firebase App Check",
+      "valueType": "STRING"
+    },
+    "tts_model_name": {
+      "defaultValue": {
+        "value": "gemini-3.8-flash-tts"
+      },
+      "description": "Primary Gemini TTS model for Dramatized Audio Bible Reader (auto-fails over to gemini-3.8-flash-lite-tts)",
+      "valueType": "STRING"
+    },
+    "tts_daily_limit_minutes": {
+      "defaultValue": {
+        "value": "60"
+      },
+      "description": "Per-browser daily soft counter (minutes) for synthesized AI Audio Bible narration",
+      "valueType": "STRING"
+    },
+    "bible_brain_api_key": {
+      "defaultValue": {
+        "value": ""
+      },
+      "description": "Optional Faith Comes By Hearing Bible Brain v4 API key to upgrade Classic KJV mode with studio audio and exact verse timestamps",
+      "valueType": "STRING"
+    }
+  }
+}

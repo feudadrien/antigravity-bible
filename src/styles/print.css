@@ -1,0 +1,86 @@
+@media print {
+  .bar,
+  .mobile-nav,
+  .top-dock,
+  .site-footer,
+  .no-print,
+  button.btn,
+  .chip-row {
+    display: none !important;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    color: #111111 !important;
+    font-size: 12pt;
+  }
+
+  .card {
+    border: 1px solid #CCCCCC !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  .wrap {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+
+  .modal-backdrop {
+    position: static !important;
+    background: #FFFFFF !important;
+    padding: 0 !important;
+    backdrop-filter: none !important;
+  }
+
+  .rcn-dialog-panel,
+  .rcn-dialog-panel--wide {
+    width: 100% !important;
+    max-height: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  .rcn-dialog-panel .dialog-body {
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  .vis-studio-body {
+    display: block !important;
+  }
+
+  .vis-print-sheet {
+    display: block !important;
+  }
+
+  .vis-print-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 14px;
+  }
+
+  .vis-print-panel {
+    margin: 0;
+    padding: 10px;
+    border: 1px solid #C9C4B4;
+    border-radius: 6px;
+    break-inside: avoid;
+  }
+
+  .vis-print-panel img {
+    width: 100%;
+    height: auto;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .vis-print-panel figcaption {
+    font-family: Georgia, serif;
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+}

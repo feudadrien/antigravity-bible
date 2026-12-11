@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.firebase/
+firebase-debug.log
+.env
+.env.local
+*.local
+tsconfig.tsbuildinfo

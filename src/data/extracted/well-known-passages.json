@@ -1,0 +1,392 @@
+[
+  {
+    "label": "The Prodigal Son",
+    "keywords": [
+      "prodigal",
+      "prodigal son",
+      "lost son",
+      "wayward son",
+      "fatted calf"
+    ],
+    "bookSlug": "luke",
+    "chapter": 15,
+    "verseStart": 11,
+    "verseEnd": 32,
+    "ref": "Luke 15:11-32"
+  },
+  {
+    "label": "The Whole Armour of God",
+    "keywords": [
+      "armour of god",
+      "armor of god",
+      "whole armour",
+      "spiritual warfare",
+      "shield of faith",
+      "sword of the spirit"
+    ],
+    "bookSlug": "ephesians",
+    "chapter": 6,
+    "verseStart": 10,
+    "verseEnd": 18,
+    "ref": "Ephesians 6:10-18"
+  },
+  {
+    "label": "The True Vine",
+    "keywords": [
+      "true vine",
+      "vine and branches",
+      "husbandman",
+      "abide in me",
+      "organic union"
+    ],
+    "bookSlug": "john",
+    "chapter": 15,
+    "verseStart": 1,
+    "verseEnd": 16,
+    "ref": "John 15:1-16"
+  },
+  {
+    "label": "The Love Chapter",
+    "keywords": [
+      "love chapter",
+      "charity",
+      "love is patient",
+      "greatest of these",
+      "faith hope charity"
+    ],
+    "bookSlug": "1-corinthians",
+    "chapter": 13,
+    "verseStart": 1,
+    "verseEnd": 13,
+    "ref": "1 Corinthians 13:1-13"
+  },
+  {
+    "label": "The Good Samaritan",
+    "keywords": [
+      "good samaritan",
+      "who is my neighbour",
+      "who is my neighbor",
+      "samaritan"
+    ],
+    "bookSlug": "luke",
+    "chapter": 10,
+    "verseStart": 25,
+    "verseEnd": 37,
+    "ref": "Luke 10:25-37"
+  },
+  {
+    "label": "The Beatitudes",
+    "keywords": [
+      "beatitudes",
+      "blessed are the poor",
+      "blessed are the meek",
+      "sermon on the mount"
+    ],
+    "bookSlug": "matthew",
+    "chapter": 5,
+    "verseStart": 3,
+    "verseEnd": 12,
+    "ref": "Matthew 5:3-12"
+  },
+  {
+    "label": "The Lord’s Prayer",
+    "keywords": [
+      "lords prayer",
+      "lord's prayer",
+      "our father",
+      "daily bread",
+      "hallowed be thy name"
+    ],
+    "bookSlug": "matthew",
+    "chapter": 6,
+    "verseStart": 5,
+    "verseEnd": 13,
+    "ref": "Matthew 6:5-13"
+  },
+  {
+    "label": "The Shepherd Psalm",
+    "keywords": [
+      "shepherd psalm",
+      "lord is my shepherd",
+      "green pastures",
+      "valley of the shadow of death",
+      "psalm 23"
+    ],
+    "bookSlug": "psalms",
+    "chapter": 23,
+    "verseStart": 1,
+    "verseEnd": 6,
+    "ref": "Psalms 23:1-6"
+  },
+  {
+    "label": "The Hall of Faith",
+    "keywords": [
+      "hall of faith",
+      "substance of things hoped for",
+      "heroes of faith",
+      "by faith"
+    ],
+    "bookSlug": "hebrews",
+    "chapter": 11,
+    "verseStart": 1,
+    "verseEnd": 40,
+    "ref": "Hebrews 11:1-40"
+  },
+  {
+    "label": "Creation — In the Beginning",
+    "keywords": [
+      "creation",
+      "in the beginning",
+      "let there be light",
+      "image of god",
+      "six days"
+    ],
+    "bookSlug": "genesis",
+    "chapter": 1,
+    "verseStart": 1,
+    "verseEnd": 31,
+    "ref": "Genesis 1:1-31"
+  },
+  {
+    "label": "The Ten Commandments",
+    "keywords": [
+      "ten commandments",
+      "10 commandments",
+      "thou shalt not",
+      "mount sinai"
+    ],
+    "bookSlug": "exodus",
+    "chapter": 20,
+    "verseStart": 1,
+    "verseEnd": 17,
+    "ref": "Exodus 20:1-17"
+  },
+  {
+    "label": "The Secret Place of the Most High",
+    "keywords": [
+      "secret place",
+      "most high",
+      "shadow of the almighty",
+      "psalm 91",
+      "pestilence"
+    ],
+    "bookSlug": "psalms",
+    "chapter": 91,
+    "verseStart": 1,
+    "verseEnd": 16,
+    "ref": "Psalms 91:1-16"
+  },
+  {
+    "label": "David and Goliath",
+    "keywords": [
+      "david and goliath",
+      "goliath",
+      "five smooth stones",
+      "philistine giant"
+    ],
+    "bookSlug": "1-samuel",
+    "chapter": 17,
+    "verseStart": 1,
+    "verseEnd": 58,
+    "ref": "1 Samuel 17:1-58"
+  },
+  {
+    "label": "The Suffering Servant",
+    "keywords": [
+      "suffering servant",
+      "wounded for our transgressions",
+      "by his stripes",
+      "lamb to the slaughter"
+    ],
+    "bookSlug": "isaiah",
+    "chapter": 53,
+    "verseStart": 1,
+    "verseEnd": 12,
+    "ref": "Isaiah 53:1-12"
+  },
+  {
+    "label": "The Valley of Dry Bones",
+    "keywords": [
+      "dry bones",
+      "valley of dry bones",
+      "can these bones live",
+      "prophesy to the wind"
+    ],
+    "bookSlug": "ezekiel",
+    "chapter": 37,
+    "verseStart": 1,
+    "verseEnd": 14,
+    "ref": "Ezekiel 37:1-14"
+  },
+  {
+    "label": "The Fiery Furnace",
+    "keywords": [
+      "fiery furnace",
+      "shadrach",
+      "meshach",
+      "abednego",
+      "fourth man in the fire"
+    ],
+    "bookSlug": "daniel",
+    "chapter": 3,
+    "verseStart": 1,
+    "verseEnd": 30,
+    "ref": "Daniel 3:1-30"
+  },
+  {
+    "label": "Daniel in the Lions’ Den",
+    "keywords": [
+      "lions den",
+      "lions' den",
+      "daniel in the lions",
+      "shut the lions mouths"
+    ],
+    "bookSlug": "daniel",
+    "chapter": 6,
+    "verseStart": 1,
+    "verseEnd": 28,
+    "ref": "Daniel 6:1-28"
+  },
+  {
+    "label": "Jacob Wrestles at Peniel",
+    "keywords": [
+      "peniel",
+      "jacob wrestles",
+      "i will not let thee go",
+      "dealing with god"
+    ],
+    "bookSlug": "genesis",
+    "chapter": 32,
+    "verseStart": 24,
+    "verseEnd": 30,
+    "ref": "Genesis 32:24-30"
+  },
+  {
+    "label": "Mount Zion Deliverance",
+    "keywords": [
+      "mount zion",
+      "total deliverance",
+      "possess their possessions",
+      "obadiah"
+    ],
+    "bookSlug": "obadiah",
+    "chapter": 1,
+    "verseStart": 17,
+    "verseEnd": 21,
+    "ref": "Obadiah 1:17-21"
+  },
+  {
+    "label": "The Great Commission",
+    "keywords": [
+      "great commission",
+      "go ye therefore",
+      "teach all nations",
+      "all power is given"
+    ],
+    "bookSlug": "matthew",
+    "chapter": 28,
+    "verseStart": 18,
+    "verseEnd": 20,
+    "ref": "Matthew 28:18-20"
+  },
+  {
+    "label": "The Persistent Widow",
+    "keywords": [
+      "persistent widow",
+      "importunate widow",
+      "always to pray and not to faint",
+      "unjust judge"
+    ],
+    "bookSlug": "luke",
+    "chapter": 18,
+    "verseStart": 1,
+    "verseEnd": 8,
+    "ref": "Luke 18:1-8"
+  },
+  {
+    "label": "The Day of Pentecost",
+    "keywords": [
+      "pentecost",
+      "upper room",
+      "cloven tongues",
+      "rushing mighty wind",
+      "baptism of fire"
+    ],
+    "bookSlug": "acts",
+    "chapter": 2,
+    "verseStart": 1,
+    "verseEnd": 4,
+    "ref": "Acts 2:1-4"
+  },
+  {
+    "label": "No Condemnation & Life in the Spirit",
+    "keywords": [
+      "no condemnation",
+      "more than conquerors",
+      "all things work together",
+      "law of the spirit"
+    ],
+    "bookSlug": "romans",
+    "chapter": 8,
+    "verseStart": 1,
+    "verseEnd": 39,
+    "ref": "Romans 8:1-39"
+  },
+  {
+    "label": "Living Sacrifice & Renewed Mind",
+    "keywords": [
+      "living sacrifice",
+      "renewing of your mind",
+      "reasonable service",
+      "consecrated life"
+    ],
+    "bookSlug": "romans",
+    "chapter": 12,
+    "verseStart": 1,
+    "verseEnd": 2,
+    "ref": "Romans 12:1-2"
+  },
+  {
+    "label": "The Fruit of the Spirit",
+    "keywords": [
+      "fruit of the spirit",
+      "walk in the spirit",
+      "love joy peace",
+      "lust of the flesh"
+    ],
+    "bookSlug": "galatians",
+    "chapter": 5,
+    "verseStart": 16,
+    "verseEnd": 25,
+    "ref": "Galatians 5:16-25"
+  },
+  {
+    "label": "The Birth of Jesus",
+    "keywords": [
+      "birth of jesus",
+      "nativity",
+      "manger",
+      "bethlehem",
+      "shepherds abiding"
+    ],
+    "bookSlug": "luke",
+    "chapter": 2,
+    "verseStart": 1,
+    "verseEnd": 20,
+    "ref": "Luke 2:1-20"
+  },
+  {
+    "label": "The New Heaven and New Earth",
+    "keywords": [
+      "new jerusalem",
+      "new heaven",
+      "wipe away all tears",
+      "alpha and omega"
+    ],
+    "bookSlug": "revelation",
+    "chapter": 21,
+    "verseStart": 1,
+    "verseEnd": 8,
+    "ref": "Revelation 21:1-8"
+  }
+]

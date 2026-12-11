@@ -1,0 +1,32 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "studyPlates",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "chapterId", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "studyPlates",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "bookSlug", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "studyPlateMedia",
+      "fieldPath": "dataUrl",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "studyPlates",
+      "fieldPath": "artPrompt",
+      "indexes": []
+    }
+  ]
+}

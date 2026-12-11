@@ -1,0 +1,989 @@
+[
+  {
+    "id": "consecrated-life",
+    "number": 1,
+    "title": "The Consecrated Life",
+    "tier": "Foundation",
+    "coreSummary": "5 Core · 49m",
+    "coreLessonsCount": 5,
+    "coreMinutes": 49,
+    "tint": "var(--tint-forest)",
+    "softTint": "var(--tint-forest-soft)",
+    "sigil": "flame",
+    "prerequisites": [],
+    "outcomes": [
+      "Distinguish the free gift of salvation from the voluntary surrender of consecration",
+      "Explain why Romans 12:1 calls bodily presentation \"reasonable service\" — the door, not the whole house",
+      "Practice the reckoning of faith (Rom 6:11) against old-man patterns",
+      "Apply systematic mind renewal so desires align with God’s good and perfect will",
+      "Prepare your life as a purged vessel unto honour (2 Tim 2:20-21)"
+    ],
+    "description": "From salvation to a renewed mind. Follow the steps of Romans 12, one at a time, reinforced by vessel sanctification and returning to the ancient paths.",
+    "coreTrackAuthor": "Apostle Arome Osayi",
+    "coreLessons": [
+      {
+        "id": "core-consecrated-life-01",
+        "num": "01",
+        "title": "Salvation: a gift that runs one way",
+        "duration": "9 min",
+        "minutes": 9,
+        "ref": "Rom 3:24; Eph 2:8"
+      },
+      {
+        "id": "core-consecrated-life-02",
+        "num": "02",
+        "title": "Consecration: when he begins to gain",
+        "duration": "11 min",
+        "minutes": 11,
+        "ref": "Rom 12:1; 2 Tim 2:20-21"
+      },
+      {
+        "id": "core-consecrated-life-03",
+        "num": "03",
+        "title": "Reasonable service: the door, not the whole house",
+        "duration": "8 min",
+        "minutes": 8,
+        "ref": "Rom 12:1"
+      },
+      {
+        "id": "core-consecrated-life-04",
+        "num": "04",
+        "title": "The reckoning of faith",
+        "duration": "11 min",
+        "minutes": 11,
+        "ref": "Rom 6:11"
+      },
+      {
+        "id": "core-consecrated-life-05",
+        "num": "05",
+        "title": "Renewal of the mind",
+        "duration": "10 min",
+        "minutes": 10,
+        "ref": "Rom 12:2"
+      }
+    ],
+    "supplements": [
+      {
+        "id": "supp-consecration-things",
+        "teacher": "Gideon Odoma",
+        "teacherFull": "Apostle Gideon Odoma",
+        "title": "Consecration of Things to Come",
+        "videoId": "6norEnx2sGk",
+        "duration": "1h 50m",
+        "scripture": "2 Tim 2:20-21",
+        "summary": "Why vessels unto honour are purged and consecrated ahead of future Kingdom assignments."
+      },
+      {
+        "id": "supp-until-christ",
+        "teacher": "Gideon Odoma",
+        "teacherFull": "Apostle Gideon Odoma",
+        "title": "Until Christ be Formed in You",
+        "videoId": "acLRw1ZhLc8",
+        "duration": "40m",
+        "scripture": "Gal 4:19",
+        "summary": "Spiritual formation beyond initial conversion until the stature and nature of Christ take shape within."
+      },
+      {
+        "id": "supp-ancient-paths",
+        "teacher": "Daniel Ogidi",
+        "teacherFull": "Apostle Daniel Ogidi",
+        "title": "The Ancient Paths",
+        "videoId": "2-qvD6f9-NM",
+        "duration": "3h 41m",
+        "scripture": "Jer 6:16",
+        "summary": "Standing at the crossroads to ask for the old paths—covenant consecration that brings rest to the soul."
+      }
+    ]
+  },
+  {
+    "id": "walking-with-god",
+    "number": 2,
+    "title": "Walking with God",
+    "tier": "Foundation",
+    "coreSummary": "5 Core · 54m",
+    "coreLessonsCount": 5,
+    "coreMinutes": 54,
+    "tint": "var(--tint-olive)",
+    "softTint": "var(--tint-olive-soft)",
+    "sigil": "compass",
+    "prerequisites": [],
+    "outcomes": [
+      "Rely on empowering grace when natural resources cannot sustain a call",
+      "Take Scripture-anchored steps of faith into unfamiliar assignments",
+      "Walk uprightly before El Shaddai—the God who is more than enough",
+      "Interpret waiting seasons without concluding you are behind schedule",
+      "Read all Scripture through a Christological lens (John 5:39; Luke 24)"
+    ],
+    "description": "Grace, faith, and the God who is enough. Learn to walk with Him through the waiting, the Scriptures, and the hard places.",
+    "coreTrackAuthor": "Apostle Arome Osayi",
+    "coreLessons": [
+      {
+        "id": "core-walking-with-god-01",
+        "num": "01",
+        "title": "Grace: what God gives instead of money",
+        "duration": "10 min",
+        "minutes": 10,
+        "ref": "2 Cor 12:9"
+      },
+      {
+        "id": "core-walking-with-god-02",
+        "num": "02",
+        "title": "Faith is a risk worth taking",
+        "duration": "11 min",
+        "minutes": 11,
+        "ref": "Heb 11:8"
+      },
+      {
+        "id": "core-walking-with-god-03",
+        "num": "03",
+        "title": "El Shaddai: walk before me and be perfect",
+        "duration": "11 min",
+        "minutes": 11,
+        "ref": "Gen 17:1"
+      },
+      {
+        "id": "core-walking-with-god-04",
+        "num": "04",
+        "title": "You're not behind schedule",
+        "duration": "10 min",
+        "minutes": 10,
+        "ref": "Eccl 3:11"
+      },
+      {
+        "id": "core-walking-with-god-05",
+        "num": "05",
+        "title": "In the hard places: run, cast, show",
+        "duration": "12 min",
+        "minutes": 12,
+        "ref": "1 Pet 5:7"
+      }
+    ],
+    "supplements": [
+      {
+        "id": "supp-study-bible",
+        "teacher": "Gideon Odoma",
+        "teacherFull": "Apostle Gideon Odoma",
+        "title": "How to Study the Bible",
+        "videoId": "cp9SZEJlEd0",
+        "duration": "1h 19m",
+        "scripture": "John 5:39; Luke 24:25-45",
+        "lessonId": "how-to-study-bible",
+        "summary": "Christological lens, prescription vs. description, and disciplined reading habits for walking accurately with God."
+      },
+      {
+        "id": "supp-dealing-with-god",
+        "teacher": "Gideon Odoma",
+        "teacherFull": "Apostle Gideon Odoma",
+        "title": "Dealing with God",
+        "videoId": "8f-_m5REpSs",
+        "duration": "1h 42m",
+        "scripture": "Gen 32:24-30",
+        "summary": "Encountering Peniel—where God breaks natural strength to impart spiritual authority and covenant identity."
+      },
+      {
+        "id": "supp-journey-faith",
+        "teacher": "Daniel Ogidi",
+        "teacherFull": "Apostle Daniel Ogidi",
+        "title": "The Journey of Faith Pt 1",
+        "videoId": "ofiMHVvkcXc",
+        "duration": "1h 20m",
+        "scripture": "Heb 11:8-10",
+        "summary": "Walking out by faith like Abraham toward a city whose builder and maker is God."
+      },
+      {
+        "id": "supp-workplace-presence",
+        "teacher": "Daniel Ogidi",
+        "teacherFull": "Apostle Daniel Ogidi",
+        "title": "Carrying Divine Presence into the Workplace",
+        "videoId": "jd5eEUoym20",
+        "duration": "10m",
+        "scripture": "Col 3:23-24",
+        "summary": "Practical marketplace stewardship—rendering daily labor as unto the Lord without compartmentalizing spirituality."
+      }
+    ]
+  },
+  {
+    "id": "life-of-prayer",
+    "number": 3,
+    "title": "The Life of Prayer",
+    "tier": "Foundation",
+    "coreSummary": "5 Core · 60m",
+    "coreLessonsCount": 5,
+    "coreMinutes": 60,
+    "tint": "var(--tint-teal)",
+    "softTint": "var(--tint-teal-soft)",
+    "sigil": "incense",
+    "prerequisites": [],
+    "outcomes": [
+      "Yield your prayer times to the leadership of Jesus and the Spirit",
+      "Engage praying in the Spirit consistently to edify your inner man",
+      "Harmonize with other believers in corporate intercession",
+      "Stand in the gap to establish lawful earthly permission for heaven’s will",
+      "Maintain a burning daily altar following Leviticus 6:12-13 protocols"
+    ],
+    "description": "Let Jesus lead your prayer. Pray in tongues, pray with others, stand for your land, and build a consistent altar that never goes out.",
+    "coreTrackAuthor": "Apostle Arome Osayi",
+    "coreLessons": [
+      {
+        "id": "core-life-of-prayer-01",
+        "num": "01",
+        "title": "Let Jesus conduct your prayer",
+        "duration": "12 min",
+        "minutes": 12,
+        "ref": "Luke 11:1"
+      },
+      {
+        "id": "core-life-of-prayer-02",
+        "num": "02",
+        "title": "Tongues: the gift you use at will",
+        "duration": "12 min",
+        "minutes": 12,
+        "ref": "1 Cor 14:14-15"
+      },
+      {
+        "id": "core-life-of-prayer-03",
+        "num": "03",
+        "title": "Corporate prayer: the prayer symphony",
+        "duration": "11 min",
+        "minutes": 11,
+        "ref": "Matt 18:19"
+      },
+      {
+        "id": "core-life-of-prayer-04",
+        "num": "04",
+        "title": "Intercession: earthly permission for heaven",
+        "duration": "13 min",
+        "minutes": 13,
+        "ref": "Ezek 22:30"
+      },
+      {
+        "id": "core-life-of-prayer-05",
+        "num": "05",
+        "title": "The price of the inner chamber",
+        "duration": "12 min",
+        "minutes": 12,
+        "ref": "Matt 6:6"
+      }
+    ],
+    "supplements": [
+      {
+        "id": "supp-life-prayer-pt1",
+        "teacher": "Gideon Odoma",
+        "teacherFull": "Apostle Gideon Odoma",
+        "title": "The Life of Prayer Pt 1",
+        "videoId": "58-OzjjMaQA",
+        "duration": "1h 00m",
+        "scripture": "Luke 18:1",
+        "summary": "Why men ought always to pray and not faint—sustaining spiritual stamina through regular communion."
+      },
+      {
+        "id": "supp-cycle-prayer",
+        "teacher": "Gideon Odoma",
+        "teacherFull": "Apostle Gideon Odoma",
+        "title": "The Cycle of Prayer",
+        "videoId": "MYNX-qDTjF0",
+        "duration": "2h 11m",
+        "scripture": "1 Thess 5:17",
+        "summary": "Understanding prayer as an unceasing spiritual rhythm rather than an emergency reaction."
+      },
+      {
+        "id": "supp-prayer-101",
+        "teacher": "Gideon Odoma",
+        "teacherFull": "Apostle Gideon Odoma",
+        "title": "Prayer 101",
+        "videoId": "Jx-ZEwgi5q4",
+        "duration": "2h 16m",
+        "scripture": "Matt 6:5-13",
+        "summary": "Foundational architecture of the Lord’s Prayer—adoration, Kingdom alignment, daily bread, and deliverance."
+      },
+      {
+        "id": "supp-incense",
+        "teacher": "Gideon Odoma",
+        "teacherFull": "Apostle Gideon Odoma",
+        "title": "Incense",
+        "videoId": "_tSxMFa6ocM",
+        "duration": "2h 19m",
+        "scripture": "Rev 5:8; Ps 141:2",
+        "summary": "Priestly intercession ascending before the throne as golden vials full of odours."
+      },
+      {
+        "id": "supp-prayer-altar",
+        "teacher": "Daniel Ogidi",
+        "teacherFull": "Apostle Daniel Ogidi",
+        "title": "Protocols for Setting Up & Maintaining a Consistent Prayer Altar",
+        "videoId": "RGSSl4iqWEs",
+        "duration": "Full Session",
+        "scripture": "Lev 6:12-13",
+        "summary": "Keeping the fire burning continuously upon the altar—discipline, order, and consecration of prayer times."
+      }
+    ]
+  },
+  {
+    "id": "discernment",
+    "number": 4,
+    "title": "Discernment",
+    "tier": "Intermediate",
+    "coreSummary": "4 Core · 40m",
+    "coreLessonsCount": 4,
+    "coreMinutes": 40,
+    "tint": "var(--tint-ochre)",
+    "softTint": "var(--tint-ochre-soft)",
+    "sigil": "eye",
+    "prerequisites": [],
+    "outcomes": [
+      "Distinguish the Tree of Life from human knowledge of good and evil",
+      "Separate the voice of the Shepherd, the flesh, and deceptive spirits",
+      "Judge impressions by unchanging divine principles rather than mere results",
+      "Expose preferred interpretations and hidden offense before they cloud clarity"
+    ],
+    "description": "Move past surface good and bad. Learn to trace every voice, season, and prophetic burden back to its true source.",
+    "coreTrackAuthor": "Apostle Arome Osayi",
+    "coreLessons": [
+      {
+        "id": "core-discernment-01",
+        "num": "01",
+        "title": "The two trees",
+        "duration": "10 min",
+        "minutes": 10,
+        "ref": "Gen 2:9"
+      },
+      {
+        "id": "core-discernment-02",
+        "num": "02",
+        "title": "The three voices",
+        "duration": "10 min",
+        "minutes": 10,
+        "ref": "John 10:4-5"
+      },
+      {
+        "id": "core-discernment-03",
+        "num": "03",
+        "title": "Divine principles",
+        "duration": "9 min",
+        "minutes": 9,
+        "ref": "Heb 5:14"
+      },
+      {
+        "id": "core-discernment-04",
+        "num": "04",
+        "title": "Discernment: five things it is not, and one test",
+        "duration": "11 min",
+        "minutes": 11,
+        "ref": "1 John 4:1"
+      }
+    ],
+    "supplements": [
+      {
+        "id": "supp-hear-god",
+        "teacher": "Daniel Ogidi",
+        "teacherFull": "Apostle Daniel Ogidi",
+        "title": "How to Hear God Clearly",
+        "videoId": "qfidaD8ta5s",
+        "duration": "45m",
+        "scripture": "John 16:1-4",
+        "lessonId": "hear-god-clearly",
+        "summary": "Guarding the mind from noise, conquering offense/preferred interpretation, and anchoring guidance in knowledge of the Father."
+      },
+      {
+        "id": "supp-times-seasons",
+        "teacher": "Gideon Odoma",
+        "teacherFull": "Apostle Gideon Odoma",
+        "title": "Times and Seasons",
+        "videoId": "LT6cwp9B-k4",
+        "duration": "1h 54m",
+        "scripture": "1 Chr 12:32",
+        "summary": "Cultivating the Issachar anointing—discerning kairos shifts and knowing what Israel ought to do."
+      },
+      {
+        "id": "supp-posture-prophet",
+        "teacher": "Gideon Odoma",
+        "teacherFull": "Apostle Gideon Odoma",
+        "title": "The Posture of a Prophet",
+        "videoId": "nWm-L1Thjjs",
+        "duration": "2h 02m",
+        "scripture": "Hab 2:1-2",
+        "summary": "Standing upon the watchtower with patience and humility to see what God will speak."
+      }
+    ]
+  },
+  {
+    "id": "behold-the-man",
+    "number": 5,
+    "title": "Behold The Man",
+    "tier": "Intermediate",
+    "coreSummary": "5 Core · 47m",
+    "coreLessonsCount": 5,
+    "coreMinutes": 47,
+    "tint": "var(--tint-clay)",
+    "softTint": "var(--tint-clay-soft)",
+    "sigil": "pillars",
+    "prerequisites": [],
+    "outcomes": [
+      "Measure human maturity against Christ as the Pattern Man",
+      "Live from organic union with the Vine rather than external performance",
+      "Refuse shortcut worship in the wilderness temptation",
+      "Build hidden substructure character (1 Tim 3) before visible platforms"
+    ],
+    "description": "Jesus is the pattern God had in mind for man. Learn the apostolic blueprint, justification, and worship that pattern demands.",
+    "coreTrackAuthor": "Apostle Arome Osayi",
+    "coreLessons": [
+      {
+        "id": "core-behold-the-man-01",
+        "num": "01",
+        "title": "Behold the man: the pattern man",
+        "duration": "9 min",
+        "minutes": 9,
+        "ref": "John 19:5; Rom 8:29"
+      },
+      {
+        "id": "core-behold-the-man-02",
+        "num": "02",
+        "title": "Organic union: one with him, and abiding",
+        "duration": "11 min",
+        "minutes": 11,
+        "ref": "John 15:4-5"
+      },
+      {
+        "id": "core-behold-the-man-03",
+        "num": "03",
+        "title": "Design and purpose of man",
+        "duration": "9 min",
+        "minutes": 9,
+        "ref": "Gen 1:26"
+      },
+      {
+        "id": "core-behold-the-man-04",
+        "num": "04",
+        "title": "The temptation on the high mountain",
+        "duration": "9 min",
+        "minutes": 9,
+        "ref": "Matt 4:8-10"
+      },
+      {
+        "id": "core-behold-the-man-05",
+        "num": "05",
+        "title": "Worship: him only shalt thou serve",
+        "duration": "9 min",
+        "minutes": 9,
+        "ref": "Matt 4:10"
+      }
+    ],
+    "supplements": [
+      {
+        "id": "supp-apostolic-blueprint",
+        "teacher": "Gideon Odoma",
+        "teacherFull": "Apostle Gideon Odoma",
+        "title": "The Apostolic Blueprint",
+        "videoId": "6iplbw-8cus",
+        "duration": "1h 21m",
+        "scripture": "1 Cor 3:5-11; 1 Tim 3; Col 2:8",
+        "lessonId": "apostolic-blueprint",
+        "summary": "Substructure vs. superstructure, character over charisma in 1 Tim 3, and keeping apostolic truth fresh without novelty."
+      },
+      {
+        "id": "supp-heartbeat-apostolic",
+        "teacher": "Gideon Odoma",
+        "teacherFull": "Apostle Gideon Odoma",
+        "title": "The Heartbeat of the Apostolic",
+        "videoId": "yZyOZyjF6lI",
+        "duration": "1h 46m",
+        "scripture": "Eph 2:20",
+        "summary": "Returning to the foundation of apostles and prophets with Jesus Christ Himself as the chief cornerstone."
+      },
+      {
+        "id": "supp-justified",
+        "teacher": "Daniel Ogidi",
+        "teacherFull": "Apostle Daniel Ogidi",
+        "title": "Justified",
+        "videoId": "i77tE4bVUkQ",
+        "duration": "1h 42m",
+        "scripture": "John 10:1; Rom 5:1",
+        "summary": "Entering through the Door—standing righteous before God by faith rather than religious self-effort."
+      },
+      {
+        "id": "supp-application-gospel",
+        "teacher": "Daniel Ogidi",
+        "teacherFull": "Apostle Daniel Ogidi",
+        "title": "The Application of the Gospel",
+        "videoId": "yWl1J84SPQA",
+        "duration": "Full Session",
+        "scripture": "Rom 1:16",
+        "summary": "Living out the power of God unto salvation across thought, character, and witness."
+      }
+    ]
+  },
+  {
+    "id": "power-of-words",
+    "number": 6,
+    "title": "The Power of Your Words",
+    "tier": "Intermediate",
+    "coreSummary": "5 Core · 55m",
+    "coreLessonsCount": 5,
+    "coreMinutes": 55,
+    "tint": "var(--tint-sand)",
+    "softTint": "var(--tint-sand-soft)",
+    "sigil": "scroll",
+    "prerequisites": [],
+    "outcomes": [
+      "Align heart belief and spoken confession in harmony with God’s Word",
+      "Guard the heart diligently since speech overflows from inner abundance",
+      "Repent of and revoke self-spoken curses and careless idle joking",
+      "Steward thanksgiving and the testimony of Jesus with precision"
+    ],
+    "description": "Your heart believes and your mouth speaks. Learn how words steward spiritual power and how idle speech opens legal doors.",
+    "coreTrackAuthor": "Apostle Arome Osayi",
+    "coreLessons": [
+      {
+        "id": "core-power-of-words-01",
+        "num": "01",
+        "title": "Confession: when the heart and mouth agree",
+        "duration": "11 min",
+        "minutes": 11,
+        "ref": "Rom 10:9-10"
+      },
+      {
+        "id": "core-power-of-words-02",
+        "num": "02",
+        "title": "Keep the heart that feeds the mouth",
+        "duration": "11 min",
+        "minutes": 11,
+        "ref": "Prov 4:23"
+      },
+      {
+        "id": "core-power-of-words-03",
+        "num": "03",
+        "title": "The curse you speak over yourself",
+        "duration": "11 min",
+        "minutes": 11,
+        "ref": "Prov 18:21"
+      },
+      {
+        "id": "core-power-of-words-04",
+        "num": "04",
+        "title": "Thanksgiving: say it back to God",
+        "duration": "11 min",
+        "minutes": 11,
+        "ref": "Ps 107:2"
+      },
+      {
+        "id": "core-power-of-words-05",
+        "num": "05",
+        "title": "The testimony: what Jesus puts in your hands",
+        "duration": "11 min",
+        "minutes": 11,
+        "ref": "Rev 12:11"
+      }
+    ],
+    "supplements": [
+      {
+        "id": "supp-stewarding-word",
+        "teacher": "Daniel Ogidi",
+        "teacherFull": "Apostle Daniel Ogidi",
+        "title": "Stewarding the Ministry of the Word",
+        "videoId": "Fg6HQTf1A4s",
+        "duration": "2h 36m",
+        "scripture": "Acts 6:4; 2 Tim 2:15",
+        "summary": "Giving ourselves continually to prayer and the ministry of the Word while rightly dividing the truth."
+      },
+      {
+        "id": "supp-idle-words",
+        "teacher": "Daniel Ogidi",
+        "teacherFull": "Apostle Daniel Ogidi",
+        "title": "Don't Joke with Idle Words, It Opens Doors to Demons",
+        "videoId": "jphxw0_3JYM",
+        "duration": "2m clip",
+        "scripture": "Matt 12:36",
+        "summary": "Urgent warning on careless speech—why believers must guard every idle word that grants spiritual access."
+      }
+    ]
+  },
+  {
+    "id": "rank-law-warfare",
+    "number": 7,
+    "title": "Rank, Law & Warfare",
+    "tier": "Advanced",
+    "coreSummary": "5 Core · 58m",
+    "coreLessonsCount": 5,
+    "coreMinutes": 58,
+    "tint": "var(--tint-slate)",
+    "softTint": "var(--tint-slate-soft)",
+    "sigil": "shield",
+    "prerequisites": [],
+    "outcomes": [
+      "Understand why spiritual authority operates by rank and covenant law",
+      "Recognize restored Adamic dominion and dual-realm citizenship in Christ",
+      "Dismantle the enemy’s legal grounds before issuing commands",
+      "Conquer fear as the primary threshold law of spiritual warfare (2 Tim 1:7)"
+    ],
+    "description": "The unseen world runs on rank and law. First gain knowledge of the two realms, conquer fear, and engage territorial resistance lawfully.",
+    "coreTrackAuthor": "Apostle Arome Osayi",
+    "coreLessons": [
+      {
+        "id": "core-rank-law-warfare-01",
+        "num": "01",
+        "title": "Authority in the spirit realm",
+        "duration": "11 min",
+        "minutes": 11,
+        "ref": "Luke 10:19"
+      },
+      {
+        "id": "core-rank-law-warfare-02",
+        "num": "02",
+        "title": "Adamic rank",
+        "duration": "12 min",
+        "minutes": 12,
+        "ref": "Ps 8:4-6"
+      },
+      {
+        "id": "core-rank-law-warfare-03",
+        "num": "03",
+        "title": "Dual realm: the right to be in both worlds",
+        "duration": "12 min",
+        "minutes": 12,
+        "ref": "Eph 2:6"
+      },
+      {
+        "id": "core-rank-law-warfare-04",
+        "num": "04",
+        "title": "The court of heaven and legal ground",
+        "duration": "12 min",
+        "minutes": 12,
+        "ref": "Dan 7:10"
+      },
+      {
+        "id": "core-rank-law-warfare-05",
+        "num": "05",
+        "title": "Legal prayer",
+        "duration": "11 min",
+        "minutes": 11,
+        "ref": "Job 22:28"
+      }
+    ],
+    "supplements": [
+      {
+        "id": "supp-territorial-princes",
+        "teacher": "Daniel Ogidi",
+        "teacherFull": "Apostle Daniel Ogidi",
+        "title": "Contending with Demonic Territorial Princes",
+        "videoId": "M_XlHtFaqTU",
+        "duration": "16m",
+        "scripture": "Dan 10:13; Eph 6:12",
+        "summary": "Understanding spiritual resistance in Daniel 10 and why persistence in prayer unlocks angelic breakthrough."
+      },
+      {
+        "id": "supp-two-realms",
+        "teacher": "Gideon Odoma",
+        "teacherFull": "Apostle Gideon Odoma",
+        "title": "Two Realms of Spiritual Warfare",
+        "videoId": "Ri148rfG670",
+        "duration": "1h 31m",
+        "scripture": "2 Cor 10:3-5",
+        "summary": "Distinguishing external spiritual conflict from internal strongholds of imagination and high things."
+      },
+      {
+        "id": "supp-warfare-mind",
+        "teacher": "Gideon Odoma",
+        "teacherFull": "Apostle Gideon Odoma",
+        "title": "The Warfare of the Mind",
+        "videoId": "cmdEjjQEDP4",
+        "duration": "1h 58m",
+        "scripture": "Rom 12:2",
+        "summary": "Why the mind is the primary arena of transformation and how Scripture dismantles deceptive arguments."
+      },
+      {
+        "id": "supp-thou-shall-not-fear",
+        "teacher": "Gideon Odoma",
+        "teacherFull": "Apostle Gideon Odoma",
+        "title": "The First Law of Spiritual Warfare: Thou Shall Not Fear",
+        "videoId": "dl68UG4E11o",
+        "duration": "2m",
+        "scripture": "2 Tim 1:7",
+        "summary": "Refusing the spirit of fear—standing in power, love, and a sound mind under spiritual pressure."
+      }
+    ]
+  },
+  {
+    "id": "anointing-and-power",
+    "number": 8,
+    "title": "The Anointing and Power",
+    "tier": "Advanced",
+    "coreSummary": "5 Core · 57m",
+    "coreLessonsCount": 5,
+    "coreMinutes": 57,
+    "tint": "var(--tint-rose)",
+    "softTint": "var(--tint-rose-soft)",
+    "sigil": "bolt",
+    "prerequisites": [
+      "life-of-prayer"
+    ],
+    "outcomes": [
+      "Recognize the anointing as God’s supernatural ability resting on human frailty",
+      "Distinguish the inward abiding unction (1 John 2:27) from outward power (Acts 1:8)",
+      "Tarry patiently in prayer until endued with power from on high",
+      "Carry Pentecostal fire with humility, holiness, and endurance"
+    ],
+    "description": "An anointing is God’s ability put on a weak human vessel. Learn why it must mature into power, how to tarry, and how to carry Pentecostal intensity.",
+    "coreTrackAuthor": "Apostle Arome Osayi",
+    "coreLessons": [
+      {
+        "id": "core-anointing-and-power-01",
+        "num": "01",
+        "title": "The anointing: God’s ability on a weak vessel",
+        "duration": "11 min",
+        "minutes": 11,
+        "ref": "Acts 1:8"
+      },
+      {
+        "id": "core-anointing-and-power-02",
+        "num": "02",
+        "title": "Two anointings: do not stop at tongues",
+        "duration": "12 min",
+        "minutes": 12,
+        "ref": "1 John 2:27"
+      },
+      {
+        "id": "core-anointing-and-power-03",
+        "num": "03",
+        "title": "Tarrying: an appointment with no date",
+        "duration": "11 min",
+        "minutes": 11,
+        "ref": "Luke 24:49"
+      },
+      {
+        "id": "core-anointing-and-power-04",
+        "num": "04",
+        "title": "The baptism of fire",
+        "duration": "12 min",
+        "minutes": 12,
+        "ref": "Matt 3:11"
+      },
+      {
+        "id": "core-anointing-and-power-05",
+        "num": "05",
+        "title": "A new era: carry the anointing well",
+        "duration": "11 min",
+        "minutes": 11,
+        "ref": "Acts 4:33"
+      }
+    ],
+    "supplements": [
+      {
+        "id": "supp-understanding-anointing",
+        "teacher": "Gideon Odoma",
+        "teacherFull": "Apostle Gideon Odoma",
+        "title": "Understanding the Anointing",
+        "videoId": "39FUQnWufc0",
+        "duration": "3h 07m",
+        "scripture": "1 John 2:27",
+        "summary": "Both the abiding unction that teaches all things and the empowerment upon the believer for witness."
+      },
+      {
+        "id": "supp-anointed-again",
+        "teacher": "Gideon Odoma",
+        "teacherFull": "Apostle Gideon Odoma",
+        "title": "Anointed Again",
+        "videoId": "E8zoK_sMVGA",
+        "duration": "1h 54m",
+        "scripture": "Ps 92:10",
+        "summary": "Fresh oil for new seasons—avoiding reliance on yesterday’s grace when assignment demands expand."
+      },
+      {
+        "id": "supp-pentecostal-fire",
+        "teacher": "Gideon Odoma",
+        "teacherFull": "Apostle Gideon Odoma",
+        "title": "Pentecostal Fire",
+        "videoId": "kDjjL_ydUu8",
+        "duration": "2h 11m",
+        "scripture": "Acts 2:1-4",
+        "summary": "Upper Room expectation, unity of spirit, and the rushing mighty wind that births apostolic boldness."
+      },
+      {
+        "id": "supp-pentecostal-intensity",
+        "teacher": "Gideon Odoma",
+        "teacherFull": "Apostle Gideon Odoma",
+        "title": "Believers' Equip Conference 2026 || Pentecostal Intensity",
+        "videoId": "l98r4sLXB90",
+        "duration": "4h 19m",
+        "scripture": "Luke 24:49",
+        "summary": "Enduement with power from on high—sustaining spiritual hunger and prophetic intensity in 2026."
+      }
+    ]
+  },
+  {
+    "id": "the-strong-man",
+    "number": 9,
+    "title": "The Strong Man",
+    "tier": "Advanced",
+    "coreSummary": "5 Core · 58m",
+    "coreLessonsCount": 5,
+    "coreMinutes": 58,
+    "tint": "var(--tint-indigo)",
+    "softTint": "var(--tint-indigo-soft)",
+    "sigil": "key",
+    "prerequisites": [
+      "rank-law-warfare"
+    ],
+    "outcomes": [
+      "Identify the strong man and strip away the false armour he trusts in",
+      "Apply Obadiah 1:17’s 3-step blueprint: Expulsion, Consecration, Stewardship",
+      "Confront generational/familial patterns with lawful Kingdom authority",
+      "Close idle-word openings so cleansed territory remains \"No Vacancy\""
+    ],
+    "description": "Learn how deliverance works biblically—from expulsion and \"No Vacancy\" consecration to binding the strong man and closing demonic doors.",
+    "coreTrackAuthor": "Apostle Arome Osayi",
+    "coreLessons": [
+      {
+        "id": "core-the-strong-man-01",
+        "num": "01",
+        "title": "Who the strong man is",
+        "duration": "11 min",
+        "minutes": 11,
+        "ref": "Luke 11:21"
+      },
+      {
+        "id": "core-the-strong-man-02",
+        "num": "02",
+        "title": "The armour wherein he trusted",
+        "duration": "12 min",
+        "minutes": 12,
+        "ref": "Luke 11:22"
+      },
+      {
+        "id": "core-the-strong-man-03",
+        "num": "03",
+        "title": "The battle of kingdoms",
+        "duration": "12 min",
+        "minutes": 12,
+        "ref": "Matt 12:28"
+      },
+      {
+        "id": "core-the-strong-man-04",
+        "num": "04",
+        "title": "The strong man over a family",
+        "duration": "12 min",
+        "minutes": 12,
+        "ref": "Matt 12:29"
+      },
+      {
+        "id": "core-the-strong-man-05",
+        "num": "05",
+        "title": "No retreat",
+        "duration": "11 min",
+        "minutes": 11,
+        "ref": "Luke 11:24-26"
+      }
+    ],
+    "supplements": [
+      {
+        "id": "supp-total-deliverance",
+        "teacher": "Daniel Ogidi",
+        "teacherFull": "Apostle Daniel Ogidi",
+        "title": "The Process of Total Deliverance",
+        "videoId": "r02Tub8G0ec",
+        "duration": "2h 14m",
+        "scripture": "Obad 1:17; Luke 11:14-20",
+        "lessonId": "total-deliverance",
+        "summary": "Obadiah 1:17’s 3-stage blueprint: Expulsion, Consecration (\"No Vacancy\"), and Kingdom Stewardship—plus closing idle word doors."
+      },
+      {
+        "id": "supp-dealing-demonic",
+        "teacher": "Daniel Ogidi",
+        "teacherFull": "Apostle Daniel Ogidi",
+        "title": "Dealing with the Demonic",
+        "videoId": "h7wSPS69UDA",
+        "duration": "2h 19m",
+        "scripture": "Matt 12:29",
+        "summary": "Biblical discernment and orderly ministry authority when confronting entrenched spiritual bondage."
+      }
+    ]
+  },
+  {
+    "id": "mastery-over-flesh",
+    "number": 10,
+    "title": "Mastery over the Flesh",
+    "tier": "Mastery",
+    "coreSummary": "5 Core · 64m",
+    "coreLessonsCount": 5,
+    "coreMinutes": 64,
+    "tint": "var(--tint-plum)",
+    "softTint": "var(--tint-plum-soft)",
+    "sigil": "crown",
+    "prerequisites": [
+      "consecrated-life",
+      "discernment",
+      "rank-law-warfare"
+    ],
+    "outcomes": [
+      "Name the two parts of the old man: the physical appetites and the fallen self",
+      "Separate neutral bodily needs from the sinful excess riding upon them",
+      "Climb the ladder of appetite mastery in disciplined spiritual order",
+      "Refuse self-rule and let the new man lead every thought through the Spirit"
+    ],
+    "description": "Rule over appetites, refuse the fallen self, and walk in the Spirit so the new man governs every thought and habit.",
+    "coreTrackAuthor": "Apostle Arome Osayi",
+    "coreLessons": [
+      {
+        "id": "core-mastery-over-flesh-01",
+        "num": "01",
+        "title": "The old man: the flesh plus the fallen self",
+        "duration": "12 min",
+        "minutes": 12,
+        "ref": "Gal 2:20"
+      },
+      {
+        "id": "core-mastery-over-flesh-02",
+        "num": "02",
+        "title": "The flesh and its appetites",
+        "duration": "12 min",
+        "minutes": 12,
+        "ref": "Rom 8:13"
+      },
+      {
+        "id": "core-mastery-over-flesh-03",
+        "num": "03",
+        "title": "The ladder of mastery",
+        "duration": "13 min",
+        "minutes": 13,
+        "ref": "1 Cor 9:27"
+      },
+      {
+        "id": "core-mastery-over-flesh-04",
+        "num": "04",
+        "title": "The fallen self: a rival god",
+        "duration": "13 min",
+        "minutes": 13,
+        "ref": "Luke 9:23"
+      },
+      {
+        "id": "core-mastery-over-flesh-05",
+        "num": "05",
+        "title": "Put on the new man",
+        "duration": "14 min",
+        "minutes": 14,
+        "ref": "Eph 4:24"
+      }
+    ],
+    "supplements": [
+      {
+        "id": "supp-beyond-flesh",
+        "teacher": "Gideon Odoma",
+        "teacherFull": "Apostle Gideon Odoma",
+        "title": "Beyond the Flesh",
+        "videoId": "N_WphKpcTCI",
+        "duration": "1h 07m",
+        "scripture": "Rom 8:5-13",
+        "summary": "Mortifying the deeds of the body through the Spirit and cultivating a Spirit-governed mindset."
+      },
+      {
+        "id": "supp-recalibrate-1",
+        "teacher": "Gideon Odoma",
+        "teacherFull": "Apostle Gideon Odoma",
+        "title": "Recalibrate 1",
+        "videoId": "l_2Xg9Emw8c",
+        "duration": "2h 07m",
+        "scripture": "Gal 5:16-25",
+        "summary": "Realigning desires, affections, and daily disciplines to crucify the flesh and walk in step with the Spirit."
+      }
+    ]
+  }
+]
