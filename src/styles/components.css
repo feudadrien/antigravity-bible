@@ -1768,7 +1768,10 @@
   gap: 6px;
 }
 
-.bb-listen-btn.is-playing {
+.bb-listen-btn.is-playing,
+.btn.bb-listen-btn.is-playing,
+.btn.secondary.bb-listen-btn.is-playing,
+.btn.secondary.bb-listen-btn.is-playing:hover {
   background: var(--primary);
   color: var(--primary-ink);
   border-color: var(--primary);
