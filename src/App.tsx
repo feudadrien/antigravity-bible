@@ -325,10 +325,21 @@ const AppContent: React.FC = () => {
     [navigate],
   );
 
+  const handleAudioNavigatePath = useCallback(
+    (path: string) => {
+      const [pathname, search = ''] = path.split('?');
+      navigate(parseRoute(pathname, search ? `?${search}` : ''));
+    },
+    [navigate],
+  );
+
   const routeKey = serializeRoute(route);
 
   return (
-    <AudioReaderProvider onNavigateBible={handleAudioNavigateBible}>
+    <AudioReaderProvider
+      onNavigateBible={handleAudioNavigateBible}
+      onNavigatePath={handleAudioNavigatePath}
+    >
       <WatchAudioGuard isWatchRoute={route.name === 'watch'} />
       <AppShell
         activeTab={activeNavTab}

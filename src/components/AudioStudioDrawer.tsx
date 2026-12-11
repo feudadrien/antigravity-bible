@@ -77,6 +77,7 @@ export const AudioStudioDrawer: React.FC = () => {
     preferences,
     togglePlayPause,
     skipTurn,
+    jumpToSpokenSection,
     nextChapter,
     prevChapter,
     seekClassicSeconds,
@@ -87,11 +88,27 @@ export const AudioStudioDrawer: React.FC = () => {
   const clock = useAudioClock();
   const { showToast } = useStore();
 
+  const isSpokenPassage = session.sourceKind === 'spoken-passage';
+  const visibleEngineOptions = isSpokenPassage
+    ? [
+        {
+          id: 'ai-dramatized' as AudioReaderEngine,
+          label: 'AI Cast',
+          hint: 'Multi-voice studio cast (Scripture, teacher quotes & narrator)',
+        },
+        {
+          id: 'ai-narrator' as AudioReaderEngine,
+          label: 'Single Narrator',
+          hint: 'Single expressive studio narrator voice for calm listening',
+        },
+      ]
+    : ENGINE_OPTIONS;
+
   const dialogRef = useModalDialog(session.drawerOpen, () => setDrawerOpen(false));
   const engineRoving = useRovingGroup<HTMLDivElement>({
     orientation: 'horizontal',
     onFocusIndex: (idx) => {
-      const opt = ENGINE_OPTIONS[idx];
+      const opt = visibleEngineOptions[idx];
       if (opt) updatePreferences({ engine: opt.id });
     },
   });
@@ -127,7 +144,38 @@ export const AudioStudioDrawer: React.FC = () => {
       : getScoreBedMeta(session.activeMusicMood).label;
   const voicePct = Math.round(preferences.voiceVolume * 100);
   const musicPct = Math.round(preferences.musicVolume * 100);
-  const isClassicEngine = session.activeEngine === 'classic-kjv';
+  const isClassicEngine = !isSpokenPassage && session.activeEngine === 'classic-kjv';
+  const effectiveEnginePref: AudioReaderEngine =
+    isSpokenPassage && preferences.engine === 'classic-kjv' ? 'ai-dramatized' : preferences.engine;
+
+  const jumpAdjacentSpokenSection = (delta: -1 | 1) => {
+    const turns = session.script?.turns || [];
+    if (turns.length === 0) {
+      skipTurn(delta);
+      return;
+    }
+    const sectionOrder: string[] = [];
+    for (const t of turns) {
+      if (t.sectionKey && sectionOrder[sectionOrder.length - 1] !== t.sectionKey) {
+        sectionOrder.push(t.sectionKey);
+      }
+    }
+    if (sectionOrder.length <= 1 || !session.activeSectionKey) {
+      skipTurn(delta);
+      return;
+    }
+    const curSecIdx = sectionOrder.indexOf(session.activeSectionKey);
+    if (curSecIdx < 0) {
+      skipTurn(delta);
+      return;
+    }
+    const nextSecIdx = Math.max(0, Math.min(sectionOrder.length - 1, curSecIdx + delta));
+    if (nextSecIdx === curSecIdx) {
+      skipTurn(delta);
+      return;
+    }
+    jumpToSpokenSection(sectionOrder[nextSecIdx]);
+  };
 
   return (
     <div
@@ -150,13 +198,15 @@ export const AudioStudioDrawer: React.FC = () => {
             <div className="chip-row" style={{ gap: 6, marginBottom: 4 }}>
               <span className="eyebrow" style={{ color: 'var(--gold)' }}>
                 <Headphones size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} aria-hidden="true" />
-                Audio Bible Studio
+                {isSpokenPassage ? 'Audio Studio' : 'Audio Bible Studio'}
               </span>
-              {session.bookSlug && (
+              {isSpokenPassage && session.passageTitle ? (
+                <span className="pill-badge pill-badge--primary">{session.passageTitle}</span>
+              ) : session.bookSlug ? (
                 <span className="pill-badge pill-badge--primary">
                   {session.bookName} {session.chapter}:{session.activeVerse}
                 </span>
-              )}
+              ) : null}
             </div>
             <h2 id="audio-studio-drawer-title" style={{ fontSize: 19, margin: 0 }}>
               Dramatized Narration &amp; Music Mixer
@@ -174,23 +224,34 @@ export const AudioStudioDrawer: React.FC = () => {
 
         <div className="audio-drawer-body">
           {/* Quick Transport Strip */}
-          {session.bookSlug && (
+          {(session.bookSlug || session.passageId) && (
             <div className="audio-drawer-transport">
               <div className="audio-drawer-transport-row">
-                <button
-                  type="button"
-                  className="btn secondary sm"
-                  onClick={prevChapter}
-                  aria-label="Previous chapter audio"
-                >
-                  <ChevronLeft size={14} aria-hidden="true" /> Prev Ch.
-                </button>
+                {isSpokenPassage ? (
+                  <button
+                    type="button"
+                    className="btn secondary sm"
+                    onClick={() => jumpAdjacentSpokenSection(-1)}
+                    aria-label="Previous section"
+                  >
+                    <ChevronLeft size={14} aria-hidden="true" /> Prev
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn secondary sm"
+                    onClick={prevChapter}
+                    aria-label="Previous chapter audio"
+                  >
+                    <ChevronLeft size={14} aria-hidden="true" /> Prev Ch.
+                  </button>
+                )}
                 <button
                   type="button"
                   className="icon-btn"
                   onClick={() => skipTurn(-1)}
-                  aria-label={isClassicEngine ? 'Back 15 seconds' : 'Previous verse turn'}
-                  title={isClassicEngine ? 'Back 15s' : 'Previous verse turn'}
+                  aria-label={isClassicEngine ? 'Back 15 seconds' : 'Previous turn'}
+                  title={isClassicEngine ? 'Back 15s' : isSpokenPassage ? 'Previous turn' : 'Previous verse turn'}
                 >
                   <SkipBack size={15} aria-hidden="true" />
                 </button>
@@ -207,19 +268,30 @@ export const AudioStudioDrawer: React.FC = () => {
                   type="button"
                   className="icon-btn"
                   onClick={() => skipTurn(1)}
-                  aria-label={isClassicEngine ? 'Forward 15 seconds' : 'Next verse turn'}
-                  title={isClassicEngine ? 'Forward 15s' : 'Next verse turn'}
+                  aria-label={isClassicEngine ? 'Forward 15 seconds' : 'Next turn'}
+                  title={isClassicEngine ? 'Forward 15s' : isSpokenPassage ? 'Next turn' : 'Next verse turn'}
                 >
                   <SkipForward size={15} aria-hidden="true" />
                 </button>
-                <button
-                  type="button"
-                  className="btn secondary sm"
-                  onClick={nextChapter}
-                  aria-label="Next chapter audio"
-                >
-                  Next Ch. <ChevronRight size={14} aria-hidden="true" />
-                </button>
+                {isSpokenPassage ? (
+                  <button
+                    type="button"
+                    className="btn secondary sm"
+                    onClick={() => jumpAdjacentSpokenSection(1)}
+                    aria-label="Next section"
+                  >
+                    Next <ChevronRight size={14} aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn secondary sm"
+                    onClick={nextChapter}
+                    aria-label="Next chapter audio"
+                  >
+                    Next Ch. <ChevronRight size={14} aria-hidden="true" />
+                  </button>
+                )}
               </div>
 
               {isClassicEngine && clock.durationSec > 0 && (
@@ -251,8 +323,8 @@ export const AudioStudioDrawer: React.FC = () => {
               role="radiogroup"
               aria-label="Narration engine"
             >
-              {ENGINE_OPTIONS.map((opt) => {
-                const active = preferences.engine === opt.id;
+              {visibleEngineOptions.map((opt) => {
+                const active = effectiveEnginePref === opt.id;
                 return (
                   <button
                     key={opt.id}
@@ -279,7 +351,7 @@ export const AudioStudioDrawer: React.FC = () => {
           </section>
 
           {/* 2A. AI Voice Cast Presets & Chapter Cast Roster */}
-          {preferences.engine !== 'classic-kjv' ? (
+          {isSpokenPassage || preferences.engine !== 'classic-kjv' ? (
             <section className="audio-section">
               <div className="audio-section-head">
                 <span className="eyebrow">2. Reverent Study Bible Voice Cast</span>
@@ -305,23 +377,28 @@ export const AudioStudioDrawer: React.FC = () => {
                 })}
               </div>
 
-              {session.script && session.script.cast.length > 0 && preferences.engine === 'ai-dramatized' && (
-                <div className="audio-cast-roster">
-                  <span className="audio-cast-label">
-                    <Users size={13} aria-hidden="true" /> Cast in {session.bookName} {session.chapter}:
-                  </span>
-                  <div className="chip-row" style={{ gap: 6 }}>
-                    {session.script.cast.map((member) => (
-                      <span
-                        key={`${member.speaker}-${member.role}`}
-                        className={`audio-speaker-pill audio-speaker-pill--${member.role}`}
-                      >
-                        {member.speaker}
-                      </span>
-                    ))}
+              {session.script &&
+                session.script.cast.length > 0 &&
+                effectiveEnginePref === 'ai-dramatized' && (
+                  <div className="audio-cast-roster">
+                    <span className="audio-cast-label">
+                      <Users size={13} aria-hidden="true" />{' '}
+                      {isSpokenPassage
+                        ? `Voices in ${session.passageTitle}:`
+                        : `Cast in ${session.bookName} ${session.chapter}:`}
+                    </span>
+                    <div className="chip-row" style={{ gap: 6 }}>
+                      {session.script.cast.map((member) => (
+                        <span
+                          key={`${member.speaker}-${member.role}`}
+                          className={`audio-speaker-pill audio-speaker-pill--${member.role}`}
+                        >
+                          {member.speaker}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
             </section>
           ) : (
             /* 2B. Classic KJV Source & Optional Bible Brain Upgrade Slot */

@@ -19,6 +19,7 @@ import type {
   BibleAudioScript,
   BibleAudioTurn,
   BibleVerse,
+  SpokenPassageAudioSource,
 } from '../data/types';
 import type { ClassicVerseTimestamp } from '../services/classicKjvAudio';
 import { useStore } from './store';
@@ -129,11 +130,17 @@ const INITIAL_CLOCK: AudioClockState = {
 
 export interface AudioSessionState {
   status: AudioPlaybackStatus;
+  sourceKind: 'bible-chapter' | 'spoken-passage';
   bookSlug: string | null;
   bookName: string;
   chapter: number;
   activeVerse: number;
   totalVerses: number;
+  passageId: string | null;
+  passageTitle: string;
+  passageSubtitle: string;
+  activeSectionKey: string | null;
+  returnRoute: string | null;
   activeSpeaker: string;
   activeRole: AudioSpeakerRole;
   activeEngine: AudioReaderEngine;
@@ -155,11 +162,17 @@ export interface AudioSessionState {
 
 const INITIAL_SESSION: AudioSessionState = {
   status: 'idle',
+  sourceKind: 'bible-chapter',
   bookSlug: null,
   bookName: '',
   chapter: 1,
   activeVerse: 1,
   totalVerses: 0,
+  passageId: null,
+  passageTitle: '',
+  passageSubtitle: '',
+  activeSectionKey: null,
+  returnRoute: null,
   activeSpeaker: 'Narrator',
   activeRole: 'narrator',
   activeEngine: 'ai-dramatized',
@@ -188,6 +201,11 @@ export interface AudioReaderContextValue {
     startVerse?: number,
     overrideEngine?: AudioReaderEngine,
   ) => Promise<void>;
+  playSpokenPassage: (
+    source: SpokenPassageAudioSource,
+    startSectionKey?: string,
+  ) => Promise<void>;
+  jumpToSpokenSection: (sectionKey: string) => void;
   togglePlayPause: () => void;
   stopPlayback: () => void;
   pauseForExternalMedia: () => void;
@@ -237,8 +255,9 @@ function getAdjacentChapter(
 
 export const AudioReaderProvider: React.FC<{
   onNavigateBible: (bookSlug: string, chapter: number, verse?: number) => void;
+  onNavigatePath?: (path: string) => void;
   children: React.ReactNode;
-}> = ({ onNavigateBible, children }) => {
+}> = ({ onNavigateBible, onNavigatePath, children }) => {
   const { state, setAudioPreferences, showToast } = useStore();
   const preferences = state.audioPreferences;
 
@@ -267,6 +286,8 @@ export const AudioReaderProvider: React.FC<{
 
   const versesRef = useRef<BibleVerse[]>([]);
   const scriptRef = useRef<BibleAudioScript | null>(null);
+  const spokenSourceRef = useRef<SpokenPassageAudioSource | null>(null);
+  const browserFallbackToastedRef = useRef(false);
   const classicTimestampsRef = useRef<ClassicVerseTimestamp[]>([]);
   // Separate CORS-attached element (Web Audio routed) vs unattached element (non-CORS mirrors)
   const classicAudioElRef = useRef<HTMLAudioElement | null>(null);
@@ -318,14 +339,19 @@ export const AudioReaderProvider: React.FC<{
   useEffect(() => {
     const s = sessionRef.current;
     if (s.status !== 'playing' && s.status !== 'synthesizing') return;
-    if (!s.bookSlug) return;
-    const isClassicDramatized = s.activeEngine === 'classic-kjv' && preferences.classicDramatized;
+    if (!s.bookSlug && !s.passageId) return;
+    const isClassicDramatized =
+      s.sourceKind === 'bible-chapter' &&
+      s.activeEngine === 'classic-kjv' &&
+      preferences.classicDramatized;
     const applyMood = (mixerMod: AudioMixerModule) => {
       const cur = sessionRef.current;
-      if ((cur.status !== 'playing' && cur.status !== 'synthesizing') || !cur.bookSlug) return;
+      if ((cur.status !== 'playing' && cur.status !== 'synthesizing') || (!cur.bookSlug && !cur.passageId)) {
+        return;
+      }
       const nextMood = mixerMod.resolveEffectiveMusicMood(
         preferences.musicMood,
-        cur.bookSlug,
+        cur.bookSlug || '',
         cur.chapter,
         scriptRef.current?.recommendedMood,
         isClassicDramatized,
@@ -398,12 +424,14 @@ export const AudioReaderProvider: React.FC<{
     audioMixerModCache?.audioMixer.stopMusicBed(0.5);
     prefetchMapRef.current.clear();
     activeClassicElRef.current = null;
+    spokenSourceRef.current = null;
+    scriptRef.current = null;
+    browserFallbackToastedRef.current = false;
     setClock(INITIAL_CLOCK);
-    setSession((prev) => ({
+    setSession(() => ({
       ...INITIAL_SESSION,
       activeEngine: prefsRef.current.engine,
       drawerOpen: false,
-      bookSlug: prev.status === 'idle' ? null : null,
     }));
     if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
       try {
@@ -451,6 +479,32 @@ export const AudioReaderProvider: React.FC<{
     (runId: number) => {
       if (runId !== runIdRef.current) return;
       const cur = sessionRef.current;
+
+      if (cur.sourceKind === 'spoken-passage') {
+        const hadSleep = sleepStopAtEndOfChapterRef.current;
+        sleepStopAtEndOfChapterRef.current = false;
+        pausedTurnIdxRef.current = 0;
+        const finishSpoken = () => {
+          if (runId !== runIdRef.current) return;
+          if (hadSleep) {
+            setClock((prev) => ({ ...prev, sleepRemainingSec: null }));
+          }
+          setSession((prev) => ({
+            ...prev,
+            status: 'paused',
+            ...(hadSleep ? { sleepTimerPreset: 'off' as const, sleepRemainingSec: null } : {}),
+          }));
+        };
+        if (audioMixerModCache) {
+          audioMixerModCache.audioMixer.fadeOutAll(3.5, finishSpoken);
+        } else {
+          finishSpoken();
+        }
+        if (hadSleep) {
+          showToast('Sleep timer paused at end of passage.');
+        }
+        return;
+      }
 
       if (sleepStopAtEndOfChapterRef.current) {
         sleepStopAtEndOfChapterRef.current = false;
@@ -542,10 +596,13 @@ export const AudioReaderProvider: React.FC<{
         script.recommendedMood,
       );
 
+      const isSpokenPassage = sessionRef.current.sourceKind === 'spoken-passage';
+
       setSession((prev) => ({
         ...prev,
         activeVerse: turn.verseNum,
-        activeSpeaker: engine === 'ai-narrator' ? 'Narrator' : turn.speaker,
+        activeSectionKey: turn.sectionKey ?? null,
+        activeSpeaker: engine === 'ai-narrator' ? (isSpokenPassage ? 'Study Narrator' : 'Narrator') : turn.speaker,
         activeRole: engine === 'ai-narrator' ? 'narrator' : turn.role,
         activeMusicMood: effectiveMood,
         turnIndex: safeIdx,
@@ -633,6 +690,55 @@ export const AudioReaderProvider: React.FC<{
           );
           return;
         }
+      }
+
+      // Spoken passage fallback: on ANY TTS error (offline, quota, App Check 403/401, etc.),
+      // seamlessly fall back to browser Web Speech over the adaptive music bed with a friendly toast.
+      if (isSpokenPassage) {
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          if (!browserFallbackToastedRef.current) {
+            browserFallbackToastedRef.current = true;
+            showToast('Using offline browser voice');
+          }
+          setSession((prev) => ({
+            ...prev,
+            status: 'playing',
+            usingBrowserFallback: true,
+            errorMessage: null,
+            errorSuggestsClassic: false,
+          }));
+          audioMixer.setSpeechActive(true);
+          activeVoiceHandleRef.current = speakTurnWithBrowserFallback(
+            turn,
+            prefsRef.current.playbackRate,
+            prefsRef.current.voiceVolume,
+            () => {
+              audioMixer.setSpeechActive(false);
+              advanceAfterPause();
+            },
+            () => {
+              audioMixer.setSpeechActive(false);
+              audioMixer.stopMusicBed(0.5);
+              setSession((prev) => ({
+                ...prev,
+                status: 'paused',
+                usingBrowserFallback: true,
+                errorMessage: null,
+                errorSuggestsClassic: false,
+              }));
+            },
+          );
+          return;
+        }
+        audioMixer.stopMusicBed(0.5);
+        setSession((prev) => ({
+          ...prev,
+          status: 'paused',
+          usingBrowserFallback: true,
+          errorMessage: null,
+          errorSuggestsClassic: false,
+        }));
+        return;
       }
 
       // Offline / Fallback path: if offline or local dev preview, gracefully use browser Web Speech + Music!
@@ -950,15 +1056,23 @@ export const AudioReaderProvider: React.FC<{
       const myRun = runIdRef.current;
       clearTurnTimersAndVoice();
       prefetchMapRef.current.clear();
+      spokenSourceRef.current = null;
+      browserFallbackToastedRef.current = false;
 
       setClock((prev) => ({ ...prev, currentTimeSec: 0, durationSec: 0 }));
       setSession((prev) => ({
         ...prev,
         status: 'loading-script',
+        sourceKind: 'bible-chapter',
         bookSlug: bookMeta.slug,
         bookName: bookMeta.name,
         chapter: safeChapter,
         activeVerse: Math.max(1, startVerse),
+        passageId: null,
+        passageTitle: '',
+        passageSubtitle: '',
+        activeSectionKey: null,
+        returnRoute: null,
         activeEngine: engine,
         activeSpeaker: engine === 'classic-kjv' ? 'Classic KJV' : 'Narrator',
         activeRole: 'narrator',
@@ -1050,10 +1164,166 @@ export const AudioReaderProvider: React.FC<{
 
   playBibleChapterRef.current = playBibleChapter;
 
+  const playSpokenPassage = useCallback(
+    async (source: SpokenPassageAudioSource, startSectionKey?: string) => {
+      if (!source.turns || source.turns.length === 0) return;
+
+      const effectiveEngine: Exclude<AudioReaderEngine, 'classic-kjv'> =
+        prefsRef.current.engine === 'ai-narrator' ? 'ai-narrator' : 'ai-dramatized';
+
+      // Unlock Web Audio synchronously inside user gesture when already warm
+      audioMixerModCache?.audioMixer.ensureContext();
+
+      runIdRef.current += 1;
+      const myRun = runIdRef.current;
+      clearTurnTimersAndVoice();
+      prefetchMapRef.current.clear();
+      spokenSourceRef.current = source;
+      browserFallbackToastedRef.current = false;
+
+      const nowIso = new Date().toISOString();
+      const castMap = new Map<string, { speaker: string; role: AudioSpeakerRole; voice: string }>();
+      for (const t of source.turns) {
+        const key = `${t.speaker}:${t.role}`;
+        if (!castMap.has(key)) {
+          castMap.set(key, { speaker: t.speaker, role: t.role, voice: '' });
+        }
+      }
+
+      const script: BibleAudioScript = {
+        id: `passage-${source.id}`,
+        chapterId: `passage:${source.id}`,
+        bookSlug: '',
+        chapter: 1,
+        recommendedMood: source.recommendedMood,
+        cast: Array.from(castMap.values()),
+        turns: source.turns.map((t, idx) => ({
+          id: t.id,
+          verseNum: idx + 1,
+          speaker: t.speaker,
+          role: t.role,
+          style: 'reverent',
+          text: t.text,
+          pauseAfterMs: t.pauseAfterMs,
+          sectionKey: t.sectionKey,
+        })),
+        generatedModel: 'spoken-passage',
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      scriptRef.current = script;
+      const startIdx = startSectionKey
+        ? Math.max(
+            0,
+            source.turns.findIndex((t) => t.sectionKey === startSectionKey),
+          )
+        : 0;
+      pausedTurnIdxRef.current = startIdx;
+      const firstTurn = script.turns[startIdx] || script.turns[0];
+
+      setClock((prev) => ({ ...prev, currentTimeSec: 0, durationSec: 0 }));
+      setSession((prev) => ({
+        ...prev,
+        status: 'synthesizing',
+        sourceKind: 'spoken-passage',
+        bookSlug: null,
+        bookName: '',
+        chapter: 1,
+        activeVerse: startIdx + 1,
+        totalVerses: script.turns.length,
+        passageId: source.id,
+        passageTitle: source.title,
+        passageSubtitle: source.subtitle || '',
+        activeSectionKey: firstTurn?.sectionKey ?? null,
+        returnRoute: source.returnRoute,
+        activeEngine: effectiveEngine,
+        activeSpeaker:
+          effectiveEngine === 'ai-narrator' ? 'Study Narrator' : firstTurn?.speaker || 'Study Narrator',
+        activeRole: effectiveEngine === 'ai-narrator' ? 'narrator' : firstTurn?.role || 'narrator',
+        usingBrowserFallback: false,
+        turnIndex: startIdx,
+        totalTurns: script.turns.length,
+        currentTimeSec: 0,
+        durationSec: 0,
+        script,
+        errorMessage: null,
+        errorSuggestsClassic: false,
+      }));
+
+      try {
+        const mixerMod = await loadAudioMixerMod();
+        if (myRun !== runIdRef.current) return;
+        syncMixerPreferences(mixerMod.audioMixer, prefsRef.current);
+        mixerMod.audioMixer.ensureContext();
+        const effectiveMood = mixerMod.resolveEffectiveMusicMood(
+          prefsRef.current.musicMood,
+          '',
+          1,
+          source.recommendedMood,
+        );
+        setSession((prev) => ({ ...prev, activeMusicMood: effectiveMood }));
+        void mixerMod.audioMixer.startMusicBed(effectiveMood);
+
+        await playAiTurnAtIndex(myRun, startIdx, effectiveEngine);
+      } catch {
+        if (myRun !== runIdRef.current) return;
+        audioMixerModCache?.audioMixer.stopMusicBed(0.5);
+        setSession((prev) => ({
+          ...prev,
+          status: 'paused',
+          errorMessage: null,
+          errorSuggestsClassic: false,
+        }));
+      }
+    },
+    [clearTurnTimersAndVoice, playAiTurnAtIndex],
+  );
+
+  const jumpToSpokenSection = useCallback(
+    (sectionKey: string) => {
+      const cur = sessionRef.current;
+      const script = scriptRef.current;
+      if (cur.sourceKind !== 'spoken-passage' || !script) return;
+      const idx = script.turns.findIndex((t) => t.sectionKey === sectionKey);
+      if (idx < 0) return;
+
+      audioMixerModCache?.audioMixer.ensureContext();
+      pausedTurnIdxRef.current = idx;
+      runIdRef.current += 1;
+      const myRun = runIdRef.current;
+      clearTurnTimersAndVoice();
+      const effectiveEngine: Exclude<AudioReaderEngine, 'classic-kjv'> =
+        cur.activeEngine === 'ai-narrator' ? 'ai-narrator' : 'ai-dramatized';
+      void playAiTurnAtIndex(myRun, idx, effectiveEngine);
+    },
+    [clearTurnTimersAndVoice, playAiTurnAtIndex],
+  );
+
   const togglePlayPause = useCallback(() => {
     const cur = sessionRef.current;
     if (cur.status === 'playing' || cur.status === 'synthesizing' || cur.status === 'loading-script') {
       pausePlayback();
+      return;
+    }
+
+    if (cur.sourceKind === 'spoken-passage' && cur.passageId) {
+      audioMixerModCache?.audioMixer.ensureContext();
+      if (scriptRef.current && scriptRef.current.turns.length > 0) {
+        const resumeIdx =
+          pausedTurnIdxRef.current >= 0 && pausedTurnIdxRef.current < scriptRef.current.turns.length
+            ? pausedTurnIdxRef.current
+            : 0;
+        const effectiveEngine: Exclude<AudioReaderEngine, 'classic-kjv'> =
+          cur.activeEngine === 'ai-narrator' ? 'ai-narrator' : 'ai-dramatized';
+        runIdRef.current += 1;
+        const myRun = runIdRef.current;
+        void playAiTurnAtIndex(myRun, resumeIdx, effectiveEngine);
+        return;
+      }
+      if (spokenSourceRef.current) {
+        void playSpokenPassage(spokenSourceRef.current);
+      }
       return;
     }
 
@@ -1090,7 +1360,7 @@ export const AudioReaderProvider: React.FC<{
     if (cur.status === 'error' && cur.bookSlug) {
       void playBibleChapter(cur.bookSlug, cur.chapter, cur.activeVerse, cur.activeEngine);
     }
-  }, [pausePlayback, playAiTurnAtIndex, playBibleChapter]);
+  }, [pausePlayback, playAiTurnAtIndex, playBibleChapter, playSpokenPassage]);
 
   const jumpToVerse = useCallback(
     (verseNum: number, options?: { autoplay?: boolean }) => {
@@ -1166,9 +1436,9 @@ export const AudioReaderProvider: React.FC<{
   const skipTurn = useCallback(
     (delta: -1 | 1) => {
       const cur = sessionRef.current;
-      if (!cur.bookSlug) return;
+      if (!cur.bookSlug && !cur.passageId) return;
       const activeClassicEl = activeClassicElRef.current || classicAudioElRef.current;
-      if (cur.activeEngine === 'classic-kjv' && activeClassicEl) {
+      if (cur.sourceKind === 'bible-chapter' && cur.activeEngine === 'classic-kjv' && activeClassicEl) {
         const el = activeClassicEl;
         const nextT = Math.max(0, Math.min(el.duration || 0, (el.currentTime || 0) + delta * 15));
         try {
@@ -1180,15 +1450,17 @@ export const AudioReaderProvider: React.FC<{
         return;
       }
 
-      if (scriptRef.current && cur.activeEngine !== 'classic-kjv') {
+      if (scriptRef.current && scriptRef.current.turns.length > 0) {
         const nextIdx = Math.max(
           0,
           Math.min(scriptRef.current.turns.length - 1, cur.turnIndex + delta),
         );
+        const effectiveEngine: Exclude<AudioReaderEngine, 'classic-kjv'> =
+          cur.activeEngine === 'ai-narrator' ? 'ai-narrator' : 'ai-dramatized';
         runIdRef.current += 1;
         const myRun = runIdRef.current;
         clearTurnTimersAndVoice();
-        void playAiTurnAtIndex(myRun, nextIdx, cur.activeEngine);
+        void playAiTurnAtIndex(myRun, nextIdx, effectiveEngine);
       }
     },
     [clearTurnTimersAndVoice, playAiTurnAtIndex],
@@ -1236,7 +1508,9 @@ export const AudioReaderProvider: React.FC<{
         sleepStopAtEndOfChapterRef.current = true;
         setClock((prev) => ({ ...prev, sleepRemainingSec: null }));
         setSession((prev) => ({ ...prev, sleepTimerPreset: 'chapter', sleepRemainingSec: null }));
-        showToast('Audio will fade out gently at the end of this chapter.');
+        const unitLabel =
+          sessionRef.current.sourceKind === 'spoken-passage' ? 'passage' : 'chapter';
+        showToast(`Audio will fade out gently at the end of this ${unitLabel}.`);
         return;
       }
       const mins = preset === '10m' ? 10 : preset === '20m' ? 20 : 30;
@@ -1281,6 +1555,33 @@ export const AudioReaderProvider: React.FC<{
       setAudioPreferences(patch);
       const cur = sessionRef.current;
       if (
+        cur.sourceKind === 'spoken-passage' &&
+        cur.passageId &&
+        scriptRef.current &&
+        (cur.status === 'playing' || cur.status === 'synthesizing' || cur.status === 'error')
+      ) {
+        const engineChanged =
+          patch.engine && patch.engine !== 'classic-kjv' && patch.engine !== cur.activeEngine;
+        const presetChanged = patch.narratorPreset && patch.narratorPreset !== prev.narratorPreset;
+        if (engineChanged || presetChanged) {
+          prefsRef.current = { ...prev, ...patch };
+          const nextEngine: Exclude<AudioReaderEngine, 'classic-kjv'> =
+            patch.engine === 'ai-narrator' || patch.engine === 'ai-dramatized'
+              ? patch.engine
+              : cur.activeEngine === 'ai-narrator'
+                ? 'ai-narrator'
+                : 'ai-dramatized';
+          runIdRef.current += 1;
+          const myRun = runIdRef.current;
+          clearTurnTimersAndVoice();
+          prefetchMapRef.current.clear();
+          setSession((s) => ({ ...s, activeEngine: nextEngine }));
+          void playAiTurnAtIndex(myRun, cur.turnIndex, nextEngine);
+        }
+        return;
+      }
+
+      if (
         cur.bookSlug &&
         (cur.status === 'playing' || cur.status === 'synthesizing' || cur.status === 'error')
       ) {
@@ -1299,7 +1600,7 @@ export const AudioReaderProvider: React.FC<{
         }
       }
     },
-    [playBibleChapter, setAudioPreferences],
+    [clearTurnTimersAndVoice, playAiTurnAtIndex, playBibleChapter, setAudioPreferences],
   );
 
   const toggleQuickMusicMute = useCallback(() => {
@@ -1327,10 +1628,14 @@ export const AudioReaderProvider: React.FC<{
 
   const openActivePassageInBible = useCallback(() => {
     const cur = sessionRef.current;
+    if (cur.sourceKind === 'spoken-passage' && cur.returnRoute && onNavigatePath) {
+      onNavigatePath(cur.returnRoute);
+      return;
+    }
     if (cur.bookSlug) {
       onNavigateBible(cur.bookSlug, cur.chapter, cur.activeVerse);
     }
-  }, [onNavigateBible]);
+  }, [onNavigateBible, onNavigatePath]);
 
   const setDrawerOpen = useCallback((open: boolean) => {
     if (open) {
@@ -1342,15 +1647,9 @@ export const AudioReaderProvider: React.FC<{
   // Register Media Session API metadata & hardware controls (mobile lock-screen / Bluetooth)
   useEffect(() => {
     if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
-    if (session.status === 'idle' || !session.bookSlug) return;
+    if (session.status === 'idle' || (!session.bookSlug && !session.passageId)) return;
 
     try {
-      const modeLabel =
-        session.activeEngine === 'ai-dramatized'
-          ? 'AI Dramatized KJV'
-          : session.activeEngine === 'ai-narrator'
-            ? 'AI Narrator KJV'
-            : 'Classic Human KJV';
       const scoreLabel =
         session.activeMusicMood === 'silence'
           ? 'Spoken Only'
@@ -1358,14 +1657,33 @@ export const AudioReaderProvider: React.FC<{
               session.activeMusicMood);
 
       if (typeof MediaMetadata !== 'undefined') {
-        navigator.mediaSession.metadata = new MediaMetadata({
-          title: `${session.bookName} ${session.chapter}:${session.activeVerse}`,
-          artist: `${session.activeSpeaker} · ${modeLabel}`,
-          album: `RCN Academy Audio Bible (${scoreLabel})`,
-          artwork: [
-            { src: '/icons.svg', sizes: '512x512', type: 'image/svg+xml' },
-          ],
-        });
+        if (session.sourceKind === 'spoken-passage') {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: session.passageTitle || 'RCN Academy Audio Studio',
+            artist: session.activeSpeaker,
+            album: session.passageSubtitle
+              ? `${session.passageSubtitle} (${scoreLabel})`
+              : `RCN Academy Audio Studio (${scoreLabel})`,
+            artwork: [
+              { src: '/icons.svg', sizes: '512x512', type: 'image/svg+xml' },
+            ],
+          });
+        } else {
+          const modeLabel =
+            session.activeEngine === 'ai-dramatized'
+              ? 'AI Dramatized KJV'
+              : session.activeEngine === 'ai-narrator'
+                ? 'AI Narrator KJV'
+                : 'Classic Human KJV';
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: `${session.bookName} ${session.chapter}:${session.activeVerse}`,
+            artist: `${session.activeSpeaker} · ${modeLabel}`,
+            album: `RCN Academy Audio Bible (${scoreLabel})`,
+            artwork: [
+              { src: '/icons.svg', sizes: '512x512', type: 'image/svg+xml' },
+            ],
+          });
+        }
       }
       navigator.mediaSession.playbackState =
         session.status === 'playing' ? 'playing' : 'paused';
@@ -1380,10 +1698,14 @@ export const AudioReaderProvider: React.FC<{
     }
   }, [
     session.status,
+    session.sourceKind,
     session.bookSlug,
     session.bookName,
     session.chapter,
     session.activeVerse,
+    session.passageId,
+    session.passageTitle,
+    session.passageSubtitle,
     session.activeSpeaker,
     session.activeEngine,
     session.activeMusicMood,
@@ -1408,6 +1730,8 @@ export const AudioReaderProvider: React.FC<{
       session: combinedSession,
       preferences,
       playBibleChapter,
+      playSpokenPassage,
+      jumpToSpokenSection,
       togglePlayPause,
       stopPlayback,
       pauseForExternalMedia,
@@ -1427,6 +1751,8 @@ export const AudioReaderProvider: React.FC<{
       combinedSession,
       preferences,
       playBibleChapter,
+      playSpokenPassage,
+      jumpToSpokenSection,
       togglePlayPause,
       stopPlayback,
       pauseForExternalMedia,

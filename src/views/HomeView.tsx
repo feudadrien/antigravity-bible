@@ -3,8 +3,10 @@ import {
   Award,
   CheckCircle2,
   GraduationCap,
+  Headphones,
   Lock,
   LockOpen,
+  Pause,
   Play,
 } from 'lucide-react';
 import {
@@ -17,6 +19,8 @@ import {
   isPathUnlocked,
 } from '../data';
 import type { ActiveVideoState, CertificateRecord, PathTier } from '../data/types';
+import { buildDevotionAudioSource } from '../services/spokenPassageBuilder';
+import { useOptionalAudioReader } from '../state/AudioReaderContext';
 import { todayIsoDate, useStore } from '../state/store';
 
 interface HomeViewProps {
@@ -66,6 +70,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     toggleGuidedLocks,
     dismissMissedQuestion,
   } = useStore();
+  const audio = useOptionalAudioReader();
   const [tierFilter, setTierFilter] = useState<'All' | PathTier>('All');
 
   const rollingDays = useMemo(() => getRollingSevenDays(), []);
@@ -73,6 +78,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const todayDevotion =
     DEVOTIONS.find((d) => d.dayIndex === todayDay.dayOfWeek) || DEVOTIONS[0];
   const todayDone = Boolean(state.completedDevotions[todayDay.isoDate]);
+  const todayDevotionAudioSource = useMemo(
+    () => buildDevotionAudioSource(todayDevotion, todayDay.isoDate),
+    [todayDevotion, todayDay.isoDate],
+  );
+  const todayDevotionAudioId = todayDevotionAudioSource.id;
+  const isTodayDevotionActive =
+    audio?.session.sourceKind === 'spoken-passage' &&
+    audio?.session.passageId === todayDevotionAudioId &&
+    audio?.session.status !== 'idle';
+  const isTodayDevotionPlaying =
+    isTodayDevotionActive &&
+    (audio?.session.status === 'playing' ||
+      audio?.session.status === 'loading-script' ||
+      audio?.session.status === 'synthesizing');
 
   // Determine next unfinished Core Lesson for Start Here card
   const nextLessonTarget = useMemo(() => {
@@ -252,11 +271,45 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <h2 style={{ fontSize: 22, marginBottom: 4 }}>{todayDevotion.title}</h2>
             <p style={{ color: 'var(--muted)', fontSize: 14.5 }}>{todayDevotion.hook}</p>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
             {todayDone && (
               <span className="pill-badge pill-badge--good">
                 <CheckCircle2 size={13} /> Done today
               </span>
+            )}
+            {audio && (
+              <button
+                type="button"
+                className={`btn secondary sm bb-listen-btn ${isTodayDevotionPlaying ? 'is-playing' : ''}`}
+                data-testid="home-devotion-listen-btn"
+                aria-label={
+                  isTodayDevotionPlaying
+                    ? `Pause audio devotion: ${todayDevotion.title}`
+                    : `Listen to today's devotion: ${todayDevotion.title}`
+                }
+                onClick={() => {
+                  if (isTodayDevotionActive) {
+                    audio.togglePlayPause();
+                  } else {
+                    void audio.playSpokenPassage(
+                      buildDevotionAudioSource(todayDevotion, todayDay.isoDate),
+                    );
+                  }
+                }}
+              >
+                {isTodayDevotionPlaying ? (
+                  <Pause size={14} aria-hidden="true" />
+                ) : (
+                  <Headphones size={14} aria-hidden="true" />
+                )}
+                <span>
+                  {isTodayDevotionPlaying
+                    ? 'Listening'
+                    : isTodayDevotionActive
+                      ? 'Resume'
+                      : 'Listen'}
+                </span>
+              </button>
             )}
             <button
               type="button"

@@ -2396,6 +2396,42 @@
   background: #EDEAE2;
 }
 
+/* Universal Audio Studio — Spoken Passage Live Follow Highlight */
+.spoken-block {
+  border-left: 3px solid transparent;
+  padding: 6px 12px;
+  border-radius: 0 10px 10px 0;
+  transition: background 200ms ease, border-color 200ms ease;
+}
+
+.spoken-block--active {
+  background: var(--gold-soft);
+  border-left-color: var(--gold);
+}
+
+.spoken-block-clickable {
+  cursor: pointer;
+}
+
+.spoken-block-clickable:hover:not(.spoken-block--active) {
+  background: color-mix(in srgb, var(--gold-soft) 45%, transparent);
+}
+
+.spoken-active-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: var(--gold-soft);
+  color: var(--gold);
+  border: 1px solid color-mix(in srgb, var(--gold) 28%, transparent);
+}
+
+
 
 
 

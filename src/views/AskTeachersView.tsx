@@ -3,7 +3,9 @@ import {
   BookmarkPlus,
   Copy,
   Edit3,
+  Headphones,
   NotebookPen,
+  Pause,
   Play,
   Plus,
   Send,
@@ -25,6 +27,8 @@ import {
   ensureFirebaseAiReady,
 } from '../services/firebaseAi';
 import { ASK_STARTERS, type AskModeId } from '../services/localRag';
+import { buildAskAnswerAudioSource } from '../services/spokenPassageBuilder';
+import { useOptionalAudioReader } from '../state/AudioReaderContext';
 import { useStore } from '../state/store';
 import { MarkdownBlock } from '../components/RichScriptureText';
 import { type ScriptureHoverTarget, ScripturePopover } from '../components/ScripturePopover';
@@ -64,6 +68,7 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
     addJournalNote,
     showToast,
   } = useStore();
+  const audio = useOptionalAudioReader();
 
   const [teacherScope, setTeacherScope] = useState('All Teachers');
   const [composer, setComposer] = useState('');
@@ -172,6 +177,15 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
   ) => {
     const q = rawQuestion.trim();
     if (!q || generating) return;
+
+    if (
+      audio?.session.sourceKind === 'spoken-passage' &&
+      audio.session.passageId?.startsWith('ask-') &&
+      audio.session.status !== 'idle' &&
+      audio.session.status !== 'paused'
+    ) {
+      audio.pauseForExternalMedia();
+    }
 
     const targetSessionId =
       overrideSessionId ?? activeSession?.id ?? createChatSession(teacherScope, q.slice(0, 52));
@@ -512,19 +526,32 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
                   );
                 }
 
-                const displayMsg =
+                const isStreamingThisMsg = Boolean(
                   streamingDraft &&
-                  streamingDraft.sessionId === activeSession.id &&
-                  streamingDraft.messageId === msg.id
-                    ? {
-                        ...msg,
-                        text: streamingDraft.text,
-                        modeLabel: streamingDraft.modeLabel ?? msg.modeLabel,
-                        source: streamingDraft.source ?? msg.source,
-                        citedClips: streamingDraft.citedClips ?? msg.citedClips,
-                        citedScriptures: streamingDraft.citedScriptures ?? msg.citedScriptures,
-                      }
-                    : msg;
+                    streamingDraft.sessionId === activeSession.id &&
+                    streamingDraft.messageId === msg.id,
+                );
+                const displayMsg = isStreamingThisMsg && streamingDraft
+                  ? {
+                      ...msg,
+                      text: streamingDraft.text,
+                      modeLabel: streamingDraft.modeLabel ?? msg.modeLabel,
+                      source: streamingDraft.source ?? msg.source,
+                      citedClips: streamingDraft.citedClips ?? msg.citedClips,
+                      citedScriptures: streamingDraft.citedScriptures ?? msg.citedScriptures,
+                    }
+                  : msg;
+
+                const askAudioId = `ask-${displayMsg.id}`;
+                const isThisAskActive =
+                  audio?.session.sourceKind === 'spoken-passage' &&
+                  audio?.session.passageId === askAudioId &&
+                  audio?.session.status !== 'idle';
+                const isThisAskPlaying =
+                  isThisAskActive &&
+                  (audio?.session.status === 'playing' ||
+                    audio?.session.status === 'loading-script' ||
+                    audio?.session.status === 'synthesizing');
 
                 const showAllClips = expandedClipsMsgIds.has(displayMsg.id);
                 const clips = displayMsg.citedClips || [];
@@ -555,6 +582,44 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
                       </div>
 
                       <div className="chip-row">
+                        {audio && !isStreamingThisMsg && (
+                          <button
+                            type="button"
+                            className={`btn secondary sm bb-listen-btn ${isThisAskActive ? 'is-playing' : ''}`}
+                            data-testid="ask-listen-btn"
+                            aria-label={
+                              isThisAskPlaying
+                                ? 'Pause audio narration of this answer'
+                                : 'Listen to this answer read aloud'
+                            }
+                            onClick={() => {
+                              if (isThisAskActive) {
+                                audio.togglePlayPause();
+                              } else {
+                                void audio.playSpokenPassage(
+                                  buildAskAnswerAudioSource(
+                                    displayMsg,
+                                    activeSession.id,
+                                    activeSession.title,
+                                  ),
+                                );
+                              }
+                            }}
+                          >
+                            {isThisAskPlaying ? (
+                              <Pause size={13} aria-hidden="true" />
+                            ) : (
+                              <Headphones size={13} aria-hidden="true" />
+                            )}
+                            <span>
+                              {isThisAskPlaying
+                                ? 'Listening'
+                                : isThisAskActive
+                                  ? 'Paused'
+                                  : 'Listen'}
+                            </span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="btn secondary sm"

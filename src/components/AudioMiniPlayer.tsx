@@ -30,8 +30,9 @@ export const AudioMiniPlayer: React.FC = () => {
   } = useAudioReader();
   const clock = useAudioClock();
 
-  if (session.status === 'idle' || !session.bookSlug) return null;
+  if (session.status === 'idle' || (!session.bookSlug && !session.passageId)) return null;
 
+  const isSpokenPassage = session.sourceKind === 'spoken-passage';
   const isBusy = session.status === 'loading-script' || session.status === 'synthesizing';
   const isPlaying = session.status === 'playing';
   const isMusicActive =
@@ -41,8 +42,11 @@ export const AudioMiniPlayer: React.FC = () => {
       ? 'Voice Only'
       : getScoreBedMeta(session.activeMusicMood).shortLabel;
 
-  const modeBadge =
-    session.activeEngine === 'classic-kjv'
+  const modeBadge = isSpokenPassage
+    ? session.usingBrowserFallback
+      ? 'Offline Voice'
+      : 'Studio AI'
+    : session.activeEngine === 'classic-kjv'
       ? 'Classic KJV'
       : session.activeEngine === 'ai-narrator'
         ? 'AI Narrator'
@@ -50,8 +54,12 @@ export const AudioMiniPlayer: React.FC = () => {
           ? 'Offline Voice'
           : 'AI Dramatized';
 
+  const primaryRef = isSpokenPassage
+    ? session.passageTitle
+    : `${session.bookName} ${session.chapter}:${session.activeVerse}`;
+
   const progressPct =
-    session.activeEngine === 'classic-kjv'
+    !isSpokenPassage && session.activeEngine === 'classic-kjv'
       ? clock.durationSec > 0
         ? Math.min(100, (clock.currentTimeSec / clock.durationSec) * 100)
         : 0
@@ -60,14 +68,16 @@ export const AudioMiniPlayer: React.FC = () => {
         : 0;
 
   const playButtonLabel = isBusy
-    ? 'Loading audio Bible'
+    ? 'Loading audio'
     : isPlaying
-      ? 'Pause audio Bible'
-      : 'Play audio Bible';
+      ? 'Pause audio'
+      : 'Play audio';
 
-  const liveStatusText = `${session.bookName} ${session.chapter}:${session.activeVerse}, ${session.activeSpeaker}${
+  const liveStatusText = `${primaryRef}, ${session.activeSpeaker}${
     session.sleepTimerPreset === 'chapter'
-      ? ', stopping at end of chapter'
+      ? isSpokenPassage
+        ? ', stopping at end of passage'
+        : ', stopping at end of chapter'
       : clock.sleepRemainingSec != null && clock.sleepRemainingSec % 60 === 0
         ? `, sleep timer ${Math.ceil(clock.sleepRemainingSec / 60)} minutes remaining`
         : ''
@@ -77,7 +87,7 @@ export const AudioMiniPlayer: React.FC = () => {
     <div
       className="audio-mini"
       role="region"
-      aria-label="Audio Bible Player"
+      aria-label={isSpokenPassage ? 'Audio Studio Player' : 'Audio Bible Player'}
       data-testid="audio-mini-player"
     >
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
@@ -109,12 +119,10 @@ export const AudioMiniPlayer: React.FC = () => {
           type="button"
           className="audio-mini-meta"
           onClick={openActivePassageInBible}
-          title="Jump to active verse in Bible reader"
+          title={isSpokenPassage ? 'Return to active passage' : 'Jump to active verse in Bible reader'}
         >
           <div className="audio-mini-title-row">
-            <span className="audio-mini-ref">
-              {session.bookName} {session.chapter}:{session.activeVerse}
-            </span>
+            <span className="audio-mini-ref">{primaryRef}</span>
             <span
               className={`audio-speaker-pill audio-speaker-pill--${session.activeRole}`}
               data-testid="audio-speaker-pill"
@@ -133,7 +141,12 @@ export const AudioMiniPlayer: React.FC = () => {
             <span className="audio-mini-sub-text">
               {modeBadge} · {isMusicActive ? moodLabel : 'Music Muted'}
             </span>
-            {session.activeEngine === 'classic-kjv' && clock.durationSec > 0 && (
+            {isSpokenPassage && session.totalTurns > 0 && (
+              <span className="audio-mini-clock mono">
+                · Turn {session.turnIndex + 1}/{session.totalTurns}
+              </span>
+            )}
+            {!isSpokenPassage && session.activeEngine === 'classic-kjv' && clock.durationSec > 0 && (
               <span className="audio-mini-clock mono">
                 · {formatSeconds(clock.currentTimeSec)} / {formatSeconds(clock.durationSec)}
               </span>
@@ -144,7 +157,9 @@ export const AudioMiniPlayer: React.FC = () => {
               </span>
             )}
             {session.sleepTimerPreset === 'chapter' && (
-              <span className="audio-mini-clock">· Stop after ch.</span>
+              <span className="audio-mini-clock">
+                · {isSpokenPassage ? 'Stop at end' : 'Stop after ch.'}
+              </span>
             )}
           </div>
         </button>
@@ -154,8 +169,18 @@ export const AudioMiniPlayer: React.FC = () => {
             type="button"
             className="icon-btn audio-mini-btn"
             onClick={() => skipTurn(-1)}
-            aria-label={session.activeEngine === 'classic-kjv' ? 'Back 15 seconds' : 'Previous turn'}
-            title={session.activeEngine === 'classic-kjv' ? 'Back 15s' : 'Previous verse turn'}
+            aria-label={
+              !isSpokenPassage && session.activeEngine === 'classic-kjv'
+                ? 'Back 15 seconds'
+                : 'Previous turn'
+            }
+            title={
+              !isSpokenPassage && session.activeEngine === 'classic-kjv'
+                ? 'Back 15s'
+                : isSpokenPassage
+                  ? 'Previous spoken turn'
+                  : 'Previous verse turn'
+            }
           >
             <SkipBack size={15} aria-hidden="true" />
           </button>
@@ -163,8 +188,18 @@ export const AudioMiniPlayer: React.FC = () => {
             type="button"
             className="icon-btn audio-mini-btn"
             onClick={() => skipTurn(1)}
-            aria-label={session.activeEngine === 'classic-kjv' ? 'Forward 15 seconds' : 'Next turn'}
-            title={session.activeEngine === 'classic-kjv' ? 'Forward 15s' : 'Next verse turn'}
+            aria-label={
+              !isSpokenPassage && session.activeEngine === 'classic-kjv'
+                ? 'Forward 15 seconds'
+                : 'Next turn'
+            }
+            title={
+              !isSpokenPassage && session.activeEngine === 'classic-kjv'
+                ? 'Forward 15s'
+                : isSpokenPassage
+                  ? 'Next spoken turn'
+                  : 'Next verse turn'
+            }
           >
             <SkipForward size={15} aria-hidden="true" />
           </button>

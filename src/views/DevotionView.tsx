@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, CheckCircle2, MessageSquare } from 'lucide-react';
+import { BookOpen, CheckCircle2, Headphones, MessageSquare, Pause, Settings, Volume2 } from 'lucide-react';
 import { DEVOTIONS, buildYoutubeWatchUrl, getLessonById } from '../data';
 import { parseScriptureRef } from '../data/bibleLoader';
 import type { ActiveVideoState } from '../data/types';
+import { buildDevotionAudioSource } from '../services/spokenPassageBuilder';
+import { useOptionalAudioReader } from '../state/AudioReaderContext';
 import { todayIsoDate, useStore } from '../state/store';
 import { VideoPlayer } from '../components/VideoPlayer';
 import { getRollingSevenDays } from './HomeView';
@@ -29,6 +31,7 @@ export const DevotionView: React.FC<DevotionViewProps> = ({
   onOpenWatch,
 }) => {
   const { state, showToast, saveDevotionReflection } = useStore();
+  const audio = useOptionalAudioReader();
   const rollingDays = useMemo(() => getRollingSevenDays(), []);
   const activeIso = isoDate || todayIsoDate();
 
@@ -37,6 +40,22 @@ export const DevotionView: React.FC<DevotionViewProps> = ({
   const devotion = DEVOTIONS.find((d) => d.dayIndex === dayOfWeek) || DEVOTIONS[0];
   const existing = state.completedDevotions[activeIso];
   const isCompleted = Boolean(existing?.completed);
+
+  const devotionAudioSource = useMemo(
+    () => buildDevotionAudioSource(devotion, activeIso),
+    [devotion, activeIso],
+  );
+  const devotionAudioId = devotionAudioSource.id;
+  const isThisDevotionActive =
+    audio?.session.sourceKind === 'spoken-passage' &&
+    audio?.session.passageId === devotionAudioId &&
+    audio?.session.status !== 'idle';
+  const isThisDevotionPlaying =
+    isThisDevotionActive &&
+    (audio?.session.status === 'playing' ||
+      audio?.session.status === 'loading-script' ||
+      audio?.session.status === 'synthesizing');
+  const activeSectionKey = isThisDevotionActive ? audio?.session.activeSectionKey : null;
 
   const [reflection, setReflection] = useState(existing?.reflection || '');
 
@@ -99,9 +118,67 @@ export const DevotionView: React.FC<DevotionViewProps> = ({
         </div>
       </div>
 
-      <h1 style={{ fontSize: 'clamp(30px, 4vw, 40px)', marginBottom: 16 }}>{devotion.title}</h1>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+          marginBottom: 16,
+        }}
+      >
+        <h1 style={{ fontSize: 'clamp(30px, 4vw, 40px)', margin: 0 }}>{devotion.title}</h1>
+        {audio && (
+          <div className="chip-row" style={{ gap: 6 }}>
+            <button
+              type="button"
+              className={`btn sm bb-listen-btn ${isThisDevotionPlaying ? 'is-playing' : ''}`}
+              data-testid="devotion-listen-btn"
+              aria-label={
+                isThisDevotionPlaying
+                  ? `Pause audio devotion: ${devotion.title}`
+                  : `Listen to devotion: ${devotion.title}`
+              }
+              onClick={() => {
+                if (isThisDevotionActive) {
+                  audio.togglePlayPause();
+                } else {
+                  void audio.playSpokenPassage(buildDevotionAudioSource(devotion, activeIso));
+                }
+              }}
+            >
+              {isThisDevotionPlaying ? (
+                <Pause size={14} aria-hidden="true" />
+              ) : (
+                <Headphones size={14} aria-hidden="true" />
+              )}
+              <span>
+                {isThisDevotionPlaying
+                  ? 'Listening'
+                  : isThisDevotionActive
+                    ? 'Resume'
+                    : 'Listen · 3 min'}
+              </span>
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Open Audio Studio settings"
+              title="Audio Studio settings (Voice cast, Music, Speed)"
+              onClick={() => audio.setDrawerOpen(true)}
+            >
+              <Settings size={15} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </div>
 
-      <div className="card" style={{ padding: '20px 22px', marginBottom: 24 }}>
+      <div
+        className={`card spoken-block ${activeSectionKey === 'verse' ? 'spoken-block--active' : ''}`}
+        data-section-key="verse"
+        style={{ padding: '20px 22px', marginBottom: 24 }}
+      >
         <blockquote
           style={{
             margin: 0,
@@ -146,14 +223,43 @@ export const DevotionView: React.FC<DevotionViewProps> = ({
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 24 }}>
-        {devotion.paragraphs.map((p, idx) => (
-          <p key={idx} style={{ fontSize: 16, lineHeight: 1.7 }}>
-            {p}
-          </p>
-        ))}
+        {devotion.paragraphs.map((p, idx) => {
+          const sectionKey = `para-${idx}`;
+          const isSpeakingThisPara = activeSectionKey === sectionKey;
+          return (
+            <p
+              key={idx}
+              className={`spoken-block ${isSpeakingThisPara ? 'spoken-block--active' : ''}`}
+              data-section-key={sectionKey}
+              style={{
+                fontSize: 16,
+                lineHeight: 1.7,
+                cursor: isThisDevotionActive ? 'pointer' : undefined,
+              }}
+              onClick={
+                isThisDevotionActive ? () => audio?.jumpToSpokenSection(sectionKey) : undefined
+              }
+            >
+              {p}
+              {isSpeakingThisPara && audio?.session.activeSpeaker && (
+                <span
+                  className="bb-speaking-badge"
+                  title={`Currently reading aloud (${audio.session.activeSpeaker})`}
+                >
+                  <Volume2 size={11} aria-hidden="true" />
+                  <span>{audio.session.activeSpeaker}</span>
+                </span>
+              )}
+            </p>
+          );
+        })}
       </div>
 
-      <figure className="quote-figure" style={{ margin: '0 0 26px' }}>
+      <figure
+        className={`quote-figure spoken-block ${activeSectionKey === 'quote' ? 'spoken-block--active' : ''}`}
+        data-section-key="quote"
+        style={{ margin: '0 0 26px' }}
+      >
         <span className="eyebrow">{devotion.clip.teacher}</span>
         <VideoPlayer
           videoId={devotion.clip.videoId}
@@ -184,7 +290,11 @@ export const DevotionView: React.FC<DevotionViewProps> = ({
         </a>
       </figure>
 
-      <section className="card" style={{ padding: 22, marginBottom: 22 }}>
+      <section
+        className={`card spoken-block ${activeSectionKey === 'prompt' ? 'spoken-block--active' : ''}`}
+        data-section-key="prompt"
+        style={{ padding: 22, marginBottom: 22 }}
+      >
         <span className="eyebrow" style={{ color: 'var(--primary)' }}>
           Think about it
         </span>

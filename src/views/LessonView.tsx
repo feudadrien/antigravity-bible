@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Award, CheckCircle2, ExternalLink, Lock, MessageSquare } from 'lucide-react';
+import { Award, CheckCircle2, ExternalLink, Headphones, Lock, MessageSquare, Pause } from 'lucide-react';
 import {
   ALL_LESSONS,
   LEARNING_PATHS,
@@ -9,6 +9,8 @@ import {
   isLessonUnlocked,
 } from '../data';
 import type { ActiveVideoState, CertificateRecord, LessonStep } from '../data/types';
+import { buildLessonAudioSource } from '../services/spokenPassageBuilder';
+import { useOptionalAudioReader } from '../state/AudioReaderContext';
 import { useStore } from '../state/store';
 import { RichScriptureText } from '../components/RichScriptureText';
 import { VideoPlayer } from '../components/VideoPlayer';
@@ -43,10 +45,23 @@ export const LessonView: React.FC<LessonViewProps> = ({
   onOpenCertificate,
 }) => {
   const { state, recordQuizAttempt, completeLesson, showToast } = useStore();
+  const audio = useOptionalAudioReader();
   const lesson = getLessonById(lessonId) || ALL_LESSONS[0];
   const isSomLesson = lesson.pathId === 'som-2026' || pathId === 'som-2026';
   const parentPath = LEARNING_PATHS.find((p) => p.id === (pathId || lesson.pathId));
   const isCompleted = state.completedLessons.includes(lesson.id);
+
+  const lessonAudioId = `lesson-${lesson.id}`;
+  const isThisLessonActive =
+    audio?.session.sourceKind === 'spoken-passage' &&
+    audio?.session.passageId === lessonAudioId &&
+    audio?.session.status !== 'idle';
+  const isThisLessonPlaying =
+    isThisLessonActive &&
+    (audio?.session.status === 'playing' ||
+      audio?.session.status === 'loading-script' ||
+      audio?.session.status === 'synthesizing');
+  const activeSectionKey = isThisLessonActive ? audio?.session.activeSectionKey : null;
 
   const existingEntry = state.journalEntries.find((j) => j.id === `lesson-${lesson.id}`);
   const [reflection, setReflection] = useState(existingEntry?.body || '');
@@ -240,15 +255,64 @@ export const LessonView: React.FC<LessonViewProps> = ({
         {/* STEP 1: LEARN */}
         {step === 'learn' && (
           <div>
-            <div className="key-idea">
-              <span className="eyebrow" style={{ color: 'var(--primary)' }}>
-                Key Idea
-              </span>
+            <div
+              className={`key-idea spoken-block ${activeSectionKey === 'key-idea' ? 'spoken-block--active' : ''}`}
+              data-section-key="key-idea"
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                }}
+              >
+                <span className="eyebrow" style={{ color: 'var(--primary)' }}>
+                  Key Idea
+                </span>
+                {audio && (
+                  <button
+                    type="button"
+                    className={`btn secondary sm bb-listen-btn ${isThisLessonActive ? 'is-playing' : ''}`}
+                    data-testid="lesson-listen-btn"
+                    aria-label={
+                      isThisLessonPlaying
+                        ? `Pause audio lesson: ${lesson.title}`
+                        : `Listen to lesson: ${lesson.title}`
+                    }
+                    onClick={() => {
+                      if (isThisLessonActive) {
+                        audio.togglePlayPause();
+                      } else {
+                        void audio.playSpokenPassage(buildLessonAudioSource(lesson, lesson.pathId));
+                      }
+                    }}
+                  >
+                    {isThisLessonPlaying ? (
+                      <Pause size={13} aria-hidden="true" />
+                    ) : (
+                      <Headphones size={13} aria-hidden="true" />
+                    )}
+                    <span>
+                      {isThisLessonPlaying
+                        ? 'Listening'
+                        : isThisLessonActive
+                          ? 'Resume'
+                          : 'Listen to Lesson'}
+                    </span>
+                  </button>
+                )}
+              </div>
               <p style={{ fontSize: 15.5, marginTop: 6 }}>{lesson.keyIdea}</p>
             </div>
 
             {lesson.learnSections.map((sec, idx) => (
-              <section key={idx} className="learn-section">
+              <section
+                key={idx}
+                className={`learn-section spoken-block ${activeSectionKey === `sec-${idx}` ? 'spoken-block--active' : ''}`}
+                data-section-key={`sec-${idx}`}
+              >
                 <h3>{sec.heading}</h3>
                 <p style={{ fontSize: 15.5, lineHeight: 1.72, marginBottom: 10 }}>
                   <RichScriptureText text={sec.body} onOpenScripture={onOpenScripture} />

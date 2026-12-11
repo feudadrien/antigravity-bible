@@ -825,6 +825,31 @@ export interface BibleAudioCastMember {
   voice: string;
 }
 
+export type DevotionItem = Devotion;
+
+export type SpokenPassageSurface = 'devotion' | 'ask' | 'lesson';
+
+export interface SpokenPassageTurn {
+  id: string;
+  sectionKey: string;
+  label: string;
+  speaker: string;
+  role: AudioSpeakerRole;
+  text: string;
+  pauseAfterMs?: number;
+}
+
+export interface SpokenPassageAudioSource {
+  kind: 'spoken-passage';
+  id: string;
+  surface: SpokenPassageSurface;
+  title: string;
+  subtitle?: string;
+  turns: SpokenPassageTurn[];
+  recommendedMood: AudioScoreMood;
+  returnRoute: string;
+}
+
 export interface BibleAudioTurn {
   id: string;
   verseNum: number;
@@ -833,6 +858,7 @@ export interface BibleAudioTurn {
   style: string;
   text: string;
   pauseAfterMs?: number;
+  sectionKey?: string;
 }
 
 export interface BibleAudioScript {
@@ -880,14 +906,8 @@ export type AudioQueueSource =
       chapter: number;
       startVerse?: number;
     }
-  | {
-      kind: 'spoken-passage';
-      id: string;
-      title: string;
-      subtitle?: string;
-      text: string;
-      mood?: AudioScoreMood;
-    };
+  | SpokenPassageAudioSource;
+
 
 
 
