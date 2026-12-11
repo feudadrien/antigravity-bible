@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpen, CheckCircle2, MessageSquare } from 'lucide-react';
 import { DEVOTIONS, buildYoutubeWatchUrl, getLessonById } from '../data';
 import { parseScriptureRef } from '../data/bibleLoader';
@@ -36,8 +36,14 @@ export const DevotionView: React.FC<DevotionViewProps> = ({
   const dayOfWeek = Number.isNaN(parsedDate.getTime()) ? new Date().getDay() : parsedDate.getDay();
   const devotion = DEVOTIONS.find((d) => d.dayIndex === dayOfWeek) || DEVOTIONS[0];
   const existing = state.completedDevotions[activeIso];
+  const isCompleted = Boolean(existing?.completed);
 
   const [reflection, setReflection] = useState(existing?.reflection || '');
+
+  useEffect(() => {
+    setReflection(state.completedDevotions[activeIso]?.reflection || '');
+  }, [activeIso]);
+
   const deepLesson = getLessonById(devotion.deepLessonId);
   const parsedScripture = parseScriptureRef(devotion.scriptureRef);
 
@@ -74,7 +80,7 @@ export const DevotionView: React.FC<DevotionViewProps> = ({
         </span>
         <div className="day-strip" role="group" aria-label="Switch day">
           {rollingDays.map((day) => {
-            const done = Boolean(state.completedDevotions[day.isoDate]);
+            const done = Boolean(state.completedDevotions[day.isoDate]?.completed);
             const selected = day.isoDate === activeIso;
             return (
               <button
@@ -83,8 +89,6 @@ export const DevotionView: React.FC<DevotionViewProps> = ({
                 className={`day-circle ${selected ? 'today' : ''} ${done ? 'done' : ''}`}
                 aria-label={`${day.label}${done ? ', done' : ''}`}
                 onClick={() => {
-                  const prevEntry = state.completedDevotions[day.isoDate];
-                  setReflection(prevEntry?.reflection || '');
                   onSelectDate(day.isoDate);
                 }}
               >
@@ -268,7 +272,7 @@ export const DevotionView: React.FC<DevotionViewProps> = ({
             type="button"
             className="btn"
             onClick={() => {
-              const firstTime = !existing;
+              const firstTime = !isCompleted;
               saveDevotionReflection(activeIso, devotion.title, reflection, true);
               showToast(
                 firstTime
@@ -279,7 +283,7 @@ export const DevotionView: React.FC<DevotionViewProps> = ({
             }}
           >
             <CheckCircle2 size={16} />
-            {existing ? 'Update Devotion Reflection' : 'Complete Devotion (+15 pts)'}
+            {isCompleted ? 'Update Devotion Reflection' : 'Complete Devotion (+15 pts)'}
           </button>
         </div>
       </div>

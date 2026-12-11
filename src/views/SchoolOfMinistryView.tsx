@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Award, CheckCircle2, Play, Search } from 'lucide-react';
 import {
   SOM_DAYS,
@@ -29,6 +29,19 @@ export const SchoolOfMinistryView: React.FC<SchoolOfMinistryViewProps> = ({
   const [filter, setFilter] = useState<SomFilter>('all');
   const [query, setQuery] = useState('');
   const [teacherFilter, setTeacherFilter] = useState('All Faculty');
+
+  useEffect(() => {
+    if (initialDayNum == null) return;
+    const el = document.querySelector(`[data-som-day="${initialDayNum}"]`);
+    if (!el) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({
+      behavior: prefersReduced ? 'auto' : 'smooth',
+      block: 'center',
+    });
+  }, [initialDayNum]);
 
   const somLessonIds = useMemo(
     () => [
@@ -69,6 +82,8 @@ export const SchoolOfMinistryView: React.FC<SchoolOfMinistryViewProps> = ({
       [mod.teacher, mod.teacherFull],
     );
   });
+
+  const hasActiveFilter = filter !== 'all' || Boolean(query.trim()) || teacherFilter !== 'All Faculty';
 
   return (
     <div>
@@ -113,12 +128,15 @@ export const SchoolOfMinistryView: React.FC<SchoolOfMinistryViewProps> = ({
               gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
               gap: 12,
             }}
+            role="group"
+            aria-label="Filter sessions by faculty member"
           >
             {SOM_FACULTY.map((f) => (
               <button
                 key={f.id}
                 type="button"
                 className="card"
+                aria-pressed={teacherFilter === f.shortName}
                 style={{
                   padding: 14,
                   textAlign: 'left',
@@ -146,13 +164,14 @@ export const SchoolOfMinistryView: React.FC<SchoolOfMinistryViewProps> = ({
 
       {/* Filters & Live Search */}
       <div
+        className="som-filter-row"
         style={{
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 12,
-          marginBottom: 22,
+          marginBottom: 14,
         }}
       >
         <div className="chip-row" role="tablist" aria-label="SOM view filters">
@@ -177,10 +196,11 @@ export const SchoolOfMinistryView: React.FC<SchoolOfMinistryViewProps> = ({
           ))}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 260, flex: '0 1 320px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 240, flex: '0 1 320px' }}>
           <div style={{ position: 'relative', flex: 1 }}>
             <Search
               size={15}
+              aria-hidden="true"
               style={{
                 position: 'absolute',
                 left: 12,
@@ -193,7 +213,7 @@ export const SchoolOfMinistryView: React.FC<SchoolOfMinistryViewProps> = ({
               className="input"
               style={{ paddingLeft: 34 }}
               aria-label="Search School of Ministry sessions"
-              placeholder="Search days, speakers, or topics..."
+              placeholder="Search days or speakers..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -210,6 +230,38 @@ export const SchoolOfMinistryView: React.FC<SchoolOfMinistryViewProps> = ({
         </div>
       </div>
 
+      {hasActiveFilter && (
+        <div
+          aria-live="polite"
+          className="mono"
+          style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 16 }}
+        >
+          Showing {visibleDays.length} {visibleDays.length === 1 ? 'day' : 'days'} &amp;{' '}
+          {visibleModules.length} {visibleModules.length === 1 ? 'module' : 'modules'}
+        </div>
+      )}
+
+      {visibleDays.length === 0 && visibleModules.length === 0 && (
+        <div className="card" style={{ padding: 28, textAlign: 'center', marginBottom: 24 }}>
+          <h2 style={{ fontSize: 22, marginBottom: 6 }}>No School of Ministry sessions matched</h2>
+          <p style={{ color: 'var(--muted)', marginBottom: 16 }}>
+            Try clearing your search or faculty filter to view all 12 convocation days and{' '}
+            {SOM_MODULES.length} topical modules.
+          </p>
+          <button
+            type="button"
+            className="btn secondary sm"
+            onClick={() => {
+              setFilter('all');
+              setQuery('');
+              setTeacherFilter('All Faculty');
+            }}
+          >
+            Reset all filters
+          </button>
+        </div>
+      )}
+
       {/* Convocation Days */}
       {visibleDays.length > 0 && (
         <section style={{ marginBottom: 34 }}>
@@ -223,6 +275,7 @@ export const SchoolOfMinistryView: React.FC<SchoolOfMinistryViewProps> = ({
               return (
                 <div
                   key={day.day}
+                  data-som-day={day.day}
                   className="card"
                   style={{
                     padding: 20,

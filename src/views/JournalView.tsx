@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Award,
   Download,
@@ -13,6 +13,7 @@ import { SavedVisualsGallery } from '../components/SavedVisualsGallery';
 import { StudyPlateThumb } from '../components/StudyPlateThumb';
 import { getCategoryLabel, parseAnchorChapter } from '../data/resourcesLoader';
 import type { CertificateRecord } from '../data/types';
+import { serializeRoute } from '../router/router';
 import { deleteSharedStudyPlate } from '../services/sharedStudyPlateStore';
 import { useStore } from '../state/store';
 
@@ -25,6 +26,7 @@ interface JournalViewProps {
   onOpenWatch: (videoId: string, seconds?: number) => void;
   onOpenAsk: () => void;
   onOpenCertificate: (cert: CertificateRecord) => void;
+  onOpenExplore?: (themeQuery: string) => void;
 }
 
 type JournalTab =
@@ -47,6 +49,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
   onOpenWatch,
   onOpenAsk,
   onOpenCertificate,
+  onOpenExplore,
 }) => {
   const {
     state,
@@ -65,6 +68,8 @@ export const JournalView: React.FC<JournalViewProps> = ({
     showToast,
   } = useStore();
 
+  const noteTitleId = useId();
+  const noteBodyId = useId();
   const [tab, setTab] = useState<JournalTab>((initialTab as JournalTab) || 'all');
   const [query, setQuery] = useState(initialQuery);
   const [noteTitle, setNoteTitle] = useState('');
@@ -76,6 +81,10 @@ export const JournalView: React.FC<JournalViewProps> = ({
   useEffect(() => {
     if (initialTab) setTab(initialTab as JournalTab);
   }, [initialTab]);
+
+  useEffect(() => {
+    setQuery(initialQuery);
+  }, [initialQuery]);
 
   const qLower = query.trim().toLowerCase();
 
@@ -104,22 +113,115 @@ export const JournalView: React.FC<JournalViewProps> = ({
     });
   }, [state.journalEntries, tab, qLower]);
 
-  const verseHighlightKeys = Object.entries(state.bibleHighlights).filter(
-    ([k, cat]) => !qLower || `${k} ${cat}`.toLowerCase().includes(qLower),
+  const verseHighlightKeys = useMemo(
+    () =>
+      Object.entries(state.bibleHighlights).filter(
+        ([k, cat]) => !qLower || `${k} ${cat}`.toLowerCase().includes(qLower),
+      ),
+    [state.bibleHighlights, qLower],
   );
-  const phraseHighlights = state.phraseHighlights.filter(
-    (p) => !qLower || `${p.ref} ${p.text} ${p.category}`.toLowerCase().includes(qLower),
+
+  const phraseHighlights = useMemo(
+    () =>
+      state.phraseHighlights.filter(
+        (p) => !qLower || `${p.ref} ${p.text} ${p.category}`.toLowerCase().includes(qLower),
+      ),
+    [state.phraseHighlights, qLower],
   );
-  const verseNotes = Object.values(state.verseNotes).filter(
-    (n) => !qLower || `${n.ref} ${n.text}`.toLowerCase().includes(qLower),
+
+  const verseNotes = useMemo(
+    () =>
+      Object.values(state.verseNotes).filter(
+        (n) => !qLower || `${n.ref} ${n.text}`.toLowerCase().includes(qLower),
+      ),
+    [state.verseNotes, qLower],
   );
-  const savedVisuals = state.savedVisuals.filter(
-    (v) =>
-      !qLower ||
-      `${v.ref} ${v.title} ${v.style} ${v.panels.map((p) => `${p.caption} ${p.verseText}`).join(' ')}`
-        .toLowerCase()
-        .includes(qLower),
+
+  const savedVisuals = useMemo(
+    () =>
+      state.savedVisuals.filter(
+        (v) =>
+          !qLower ||
+          `${v.ref} ${v.title} ${v.style} ${v.panels.map((p) => `${p.caption} ${p.verseText}`).join(' ')}`
+            .toLowerCase()
+            .includes(qLower),
+      ),
+    [state.savedVisuals, qLower],
   );
+
+  const filteredCustomResources = useMemo(
+    () =>
+      state.customStudyResources.filter(
+        (res) =>
+          !qLower ||
+          `${res.title} ${res.anchor.label} ${res.summary} ${res.tags.join(' ')}`
+            .toLowerCase()
+            .includes(qLower),
+      ),
+    [state.customStudyResources, qLower],
+  );
+
+  const filteredSavedItems = useMemo(
+    () =>
+      state.savedItems.filter(
+        (item) =>
+          !qLower ||
+          `${item.title} ${item.subtitle || ''} ${item.kind} ${item.theme || ''}`
+            .toLowerCase()
+            .includes(qLower),
+      ),
+    [state.savedItems, qLower],
+  );
+
+  const filteredCertificates = useMemo(
+    () =>
+      state.certificates.filter(
+        (cert) =>
+          !qLower ||
+          `${cert.title} ${cert.subtitle} ${cert.learnerName}`.toLowerCase().includes(qLower),
+      ),
+    [state.certificates, qLower],
+  );
+
+  const activeTabMatchCount = useMemo(() => {
+    switch (tab) {
+      case 'visuals':
+        return savedVisuals.length + filteredCustomResources.length;
+      case 'highlights':
+        return verseHighlightKeys.length + phraseHighlights.length;
+      case 'verse-notes':
+        return verseNotes.length;
+      case 'saved':
+        return filteredSavedItems.length;
+      case 'certificates':
+        return filteredCertificates.length;
+      case 'lesson':
+      case 'devotion':
+      case 'notes':
+        return filteredEntries.length;
+      case 'all':
+      default:
+        return (
+          filteredEntries.length +
+          verseHighlightKeys.length +
+          phraseHighlights.length +
+          verseNotes.length +
+          savedVisuals.length +
+          filteredCustomResources.length +
+          filteredCertificates.length
+        );
+    }
+  }, [
+    tab,
+    savedVisuals.length,
+    filteredCustomResources.length,
+    verseHighlightKeys.length,
+    phraseHighlights.length,
+    verseNotes.length,
+    filteredSavedItems.length,
+    filteredCertificates.length,
+    filteredEntries.length,
+  ]);
 
   const downloadFile = (content: string, filename: string, mime: string) => {
     const blob = new Blob([content], { type: mime });
@@ -128,7 +230,17 @@ export const JournalView: React.FC<JournalViewProps> = ({
     a.href = url;
     a.download = filename;
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const handleOpenSavedTheme = (theme: string) => {
+    if (onOpenExplore) {
+      onOpenExplore(theme);
+      return;
+    }
+    const url = serializeRoute({ name: 'explore', q: theme });
+    window.history.pushState({}, '', url);
+    window.dispatchEvent(new PopStateEvent('popstate'));
   };
 
   const parseChapterSlug = (chapterId: string) => {
@@ -139,17 +251,29 @@ export const JournalView: React.FC<JournalViewProps> = ({
     };
   };
 
-  const tabOptions: [JournalTab, string][] = [
-    ['all', 'All Entries'],
-    ['visuals', `Visuals (${state.savedVisuals.length + state.customStudyResources.length})`],
-    ['lesson', `Lesson Reflections (${state.journalEntries.filter((j) => j.type === 'lesson').length})`],
-    ['devotion', `Today's Word (${state.journalEntries.filter((j) => j.type === 'devotion').length})`],
-    ['highlights', `Bible Highlights (${Object.keys(state.bibleHighlights).length + state.phraseHighlights.length})`],
-    ['verse-notes', `Verse Notes (${Object.keys(state.verseNotes).length})`],
-    ['notes', `Personal & Saved Notes (${state.journalEntries.filter((j) => j.type === 'note' || j.type === 'ai-save' || j.type === 'watch-note').length})`],
-    ['saved', `Saved (${state.savedItems.length})`],
-    ['certificates', `Certificates (${state.certificates.length})`],
-  ];
+  const tabOptions: [JournalTab, string][] = useMemo(
+    () => [
+      ['all', 'All Entries'],
+      ['visuals', `Visuals (${state.savedVisuals.length + state.customStudyResources.length})`],
+      ['lesson', `Lesson Reflections (${state.journalEntries.filter((j) => j.type === 'lesson').length})`],
+      ['devotion', `Today's Word (${state.journalEntries.filter((j) => j.type === 'devotion').length})`],
+      ['highlights', `Bible Highlights (${Object.keys(state.bibleHighlights).length + state.phraseHighlights.length})`],
+      ['verse-notes', `Verse Notes (${Object.keys(state.verseNotes).length})`],
+      ['notes', `Personal & Saved Notes (${state.journalEntries.filter((j) => j.type === 'note' || j.type === 'ai-save' || j.type === 'watch-note').length})`],
+      ['saved', `Saved (${state.savedItems.length})`],
+      ['certificates', `Certificates (${state.certificates.length})`],
+    ],
+    [
+      state.savedVisuals.length,
+      state.customStudyResources.length,
+      state.journalEntries,
+      state.bibleHighlights,
+      state.phraseHighlights.length,
+      state.verseNotes,
+      state.savedItems.length,
+      state.certificates.length,
+    ],
+  );
 
   return (
     <div>
@@ -177,7 +301,11 @@ export const JournalView: React.FC<JournalViewProps> = ({
           </p>
         </div>
 
-        <div className="chip-row no-print">
+        <div
+          className="chip-row no-print"
+          role="group"
+          aria-label="Export and backup journal"
+        >
           <button
             type="button"
             className="btn secondary sm"
@@ -189,7 +317,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
               )
             }
           >
-            <Download size={14} /> Export Markdown (.md)
+            <Download size={14} /> Export .md
           </button>
           <button
             type="button"
@@ -216,6 +344,8 @@ export const JournalView: React.FC<JournalViewProps> = ({
             type="file"
             accept="application/json"
             className="sr-only"
+            tabIndex={-1}
+            aria-label="Import Journal JSON backup"
             onChange={(e) => {
               const file = e.target.files?.[0];
               if (!file) return;
@@ -233,28 +363,45 @@ export const JournalView: React.FC<JournalViewProps> = ({
 
       {/* Search & Filter Tabs */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 22 }} className="no-print">
-        <div style={{ position: 'relative', maxWidth: 460 }}>
-          <Search
-            size={15}
-            style={{
-              position: 'absolute',
-              left: 12,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              color: 'var(--muted)',
-            }}
-          />
-          <input
-            className="input"
-            style={{ paddingLeft: 34 }}
-            aria-label="Search journal entries"
-            placeholder="Search reflections, notes, verse references, or highlights..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+          <div style={{ position: 'relative', flex: '1 1 260px', maxWidth: 460 }}>
+            <Search
+              size={15}
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: 12,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                color: 'var(--muted)',
+              }}
+            />
+            <input
+              className="input"
+              style={{ paddingLeft: 34 }}
+              aria-label="Search journal entries"
+              placeholder="Search journal entries..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          {qLower && (
+            <>
+              <span aria-live="polite" className="mono" style={{ fontSize: 12, color: 'var(--muted)' }}>
+                {activeTabMatchCount} {activeTabMatchCount === 1 ? 'match' : 'matches'}
+              </span>
+              <button
+                type="button"
+                className="btn secondary sm"
+                onClick={() => setQuery('')}
+              >
+                Clear search
+              </button>
+            </>
+          )}
         </div>
 
-        <div className="chip-row" role="tablist" aria-label="Journal categories">
+        <div className="chip-row tab-strip" role="tablist" aria-label="Journal categories">
           {tabOptions.map(([id, label]) => (
             <button
               key={id}
@@ -290,15 +437,25 @@ export const JournalView: React.FC<JournalViewProps> = ({
         >
           <span className="eyebrow">Add Study Note</span>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10 }}>
+            <label htmlFor={noteTitleId} className="sr-only">
+              Note title
+            </label>
             <input
+              id={noteTitleId}
               className="input"
-              placeholder="Title (e.g., Sermon takeaway or Scripture insight)"
+              aria-label="Note title"
+              placeholder="Note title (optional)"
               value={noteTitle}
               onChange={(e) => setNoteTitle(e.target.value)}
             />
+            <label htmlFor={noteBodyId} className="sr-only">
+              Note content
+            </label>
             <textarea
+              id={noteBodyId}
               className="textarea"
               style={{ minHeight: 84 }}
+              aria-label="Note content"
               placeholder="Write your reflection or study note..."
               value={noteBody}
               onChange={(e) => setNoteBody(e.target.value)}
@@ -314,157 +471,249 @@ export const JournalView: React.FC<JournalViewProps> = ({
 
       {/* Study Bible Visuals Gallery (On-Demand Study Plates + Editorial Cards) */}
       {(tab === 'visuals' ||
-        (tab === 'all' && (savedVisuals.length > 0 || state.customStudyResources.length > 0))) && (
+        (tab === 'all' && (savedVisuals.length > 0 || filteredCustomResources.length > 0))) && (
         <section style={{ marginBottom: 26 }}>
           <h2 style={{ fontSize: 22, marginBottom: 12 }}>Study Bible Visuals</h2>
-          {state.customStudyResources.length > 0 && (
-            <div style={{ marginBottom: savedVisuals.length > 0 ? 20 : 0 }}>
-              <span className="eyebrow" style={{ color: 'var(--gold)', display: 'block', marginBottom: 10 }}>
-                On-Demand Study Bible Plates ({state.customStudyResources.length})
-              </span>
-              <div className="sres-gallery-grid">
-                {state.customStudyResources
-                  .filter((res) => {
-                    const q = query.trim().toLowerCase();
-                    if (!q) return true;
-                    return `${res.title} ${res.anchor.label} ${res.summary} ${res.tags.join(' ')}`
-                      .toLowerCase()
-                      .includes(q);
-                  })
-                  .map((res) => {
-                    const parsed = parseAnchorChapter(res.anchor.chapterId);
-                    return (
-                      <article key={res.id} className="card sres-gallery-card">
-                        <div className="sres-gallery-media">
-                          <StudyPlateThumb resource={res} variant="gallery" />
-                        </div>
-                        <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
-                          <div className="chip-row" style={{ gap: 5 }}>
-                            <span className="pill-badge pill-badge--gold">
-                              {getCategoryLabel(res.category)}
-                            </span>
-                            {res.isSharedCloud && (
-                              <span className="pill-badge pill-badge--primary">Shared</span>
-                            )}
-                          </div>
-                          <h3 style={{ fontSize: 17, lineHeight: 1.3 }}>{res.title}</h3>
-                          <span className="mono" style={{ fontSize: 11.5, color: 'var(--muted)' }}>
-                            {res.anchor.label}
-                          </span>
-                          <p style={{ fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.45, flex: 1 }}>
-                            {res.summary.length > 130
-                              ? `${res.summary.slice(0, 127).trimEnd()}…`
-                              : res.summary}
-                          </p>
-                          <div className="chip-row" style={{ justifyContent: 'space-between', marginTop: 6 }}>
-                            <button
-                              type="button"
-                              className="btn secondary sm"
-                              onClick={() =>
-                                onOpenBible(parsed.bookSlug, parsed.chapter, res.anchor.verseStart)
-                              }
-                            >
-                              Open in Study Bible ›
-                            </button>
-                            <button
-                              type="button"
-                              className="icon-btn"
-                              aria-label={`Delete Study Plate ${res.title}`}
-                              onClick={() => {
-                                deleteCustomStudyResource(res.id);
-                                void deleteSharedStudyPlate(res.id, res.mediaKey, res.creatorUid);
-                                showToast('Study Bible plate removed');
-                              }}
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })}
-              </div>
+          {tab === 'visuals' &&
+          qLower &&
+          savedVisuals.length === 0 &&
+          filteredCustomResources.length === 0 ? (
+            <div className="card" style={{ padding: 24, textAlign: 'center' }}>
+              <h3 style={{ fontSize: 20, marginBottom: 6 }}>
+                No visuals matched &ldquo;{query.trim()}&rdquo;
+              </h3>
+              <p style={{ color: 'var(--muted)', marginBottom: 14 }}>
+                Clear your search filter to see all saved visuals and study plates.
+              </p>
+              <button type="button" className="btn secondary sm" onClick={() => setQuery('')}>
+                Reset search
+              </button>
             </div>
-          )}
-          {(savedVisuals.length > 0 || state.customStudyResources.length === 0) && (
-            <SavedVisualsGallery
-              visuals={savedVisuals}
-              onOpenBible={onOpenBible}
-              onDeleteVisual={deleteBibleVisual}
-              onToast={showToast}
-            />
+          ) : (
+            <>
+              {filteredCustomResources.length > 0 && (
+                <div style={{ marginBottom: savedVisuals.length > 0 ? 20 : 0 }}>
+                  <span className="eyebrow" style={{ color: 'var(--gold)', display: 'block', marginBottom: 10 }}>
+                    On-Demand Study Bible Plates ({filteredCustomResources.length})
+                  </span>
+                  <div className="sres-gallery-grid">
+                    {filteredCustomResources.map((res) => {
+                      const parsed = parseAnchorChapter(res.anchor.chapterId);
+                      return (
+                        <article key={res.id} className="card sres-gallery-card">
+                          <div className="sres-gallery-media">
+                            <StudyPlateThumb resource={res} variant="gallery" />
+                          </div>
+                          <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
+                            <div className="chip-row" style={{ gap: 5 }}>
+                              <span className="pill-badge pill-badge--gold">
+                                {getCategoryLabel(res.category)}
+                              </span>
+                              {res.isSharedCloud && (
+                                <span className="pill-badge pill-badge--primary">Shared</span>
+                              )}
+                            </div>
+                            <h3 style={{ fontSize: 17, lineHeight: 1.3 }}>{res.title}</h3>
+                            <span className="mono" style={{ fontSize: 11.5, color: 'var(--muted)' }}>
+                              {res.anchor.label}
+                            </span>
+                            <p style={{ fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.45, flex: 1 }}>
+                              {res.summary.length > 130
+                                ? `${res.summary.slice(0, 127).trimEnd()}…`
+                                : res.summary}
+                            </p>
+                            <div className="chip-row" style={{ justifyContent: 'space-between', marginTop: 6 }}>
+                              <button
+                                type="button"
+                                className="btn secondary sm"
+                                onClick={() =>
+                                  onOpenBible(parsed.bookSlug, parsed.chapter, res.anchor.verseStart)
+                                }
+                              >
+                                Open in Study Bible ›
+                              </button>
+                              <button
+                                type="button"
+                                className="icon-btn icon-action-btn"
+                                aria-label={`Delete Study Plate ${res.title}`}
+                                onClick={() => {
+                                  deleteCustomStudyResource(res.id);
+                                  void deleteSharedStudyPlate(res.id, res.mediaKey, res.creatorUid);
+                                  showToast('Study Bible plate removed');
+                                }}
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              {(savedVisuals.length > 0 || filteredCustomResources.length === 0) && (
+                <SavedVisualsGallery
+                  visuals={savedVisuals}
+                  onOpenBible={onOpenBible}
+                  onDeleteVisual={deleteBibleVisual}
+                  onToast={showToast}
+                />
+              )}
+            </>
           )}
         </section>
       )}
 
       {/* Certificates Section */}
-      {(tab === 'all' || tab === 'certificates') && state.certificates.length > 0 && (
+      {(tab === 'certificates' || (tab === 'all' && filteredCertificates.length > 0)) && (
         <section style={{ marginBottom: 26 }}>
           <h2 style={{ fontSize: 22, marginBottom: 12 }}>Certificates Earned</h2>
-          <div className="paths-grid">
-            {state.certificates.map((cert) => (
-              <div key={cert.id} className="card" style={{ padding: 18 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--gold)' }}>
-                  <Award size={18} />
-                  <span className="eyebrow" style={{ color: 'var(--gold)' }}>
-                    Certificate Unlocked
-                  </span>
-                </div>
-                <h3 style={{ fontSize: 21, margin: '6px 0 4px' }}>{cert.title}</h3>
-                <p className="mono" style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 12 }}>
-                  {cert.subtitle} · {cert.earnedAt.slice(0, 10)}
-                </p>
+          {filteredCertificates.length === 0 ? (
+            <div className="card" style={{ padding: 24, textAlign: 'center' }}>
+              <h3 style={{ fontSize: 20, marginBottom: 6 }}>
+                {qLower ? `No certificates matched "${query.trim()}"` : 'No certificates earned yet'}
+              </h3>
+              <p style={{ color: 'var(--muted)', marginBottom: 14 }}>
+                {qLower
+                  ? 'Clear your search filter to see your certificates.'
+                  : 'Complete all core lessons in any Learning Path to unlock a printable certificate.'}
+              </p>
+              {qLower ? (
+                <button type="button" className="btn secondary sm" onClick={() => setQuery('')}>
+                  Reset search
+                </button>
+              ) : (
                 <button
                   type="button"
                   className="btn secondary sm"
-                  onClick={() => onOpenCertificate(cert)}
+                  onClick={() => onOpenLesson('consecrated-life', 'core-consecrated-life-01')}
                 >
-                  Open &amp; Download Certificate
+                  Start first lesson
                 </button>
-              </div>
-            ))}
-          </div>
+              )}
+            </div>
+          ) : (
+            <div className="paths-grid">
+              {filteredCertificates.map((cert) => (
+                <div key={cert.id} className="card" style={{ padding: 18 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--gold)' }}>
+                    <Award size={18} aria-hidden="true" />
+                    <span className="eyebrow" style={{ color: 'var(--gold)' }}>
+                      Certificate Unlocked
+                    </span>
+                  </div>
+                  <h3 style={{ fontSize: 21, margin: '6px 0 4px' }}>{cert.title}</h3>
+                  <p className="mono" style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 12 }}>
+                    {cert.subtitle} · {cert.earnedAt.slice(0, 10)}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn secondary sm"
+                    onClick={() => onOpenCertificate(cert)}
+                  >
+                    Open &amp; Download Certificate
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       )}
 
       {/* Verse Notes */}
-      {(tab === 'all' || tab === 'verse-notes') && verseNotes.length > 0 && (
+      {(tab === 'verse-notes' || (tab === 'all' && verseNotes.length > 0)) && (
         <section style={{ marginBottom: 26 }}>
           <h2 style={{ fontSize: 22, marginBottom: 12 }}>Bible Verse Notes</h2>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {verseNotes.map((n) => {
-              const ch = parseChapterSlug(n.chapterId);
-              return (
-                <div key={n.verseKey} className="card" style={{ padding: 16 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                    <button
-                      type="button"
-                      className="link-btn"
-                      onClick={() => onOpenBible(ch.slug, ch.chapter, n.verseNum)}
-                    >
-                      {n.ref}
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Delete verse note"
-                      onClick={() => deleteVerseNote(n.verseKey)}
-                    >
-                      <Trash2 size={14} color="var(--muted)" />
-                    </button>
+          {verseNotes.length === 0 ? (
+            <div className="card" style={{ padding: 24, textAlign: 'center' }}>
+              <h3 style={{ fontSize: 20, marginBottom: 6 }}>
+                {qLower ? `No verse notes matched "${query.trim()}"` : 'No Bible verse notes yet'}
+              </h3>
+              <p style={{ color: 'var(--muted)', marginBottom: 14 }}>
+                {qLower
+                  ? 'Clear your search filter to view all verse notes.'
+                  : 'Select any verse in the Study Bible and add a note in the inspector panel.'}
+              </p>
+              {qLower ? (
+                <button type="button" className="btn secondary sm" onClick={() => setQuery('')}>
+                  Reset search
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn secondary sm"
+                  onClick={() => onOpenBible('john', 16, 1)}
+                >
+                  Open Study Bible
+                </button>
+              )}
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {verseNotes.map((n) => {
+                const ch = parseChapterSlug(n.chapterId);
+                return (
+                  <div key={n.verseKey} className="card" style={{ padding: 16 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                      <button
+                        type="button"
+                        className="link-btn"
+                        onClick={() => onOpenBible(ch.slug, ch.chapter, n.verseNum)}
+                      >
+                        {n.ref}
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn icon-action-btn"
+                        aria-label={`Delete verse note for ${n.ref}`}
+                        onClick={() => {
+                          deleteVerseNote(n.verseKey);
+                          showToast(`Removed verse note for ${n.ref}`);
+                        }}
+                      >
+                        <Trash2 size={14} color="var(--muted)" />
+                      </button>
+                    </div>
+                    <p style={{ marginTop: 6 }}>{n.text}</p>
                   </div>
-                  <p style={{ marginTop: 6 }}>{n.text}</p>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </section>
       )}
 
       {/* Bible Highlights (Verse + Phrase) */}
-      {(tab === 'all' || tab === 'highlights') &&
-        (verseHighlightKeys.length > 0 || phraseHighlights.length > 0) && (
-          <section style={{ marginBottom: 26 }}>
-            <h2 style={{ fontSize: 22, marginBottom: 12 }}>Bible Highlights</h2>
+      {(tab === 'highlights' ||
+        (tab === 'all' && (verseHighlightKeys.length > 0 || phraseHighlights.length > 0))) && (
+        <section style={{ marginBottom: 26 }}>
+          <h2 style={{ fontSize: 22, marginBottom: 12 }}>Bible Highlights</h2>
+          {verseHighlightKeys.length === 0 && phraseHighlights.length === 0 ? (
+            <div className="card" style={{ padding: 24, textAlign: 'center' }}>
+              <h3 style={{ fontSize: 20, marginBottom: 6 }}>
+                {qLower ? `No highlights matched "${query.trim()}"` : 'No Bible highlights yet'}
+              </h3>
+              <p style={{ color: 'var(--muted)', marginBottom: 14 }}>
+                {qLower
+                  ? 'Clear your search filter to see all saved highlights.'
+                  : 'Select a verse or highlight a phrase in the Study Bible to save it here.'}
+              </p>
+              {qLower ? (
+                <button type="button" className="btn secondary sm" onClick={() => setQuery('')}>
+                  Reset search
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn secondary sm"
+                  onClick={() => onOpenBible('john', 16, 1)}
+                >
+                  Open Study Bible
+                </button>
+              )}
+            </div>
+          ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {verseHighlightKeys.map(([key, cat]) => {
                 const [chId, vStr] = key.split(':');
@@ -494,8 +743,12 @@ export const JournalView: React.FC<JournalViewProps> = ({
                     </div>
                     <button
                       type="button"
+                      className="icon-btn icon-action-btn"
                       aria-label="Remove highlight"
-                      onClick={() => setVerseHighlight(key, null)}
+                      onClick={() => {
+                        setVerseHighlight(key, null);
+                        showToast('Verse highlight removed');
+                      }}
                     >
                       <Trash2 size={14} color="var(--muted)" />
                     </button>
@@ -532,8 +785,12 @@ export const JournalView: React.FC<JournalViewProps> = ({
                     </div>
                     <button
                       type="button"
+                      className="icon-btn icon-action-btn"
                       aria-label="Remove phrase highlight"
-                      onClick={() => removePhraseHighlight(ph.id)}
+                      onClick={() => {
+                        removePhraseHighlight(ph.id);
+                        showToast('Phrase highlight removed');
+                      }}
                     >
                       <Trash2 size={14} color="var(--muted)" />
                     </button>
@@ -541,23 +798,40 @@ export const JournalView: React.FC<JournalViewProps> = ({
                 );
               })}
             </div>
-          </section>
-        )}
+          )}
+        </section>
+      )}
 
       {/* Saved Items Tab */}
       {tab === 'saved' && (
         <section style={{ marginBottom: 26 }}>
-          {state.savedItems.length === 0 ? (
-            <p style={{ color: 'var(--muted)' }}>No starred sermons, moments, or themes yet.</p>
+          <h2 style={{ fontSize: 22, marginBottom: 12 }}>Saved Sermons, Moments &amp; Themes</h2>
+          {filteredSavedItems.length === 0 ? (
+            <div className="card" style={{ padding: 24, textAlign: 'center' }}>
+              <h3 style={{ fontSize: 20, marginBottom: 6 }}>
+                {qLower ? `No saved items matched "${query.trim()}"` : 'Nothing saved yet'}
+              </h3>
+              <p style={{ color: 'var(--muted)', marginBottom: 14 }}>
+                {qLower
+                  ? 'Clear your search filter to view all starred items.'
+                  : 'Star any sermon, moment, or theme in Explore to keep it handy here.'}
+              </p>
+              {qLower && (
+                <button type="button" className="btn secondary sm" onClick={() => setQuery('')}>
+                  Reset search
+                </button>
+              )}
+            </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {state.savedItems.map((item) => (
+              {filteredSavedItems.map((item) => (
                 <div
                   key={item.id}
                   className="card"
                   style={{
                     padding: 16,
                     display: 'flex',
+                    flexWrap: 'wrap',
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     gap: 10,
@@ -576,6 +850,15 @@ export const JournalView: React.FC<JournalViewProps> = ({
                         type="button"
                         className="btn secondary sm"
                         onClick={() => onOpenWatch(item.videoId!, item.seconds)}
+                      >
+                        Open
+                      </button>
+                    )}
+                    {item.theme && (
+                      <button
+                        type="button"
+                        className="btn secondary sm"
+                        onClick={() => handleOpenSavedTheme(item.theme!)}
                       >
                         Open
                       </button>
@@ -599,27 +882,41 @@ export const JournalView: React.FC<JournalViewProps> = ({
       {(tab === 'all' || tab === 'lesson' || tab === 'devotion' || tab === 'notes') && (
         <section>
           {filteredEntries.length === 0 &&
-          verseHighlightKeys.length === 0 &&
-          phraseHighlights.length === 0 &&
-          verseNotes.length === 0 &&
-          savedVisuals.length === 0 ? (
+          (tab !== 'all' ||
+            (verseHighlightKeys.length === 0 &&
+              phraseHighlights.length === 0 &&
+              verseNotes.length === 0 &&
+              savedVisuals.length === 0 &&
+              filteredCustomResources.length === 0 &&
+              filteredCertificates.length === 0)) ? (
             <div className="card" style={{ padding: 28, textAlign: 'center' }}>
-              <h2 style={{ fontSize: 22, marginBottom: 6 }}>No reflections yet</h2>
+              <h2 style={{ fontSize: 22, marginBottom: 6 }}>
+                {qLower ? `No journal entries matched "${query.trim()}"` : 'No reflections yet'}
+              </h2>
               <p style={{ color: 'var(--muted)', marginBottom: 16 }}>
-                Answer the prompt in Today&apos;s Word, finish a lesson&apos;s Apply step, or write
-                a note above.
+                {qLower
+                  ? 'Try another search term or clear your filter to see all entries.'
+                  : "Answer the prompt in Today's Word, finish a lesson's Apply step, or write a note above."}
               </p>
               <div className="chip-row" style={{ justifyContent: 'center' }}>
-                <button type="button" className="btn" onClick={() => onOpenDevotion()}>
-                  Open Today&apos;s Word
-                </button>
-                <button
-                  type="button"
-                  className="btn secondary"
-                  onClick={() => onOpenLesson('consecrated-life', 'core-consecrated-life-01')}
-                >
-                  Start the first lesson
-                </button>
+                {qLower ? (
+                  <button type="button" className="btn secondary" onClick={() => setQuery('')}>
+                    Reset search
+                  </button>
+                ) : (
+                  <>
+                    <button type="button" className="btn" onClick={() => onOpenDevotion()}>
+                      Open Today&apos;s Word
+                    </button>
+                    <button
+                      type="button"
+                      className="btn secondary"
+                      onClick={() => onOpenLesson('consecrated-life', 'core-consecrated-life-01')}
+                    >
+                      Start the first lesson
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           ) : (
@@ -663,8 +960,8 @@ export const JournalView: React.FC<JournalViewProps> = ({
                       )}
                       <button
                         type="button"
-                        className="icon-btn"
-                        aria-label="Edit entry"
+                        className="icon-btn icon-action-btn"
+                        aria-label={`Edit entry ${entry.title}`}
                         onClick={() => {
                           setEditingId(entry.id);
                           setEditBody(entry.body);
@@ -674,9 +971,12 @@ export const JournalView: React.FC<JournalViewProps> = ({
                       </button>
                       <button
                         type="button"
-                        className="icon-btn"
-                        aria-label="Delete entry"
-                        onClick={() => deleteJournalEntry(entry.id)}
+                        className="icon-btn icon-action-btn"
+                        aria-label={`Delete entry ${entry.title}`}
+                        onClick={() => {
+                          deleteJournalEntry(entry.id);
+                          showToast('Journal entry deleted');
+                        }}
                       >
                         <Trash2 size={14} />
                       </button>
@@ -687,6 +987,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
                     <div>
                       <textarea
                         className="textarea"
+                        aria-label={`Edit ${entry.title}`}
                         value={editBody}
                         onChange={(e) => setEditBody(e.target.value)}
                       />

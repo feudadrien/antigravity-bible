@@ -1,7 +1,7 @@
 import { formatSeconds } from '../data';
 import {
   BOOK_ALIASES,
-  chapterIdFromRef,
+  parseAllScriptureRefs,
   parseScriptureRef,
 } from '../data/bibleLoader';
 import type { ChatMessage, ScriptureRefItem } from '../data/types';
@@ -98,11 +98,32 @@ function tokenizeLeafSegment(
       // Hallucinated / out-of-range [[clip:99]] is stripped silently so broken links never render
     } else if (bracketedRef) {
       const cleanRef = bracketedRef.trim();
-      const parsed = parseScriptureRef(cleanRef);
-      if (parsed) {
-        out.push({ type: 'scripture', ref: cleanRef, display: cleanRef });
+      if (cleanRef.includes(';')) {
+        const segments = cleanRef.split(';');
+        const subTokens: InlineAiToken[] = [];
+        let anyValid = false;
+        segments.forEach((seg, sIdx) => {
+          const trimmedSeg = seg.trim();
+          if (sIdx > 0) subTokens.push({ type: 'text', value: '; ' });
+          if (trimmedSeg && parseScriptureRef(trimmedSeg)) {
+            anyValid = true;
+            subTokens.push({ type: 'scripture', ref: trimmedSeg, display: trimmedSeg });
+          } else if (trimmedSeg) {
+            subTokens.push({ type: 'text', value: trimmedSeg });
+          }
+        });
+        if (anyValid) {
+          out.push(...subTokens);
+        } else {
+          out.push({ type: 'text', value: cleanRef });
+        }
       } else {
-        out.push({ type: 'text', value: cleanRef });
+        const parsed = parseScriptureRef(cleanRef);
+        if (parsed) {
+          out.push({ type: 'scripture', ref: cleanRef, display: cleanRef });
+        } else {
+          out.push({ type: 'text', value: cleanRef });
+        }
       }
     } else if (plainRef) {
       const cleanRef = plainRef.trim();
@@ -138,7 +159,7 @@ function tokenizeLeafSegment(
 }
 
 /**
- * Parses a single markdown line into inline tokens supporting **bold**, *italic*,
+ * Parses a single markdown line into inline tokens supporting ***bold-italic***, **bold**, *italic*,
  * grounded [[clip:N]] video deep links, explicit [[Book Ch:V]] refs, validated
  * plain-text KJV refs (e.g. Romans 12:1-2), and grounded (mm:ss) timestamps.
  * Safe during live streaming even with incomplete trailing bracket tokens.
@@ -151,7 +172,7 @@ export function parseInlineAiTokens(
   if (!input) return [];
 
   const out: InlineAiToken[] = [];
-  const mdRx = /(\*\*[^*]+\*\*|\*[^*]+\*)/g;
+  const mdRx = /(\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|\*[^*]+\*)/g;
   let idx = 0;
   let m: RegExpExecArray | null;
 
@@ -160,7 +181,17 @@ export function parseInlineAiTokens(
       out.push(...tokenizeLeafSegment(input.slice(idx, m.index), citedClips));
     }
     const tok = m[0];
-    if (tok.startsWith('**') && tok.endsWith('**')) {
+    if (tok.startsWith('***') && tok.endsWith('***')) {
+      out.push({
+        type: 'bold',
+        children: [
+          {
+            type: 'italic',
+            children: tokenizeLeafSegment(tok.slice(3, -3), citedClips),
+          },
+        ],
+      });
+    } else if (tok.startsWith('**') && tok.endsWith('**')) {
       out.push({
         type: 'bold',
         children: tokenizeLeafSegment(tok.slice(2, -2), citedClips),
@@ -204,7 +235,7 @@ export function stripAiTokensForPlainText(
 
 /**
  * Extracts all unique, validated KJV Scripture references cited anywhere in an AI response
- * (both explicit [[Ref]] tags and plain-text Book Chapter:Verse citations).
+ * (both explicit [[Ref]] tags—including multi-ref brackets—and plain-text Book Chapter:Verse citations).
  */
 export function extractScripturesFromMarkdown(markdown: string): ScriptureRefItem[] {
   const seen = new Set<string>();
@@ -219,15 +250,16 @@ export function extractScripturesFromMarkdown(markdown: string): ScriptureRefIte
   while ((m = rx.exec(text)) !== null) {
     const raw = (m[1] || m[2] || '').trim();
     if (!raw) continue;
-    const parsed = parseScriptureRef(raw);
-    if (!parsed) continue;
-    const key = `${parsed.bookSlug}-${parsed.chapter}:${parsed.verseStart ?? 'ch'}-${parsed.verseEnd ?? 'ch'}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push({
-      ref: parsed.ref,
-      chapterId: chapterIdFromRef(raw),
-    });
+    const parsedList = parseAllScriptureRefs(raw);
+    for (const parsed of parsedList) {
+      const key = `${parsed.bookSlug}-${parsed.chapter}:${parsed.verseStart ?? 'ch'}-${parsed.verseEnd ?? 'ch'}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({
+        ref: parsed.ref,
+        chapterId: `${parsed.bookSlug}-${parsed.chapter}`,
+      });
+    }
   }
 
   return out;

@@ -6,7 +6,7 @@ import {
   setDoc,
   Timestamp,
   type Firestore,
-} from 'firebase/firestore';
+} from 'firebase/firestore/lite';
 import type {
   AudioScoreMood,
   AudioSpeakerRole,
@@ -14,11 +14,14 @@ import type {
   BibleAudioScript,
   BibleAudioTurn,
 } from '../data/types';
+import { loadCachedAudioScript, saveCachedAudioScript } from '../state/mediaStore';
 import { getFirebaseAiRuntime } from './firebaseAi';
 import { ensureAnonymousAuthUid } from './sharedStudyPlateStore';
 
 const COLLECTION = 'bibleAudioScripts';
 const LOCAL_CACHE_PREFIX = 'rcn_audio_script_v1:';
+const LOCAL_CACHE_LRU_KEY = 'rcn_audio_script_lru_v1';
+const MAX_LOCAL_SCRIPT_ENTRIES = 12;
 
 const VALID_MOODS = new Set<AudioScoreMood>([
   'psalms-harp',
@@ -72,12 +75,55 @@ function sanitizeMood(val: unknown): AudioScoreMood {
   return VALID_MOODS.has(s) ? s : 'gospels-levantine';
 }
 
+function isValidScriptStructure(script: BibleAudioScript | null): script is BibleAudioScript {
+  if (!script || typeof script !== 'object') return false;
+  if (!script.id || !script.chapterId || !Array.isArray(script.turns) || script.turns.length === 0) {
+    return false;
+  }
+  return script.turns.every(
+    (t) =>
+      Boolean(t) &&
+      typeof t === 'object' &&
+      typeof t.text === 'string' &&
+      t.text.trim().length > 0 &&
+      typeof t.speaker === 'string' &&
+      t.speaker.trim().length > 0 &&
+      typeof t.verseNum === 'number' &&
+      Number.isFinite(t.verseNum) &&
+      t.verseNum >= 1 &&
+      t.verseNum <= 176,
+  );
+}
+
+function readLocalLruList(): string[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_CACHE_LRU_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalLruList(ids: string[]): void {
+  try {
+    localStorage.setItem(LOCAL_CACHE_LRU_KEY, JSON.stringify(ids));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function readLocalScript(scriptId: string): BibleAudioScript | null {
   try {
     const raw = localStorage.getItem(`${LOCAL_CACHE_PREFIX}${scriptId}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as BibleAudioScript;
-    if (parsed && parsed.id === scriptId && Array.isArray(parsed.turns) && parsed.turns.length > 0) {
+    if (parsed && parsed.id === scriptId && isValidScriptStructure(parsed)) {
+      // Touch LRU order
+      const lru = readLocalLruList().filter((id) => id !== scriptId);
+      lru.push(scriptId);
+      writeLocalLruList(lru.slice(-MAX_LOCAL_SCRIPT_ENTRIES));
       return parsed;
     }
   } catch {
@@ -88,47 +134,86 @@ function readLocalScript(scriptId: string): BibleAudioScript | null {
 
 function writeLocalScript(script: BibleAudioScript): void {
   try {
+    const lru = readLocalLruList().filter((id) => id !== script.id);
+    lru.push(script.id);
+    while (lru.length > MAX_LOCAL_SCRIPT_ENTRIES) {
+      const evicted = lru.shift();
+      if (evicted) {
+        try {
+          localStorage.removeItem(`${LOCAL_CACHE_PREFIX}${evicted}`);
+        } catch {
+          // ignore
+        }
+      }
+    }
     localStorage.setItem(`${LOCAL_CACHE_PREFIX}${script.id}`, JSON.stringify(script));
+    writeLocalLruList(lru);
   } catch {
     // ignore quota errors gracefully
   }
 }
 
+async function loadCachedScript(scriptId: string): Promise<BibleAudioScript | null> {
+  try {
+    const fromIdb = await loadCachedAudioScript(scriptId);
+    if (fromIdb && isValidScriptStructure(fromIdb)) {
+      return fromIdb;
+    }
+  } catch {
+    // Fall back to bounded localStorage cache
+  }
+  return readLocalScript(scriptId);
+}
+
+async function saveCachedScript(script: BibleAudioScript): Promise<void> {
+  try {
+    await saveCachedAudioScript(script.id, script);
+    return;
+  } catch {
+    // Fall back to bounded localStorage cache
+  }
+  writeLocalScript(script);
+}
+
 function hydrateScriptDoc(docId: string, data: Record<string, unknown>): BibleAudioScript | null {
-  const chapterId = String(data.chapterId || '');
-  const bookSlug = String(data.bookSlug || '');
+  if (!data || typeof data !== 'object') return null;
+
+  const chapterId = typeof data.chapterId === 'string' ? data.chapterId.trim() : '';
+  const bookSlug = typeof data.bookSlug === 'string' ? data.bookSlug.trim() : '';
   const chapter = Number(data.chapter || 0);
   if (!chapterId || !bookSlug || !Number.isFinite(chapter) || chapter < 1) return null;
 
   const rawCast = Array.isArray(data.cast) ? data.cast : [];
   const cast: BibleAudioCastMember[] = rawCast
-    .map((c) => {
-      const m = c as Record<string, unknown>;
-      return {
-        speaker: String(m.speaker || 'Narrator').slice(0, 48),
-        role: sanitizeRole(m.role),
-        voice: String(m.voice || 'Charon').slice(0, 40),
-      };
-    })
+    .filter((c): c is Record<string, unknown> => Boolean(c) && typeof c === 'object')
+    .map((m) => ({
+      speaker: String(m.speaker || 'Narrator').trim().slice(0, 48) || 'Narrator',
+      role: sanitizeRole(m.role),
+      voice: String(m.voice || 'Charon').trim().slice(0, 40) || 'Charon',
+    }))
     .filter((c) => Boolean(c.speaker))
     .slice(0, 12);
 
   const rawTurns = Array.isArray(data.turns) ? data.turns : [];
   const turns: BibleAudioTurn[] = rawTurns
-    .map((t, idx) => {
-      const m = t as Record<string, unknown>;
+    .filter((t): t is Record<string, unknown> => Boolean(t) && typeof t === 'object')
+    .map((m, idx) => {
       const pauseRaw = m.pauseAfterMs;
       const pauseAfterMs =
         typeof pauseRaw === 'number' && Number.isFinite(pauseRaw)
           ? Math.max(0, Math.min(2000, Math.round(pauseRaw)))
           : undefined;
+      const verseNumRaw = Number(m.verseNum);
+      const verseNum = Number.isFinite(verseNumRaw)
+        ? Math.max(1, Math.min(176, Math.round(verseNumRaw)))
+        : 1;
       return {
-        id: String(m.id || `t-${idx + 1}`).slice(0, 32),
-        verseNum: Math.max(1, Math.min(176, Math.round(Number(m.verseNum || 1)))),
-        speaker: String(m.speaker || 'Narrator').slice(0, 48),
+        id: String(m.id || `t-${idx + 1}`).trim().slice(0, 32) || `t-${idx + 1}`,
+        verseNum,
+        speaker: String(m.speaker || 'Narrator').trim().slice(0, 48) || 'Narrator',
         role: sanitizeRole(m.role),
-        style: String(m.style || '').slice(0, 120),
-        text: String(m.text || '').trim().slice(0, 1600),
+        style: typeof m.style === 'string' ? m.style.trim().slice(0, 120) : '',
+        text: typeof m.text === 'string' ? m.text.trim().slice(0, 1600) : '',
         ...(pauseAfterMs != null ? { pauseAfterMs } : {}),
       };
     })
@@ -156,7 +241,7 @@ function hydrateScriptDoc(docId: string, data: Record<string, unknown>): BibleAu
 }
 
 /**
- * Fetches a shared canonical dramatic Bible audio script from memory -> localStorage -> Firestore.
+ * Fetches a shared canonical dramatic Bible audio script from memory -> IndexedDB/localStorage -> Firestore.
  * Ensures every device/reader gets identical voice casting, speaker turns, and mood.
  */
 export async function fetchSharedAudioScript(
@@ -166,7 +251,7 @@ export async function fetchSharedAudioScript(
   const mem = memoryCache.get(scriptId);
   if (mem) return mem;
 
-  const local = readLocalScript(scriptId);
+  const local = await loadCachedScript(scriptId);
   if (local) {
     memoryCache.set(scriptId, local);
     return local;
@@ -181,7 +266,7 @@ export async function fetchSharedAudioScript(
     const hydrated = hydrateScriptDoc(snap.id, snap.data() as Record<string, unknown>);
     if (hydrated) {
       memoryCache.set(scriptId, hydrated);
-      writeLocalScript(hydrated);
+      void saveCachedScript(hydrated);
     }
     return hydrated;
   } catch {
@@ -248,6 +333,7 @@ export function buildFirestoreAudioScriptPayload(
  */
 export async function publishSharedAudioScript(
   script: BibleAudioScript,
+  validateScript?: (s: BibleAudioScript) => boolean,
 ): Promise<{ script: BibleAudioScript; syncedToCloud: boolean }> {
   const canonicalId = buildCanonicalAudioScriptId(script.chapterId);
   const normalized: BibleAudioScript = {
@@ -255,7 +341,7 @@ export async function publishSharedAudioScript(
     id: canonicalId,
   };
   memoryCache.set(canonicalId, normalized);
-  writeLocalScript(normalized);
+  void saveCachedScript(normalized);
 
   const db = await getFirestoreDb();
   if (!db) return { script: normalized, syncedToCloud: false };
@@ -268,11 +354,15 @@ export async function publishSharedAudioScript(
     const existing = await getDoc(ref);
     if (existing.exists()) {
       const hydrated = hydrateScriptDoc(existing.id, existing.data() as Record<string, unknown>);
-      if (hydrated) {
+      const isValidExisting =
+        isValidScriptStructure(hydrated) && (!validateScript || validateScript(hydrated));
+      if (hydrated && isValidExisting) {
         memoryCache.set(canonicalId, hydrated);
-        writeLocalScript(hydrated);
+        void saveCachedScript(hydrated);
         return { script: hydrated, syncedToCloud: true };
       }
+      // Existing Firestore doc failed validation — keep valid local script instead of adopting it.
+      return { script: normalized, syncedToCloud: false };
     }
 
     const payload = buildFirestoreAudioScriptPayload(normalized, uid);
@@ -282,7 +372,7 @@ export async function publishSharedAudioScript(
     await setDoc(ref, payload);
     const synced: BibleAudioScript = { ...normalized, creatorUid: uid };
     memoryCache.set(canonicalId, synced);
-    writeLocalScript(synced);
+    void saveCachedScript(synced);
     return { script: synced, syncedToCloud: true };
   } catch {
     return { script: normalized, syncedToCloud: false };

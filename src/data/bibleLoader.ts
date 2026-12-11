@@ -67,6 +67,7 @@ export const BOOK_ALIASES: Record<string, string> = {
   ecclesiastes: 'ecclesiastes',
   song: 'song-of-solomon',
   'song of solomon': 'song-of-solomon',
+  'song of songs': 'song-of-solomon',
   sos: 'song-of-solomon',
   isa: 'isaiah',
   isaiah: 'isaiah',
@@ -113,8 +114,10 @@ export const BOOK_ALIASES: Record<string, string> = {
   romans: 'romans',
   '1 cor': '1-corinthians',
   '1 corinthians': '1-corinthians',
+  '1cor': '1-corinthians',
   '2 cor': '2-corinthians',
   '2 corinthians': '2-corinthians',
+  '2cor': '2-corinthians',
   gal: 'galatians',
   galatians: 'galatians',
   eph: 'ephesians',
@@ -125,12 +128,16 @@ export const BOOK_ALIASES: Record<string, string> = {
   colossians: 'colossians',
   '1 thess': '1-thessalonians',
   '1 thessalonians': '1-thessalonians',
+  '1thess': '1-thessalonians',
   '2 thess': '2-thessalonians',
   '2 thessalonians': '2-thessalonians',
+  '2thess': '2-thessalonians',
   '1 tim': '1-timothy',
   '1 timothy': '1-timothy',
+  '1tim': '1-timothy',
   '2 tim': '2-timothy',
   '2 timothy': '2-timothy',
+  '2tim': '2-timothy',
   titus: 'titus',
   philem: 'philemon',
   philemon: 'philemon',
@@ -140,14 +147,19 @@ export const BOOK_ALIASES: Record<string, string> = {
   james: 'james',
   '1 pet': '1-peter',
   '1 peter': '1-peter',
+  '1pet': '1-peter',
   '2 pet': '2-peter',
   '2 peter': '2-peter',
+  '2pet': '2-peter',
   '1 jn': '1-john',
   '1 john': '1-john',
+  '1jn': '1-john',
   '2 jn': '2-john',
   '2 john': '2-john',
+  '2jn': '2-john',
   '3 jn': '3-john',
   '3 john': '3-john',
+  '3jn': '3-john',
   jude: 'jude',
   rev: 'revelation',
   revelation: 'revelation',
@@ -156,9 +168,11 @@ export const BOOK_ALIASES: Record<string, string> = {
 export function findBook(input: string): BibleBookMeta | null {
   if (!input) return null;
   const norm = input.trim().toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ');
+  if (!norm) return null;
   const mappedSlug = BOOK_ALIASES[norm] ?? norm.replace(/\s+/g, '-');
   const direct = BOOK_BY_SLUG.get(mappedSlug);
   if (direct) return direct;
+  if (norm.length < 3) return null;
   return (
     BIBLE_BOOKS.find(
       (b) =>
@@ -174,9 +188,9 @@ function parseSingleSegment(segment: string): ParsedScriptureRef[] {
   if (!text) return [];
 
   // Match Book Chapter[:verseSpec] where verseSpec can contain ranges & comma-separated verses
-  // e.g. "Romans 12:1-2", "Genesis 1:1, 26-27", "Ezekiel 8", "Obadiah 17", "1 John 5:14–15"
+  // e.g. "Romans 12:1-2", "Rom. 8:28", "Genesis 1:1, 26-27", "Ezekiel 8", "Obadiah 17", "1 John 5:14–15"
   const match = text.match(
-    /^([1-3]?\s*[A-Za-z]+(?:\s+of\s+[A-Za-z]+)?)\s+(\d+)(?::([\d,\s\-–—]+))?$/,
+    /^([1-3]?\s*[A-Za-z]+(?:\s+of\s+[A-Za-z]+)?)\.?\s+(\d+)(?::([\d,\s\-–—]+))?$/,
   );
   if (match) {
     const book = findBook(match[1]);
@@ -238,7 +252,7 @@ function parseSingleSegment(segment: string): ParsedScriptureRef[] {
 
   // Fallback prefix match for refs with trailing commentary or parentheses
   const prefixMatch = text.match(
-    /^([1-3]?\s*[A-Za-z]+(?:\s+of\s+[A-Za-z]+)?)\s+(\d+)(?::(\d+)(?:\s*[-–—]\s*(\d+))?)?/,
+    /^([1-3]?\s*[A-Za-z]+(?:\s+of\s+[A-Za-z]+)?)\.?\s+(\d+)(?::(\d+)(?:\s*[-–—]\s*(\d+))?)?/,
   );
   if (prefixMatch) {
     const book = findBook(prefixMatch[1]);
@@ -290,18 +304,27 @@ function parseSingleSegment(segment: string): ParsedScriptureRef[] {
     ];
   }
 
-  const bookOnly = findBook(text);
-  if (bookOnly) {
-    return [
-      {
-        bookSlug: bookOnly.slug,
-        bookName: bookOnly.name,
-        chapter: 1,
-        verseStart: null,
-        verseEnd: null,
-        ref: `${bookOnly.name} 1`,
-      },
-    ];
+  // Only allow bare book-only fallback for unambiguous full book names/aliases (>= 4 chars)
+  const bareNorm = text.toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ');
+  if (bareNorm.length >= 4) {
+    const bookOnly = findBook(text);
+    if (
+      bookOnly &&
+      (bookOnly.name.toLowerCase() === bareNorm ||
+        bookOnly.slug === bareNorm.replace(/\s+/g, '-') ||
+        Boolean(BOOK_ALIASES[bareNorm]))
+    ) {
+      return [
+        {
+          bookSlug: bookOnly.slug,
+          bookName: bookOnly.name,
+          chapter: 1,
+          verseStart: null,
+          verseEnd: null,
+          ref: `${bookOnly.name} 1`,
+        },
+      ];
+    }
   }
 
   return [];
@@ -338,6 +361,7 @@ export function stripBracketRefs(text = ''): string {
 
 const bookCache = new Map<string, Promise<BibleBookData>>();
 const strongsCache = new Map<'greek' | 'hebrew', Promise<Record<string, StrongsEntry>>>();
+const strongsShardCache = new Map<string, Promise<Record<string, StrongsEntry> | null>>();
 let searchIndexPromise: Promise<BibleSearchRecord[]> | null = null;
 let teachingsIndexPromise: Promise<BibleTeachingsIndexFile> | null = null;
 let teachingsIndexSnapshot: BibleTeachingsIndexFile | null = null;
@@ -380,10 +404,44 @@ export function loadStrongsDictionary(
   return p;
 }
 
+function loadStrongsShard(
+  lang: 'greek' | 'hebrew',
+  shardName: string,
+): Promise<Record<string, StrongsEntry> | null> {
+  const shardKey = `${lang}/${shardName}`;
+  const cached = strongsShardCache.get(shardKey);
+  if (cached) return cached;
+  const p = fetch(`/data/strongs/${lang}/${shardName}.json`)
+    .then(async (res) => {
+      if (!res.ok) {
+        strongsShardCache.delete(shardKey);
+        return null;
+      }
+      return (await res.json()) as Record<string, StrongsEntry>;
+    })
+    .catch(() => {
+      strongsShardCache.delete(shardKey);
+      return null;
+    });
+  strongsShardCache.set(shardKey, p);
+  return p;
+}
+
 export async function lookupStrongsEntry(code: string): Promise<StrongsEntry | null> {
   const clean = String(code || '').trim().toUpperCase();
   if (!/^[GH]\d+$/.test(clean)) return null;
-  const dict = await loadStrongsDictionary(clean);
+  const prefix = clean[0] as 'G' | 'H';
+  const lang: 'greek' | 'hebrew' = prefix === 'G' ? 'greek' : 'hebrew';
+  const num = Number.parseInt(clean.slice(1), 10);
+  const bucket = Math.floor(num / 500) * 500;
+  const shardName = `${prefix}${String(bucket).padStart(4, '0')}`;
+
+  const shard = await loadStrongsShard(lang, shardName);
+  if (shard) {
+    return shard[clean] ?? null;
+  }
+
+  const dict = await loadStrongsDictionary(lang);
   return dict[clean] ?? null;
 }
 

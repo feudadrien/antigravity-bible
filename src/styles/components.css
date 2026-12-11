@@ -28,7 +28,7 @@
 .btn.secondary {
   background: var(--surface);
   color: var(--ink);
-  border-color: var(--line);
+  border-color: var(--line-control);
 }
 
 .btn.secondary:hover:not(:disabled) {
@@ -52,6 +52,25 @@
   padding: 6px 12px;
   font-size: 12.5px;
   border-radius: var(--radius-sm);
+}
+
+.icon-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  color: var(--muted);
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.icon-action-btn:hover:not(:disabled) {
+  background: var(--sunk);
+  color: var(--ink);
+  border-color: var(--line-control);
 }
 
 .link-btn {
@@ -127,7 +146,7 @@
   gap: 6px;
   padding: 6px 12px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   background: var(--surface);
   font-size: 13px;
   font-weight: 500;
@@ -201,14 +220,13 @@
 .vref:hover,
 .vref:focus-visible {
   background: var(--gold);
-  color: #fff;
+  color: var(--primary-ink);
   transform: translateY(-0.5px);
 }
 
 /* Floating KJV Bible Quick-Peek Overlay */
 .scripture-popover {
-  z-index: 95;
-  pointer-events: none;
+  z-index: var(--z-popover);
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--line);
@@ -230,7 +248,7 @@
 .scripture-popover-body {
   padding: 10px 12px;
   max-height: 210px;
-  overflow: hidden;
+  overflow-y: auto;
 }
 
 .scripture-popover-verse {
@@ -302,7 +320,23 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
-  z-index: 80;
+  z-index: var(--z-popover);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bb-display-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(300px, calc(100vw - 32px));
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  z-index: var(--z-popover);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -340,12 +374,16 @@
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: var(--z-modal);
   display: grid;
   place-items: center;
   padding: 16px;
   background: rgba(15, 21, 19, 0.56);
   backdrop-filter: blur(3px);
+}
+
+.modal-backdrop--stacked {
+  z-index: var(--z-modal-stacked);
 }
 
 .rcn-dialog-panel {
@@ -465,6 +503,9 @@
 }
 
 .top-dock {
+  position: sticky;
+  top: var(--header-h);
+  z-index: var(--z-top-dock);
   background: var(--surface);
   border-bottom: 1px solid var(--line);
   box-shadow: var(--shadow-md);
@@ -490,7 +531,7 @@
   left: 50%;
   bottom: 24px;
   transform: translateX(-50%);
-  z-index: 100;
+  z-index: var(--z-toast);
   padding: 10px 18px;
   border-radius: var(--radius-pill);
   background: var(--ink);
@@ -502,9 +543,9 @@
   text-align: center;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 960px) {
   .toast-banner {
-    bottom: 78px;
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -512,7 +553,7 @@
 .input,
 .textarea {
   width: 100%;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--ink);
@@ -522,8 +563,9 @@
 
 .input:focus,
 .textarea:focus {
-  outline: none;
   border-color: var(--primary);
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .textarea {
@@ -1007,7 +1049,7 @@
 
 .bb-visual-pill:hover {
   background: var(--gold);
-  color: #FFFFFF;
+  color: var(--primary-ink);
   transform: translateY(-0.5px);
 }
 
@@ -1623,8 +1665,8 @@
   height: 28px;
   border-radius: 50%;
   border: 2.5px solid #FFFFFF;
-  background: #22584B;
-  color: #FFFFFF;
+  background: var(--primary);
+  color: var(--primary-ink);
   font-family: var(--mono);
   font-size: 12px;
   font-weight: 700;
@@ -1642,7 +1684,8 @@
 }
 
 .annotated-pin.active {
-  background: #A8741F;
+  background: var(--gold);
+  color: var(--primary-ink);
   box-shadow: 0 0 0 5px rgba(168, 116, 31, 0.3), 0 2px 10px rgba(0, 0, 0, 0.3);
   z-index: 4;
 }
@@ -1727,17 +1770,15 @@
 
 .bb-listen-btn.is-playing {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--primary-ink);
   border-color: var(--primary);
 }
 
 .bb-verse--speaking {
   background: linear-gradient(90deg, var(--gold-soft), transparent 92%);
-  border-left: 3px solid var(--gold);
-  border-radius: 6px;
-  padding-left: 12px;
-  margin-left: -15px;
-  transition: background 240ms ease, border-color 240ms ease;
+  border-left-color: var(--gold);
+  border-radius: var(--radius-sm);
+  transition: background-color 240ms ease, border-color 240ms ease;
 }
 
 .bb-verse--speaking-inline {
@@ -1767,7 +1808,7 @@
   right: 20px;
   bottom: 20px;
   width: min(500px, calc(100vw - 32px));
-  z-index: 820;
+  z-index: var(--z-audio-mini);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -1801,7 +1842,7 @@
   border-radius: 50%;
   border: none;
   background: var(--primary);
-  color: #ffffff;
+  color: var(--primary-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1977,12 +2018,30 @@
   animation-delay: 0.36s;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .audio-eq-bars span {
+    animation: none !important;
+  }
+
+  .audio-eq-bars span:nth-child(1) {
+    height: 4px;
+  }
+
+  .audio-eq-bars span:nth-child(2) {
+    height: 9px;
+  }
+
+  .audio-eq-bars span:nth-child(3) {
+    height: 6px;
+  }
+}
+
 /* Expandable Audio Studio Drawer */
 .audio-drawer-backdrop {
   align-items: flex-end;
   justify-content: flex-end;
   padding: 16px;
-  z-index: 940;
+  z-index: var(--z-audio-drawer);
 }
 
 .audio-drawer {
@@ -2254,32 +2313,19 @@
   border-top: 1px solid var(--line);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 960px) {
   .audio-mini {
     left: 10px;
     right: 10px;
     bottom: calc(68px + env(safe-area-inset-bottom, 0px));
     width: auto;
   }
+}
 
+@media (max-width: 768px) {
   .audio-mini-row {
     gap: 8px;
     padding: 9px 10px;
-  }
-
-  .audio-mini-play {
-    width: 34px;
-    height: 34px;
-  }
-
-  .audio-mini-btn {
-    width: 28px;
-    height: 28px;
-  }
-
-  .audio-mini-studio-btn {
-    width: auto;
-    padding: 0 6px;
   }
 
   .audio-mini-ref {
@@ -2302,11 +2348,52 @@
   }
 }
 
+@media (max-width: 768px), (pointer: coarse) {
+  .audio-mini-play,
+  .audio-mini-btn,
+  .sres-alpha-btn,
+  .icon-action-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .audio-mini-play {
+    width: 44px;
+    height: 44px;
+  }
+
+  .audio-mini-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .audio-mini-studio-btn {
+    width: auto;
+    min-height: 44px;
+    padding: 0 10px;
+  }
+
+  .chip,
+  .btn.sm {
+    min-height: 40px;
+  }
+}
+
 @media (max-width: 430px) {
   .audio-mini-actions .audio-mini-btn:nth-child(1),
   .audio-mini-actions .audio-mini-btn:nth-child(2) {
     display: none;
   }
+}
+
+/* Soften stark white/cream study plate frames in Dark Mode to warm parchment matte */
+[data-theme="dark"] .vis-plate-frame,
+[data-theme="dark"] .sres-mini-thumb,
+[data-theme="dark"] .sres-row-thumb,
+[data-theme="dark"] .sres-illustration-stage,
+[data-theme="dark"] .diagram-viewport,
+[data-theme="dark"] .sres-gallery-media {
+  background: #EDEAE2;
 }
 
 

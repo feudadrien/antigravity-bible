@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   BookOpen,
   ChevronLeft,
@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import type { SavedBibleVisual, VisualOverlayMode } from '../data/types';
+import { useModalDialog } from '../hooks/useModalDialog';
 import { getVisualStyleMeta } from '../services/bibleVisualizerAi';
 import {
   CARD_THEME_PALETTES,
@@ -33,13 +34,38 @@ const VisualThumbCard: React.FC<{
   onDelete: () => void;
 }> = ({ visual, onInspect, onOpenBible, onDelete }) => {
   const [thumbUrl, setThumbUrl] = useState<string | null>(null);
+  const [inView, setInView] = useState<boolean>(
+    () => typeof IntersectionObserver === 'undefined',
+  );
+  const cardRef = useRef<HTMLElement | null>(null);
   const coverKey = visual.panels[0]?.mediaKey;
 
   useEffect(() => {
-    if (!coverKey) {
+    if (inView || !coverKey || visual.mode === 'editorial-card') return;
+    const node = cardRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [coverKey, visual.mode, inView]);
+
+  useEffect(() => {
+    if (!coverKey || visual.mode === 'editorial-card') {
       setThumbUrl(null);
       return;
     }
+    if (!inView) return;
     let active = true;
     let objectUrl: string | null = null;
     loadVisualBlobUrl(coverKey).then((url) => {
@@ -54,16 +80,18 @@ const VisualThumbCard: React.FC<{
       active = false;
       if (objectUrl?.startsWith('blob:')) URL.revokeObjectURL(objectUrl);
     };
-  }, [coverKey]);
+  }, [coverKey, visual.mode, inView]);
 
   const cardPalette = CARD_THEME_PALETTES[visual.cardTheme || 'parchment'];
   const styleLabel =
     visual.style === 'editorial-card'
       ? `Editorial Card · ${cardPalette.label}`
       : getVisualStyleMeta(visual.style).shortLabel;
+  const coverCaption = visual.panels[0]?.caption;
+  const thumbAlt = coverCaption ? `${visual.title} — ${coverCaption}` : visual.title;
 
   return (
-    <article className="card vis-gallery-card">
+    <article ref={cardRef} className="card vis-gallery-card">
       <button
         type="button"
         className="vis-thumb-btn"
@@ -91,10 +119,10 @@ const VisualThumbCard: React.FC<{
             </span>
           </div>
         ) : thumbUrl ? (
-          <img src={thumbUrl} alt={visual.title} className="vis-thumb-img" />
+          <img src={thumbUrl} alt={thumbAlt} className="vis-thumb-img" loading="lazy" />
         ) : (
           <div className="vis-thumb-fallback">
-            <ImageIcon size={22} color="var(--muted)" />
+            <ImageIcon size={22} color="var(--muted)" aria-hidden="true" />
             <span style={{ fontSize: 12, color: 'var(--muted)' }}>
               {visual.ref}
             </span>
@@ -146,11 +174,15 @@ export const SavedVisualsGallery: React.FC<SavedVisualsGalleryProps> = ({
   onDeleteVisual,
   onToast,
 }) => {
+  const lightboxTitleId = useId();
   const [activeVisual, setActiveVisual] = useState<SavedBibleVisual | null>(null);
   const [panelIdx, setPanelIdx] = useState(0);
   const [overlayMode, setOverlayMode] = useState<VisualOverlayMode>('study-plate');
   const [panelUrls, setPanelUrls] = useState<Record<string, string>>({});
   const [exporting, setExporting] = useState(false);
+
+  const closeLightbox = () => setActiveVisual(null);
+  const dialogRef = useModalDialog(Boolean(activeVisual), closeLightbox);
 
   useEffect(() => {
     if (!activeVisual) {
@@ -181,14 +213,8 @@ export const SavedVisualsGallery: React.FC<SavedVisualsGalleryProps> = ({
       setPanelUrls(map);
     });
 
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setActiveVisual(null);
-    };
-    window.addEventListener('keydown', onKey);
-
     return () => {
       active = false;
-      window.removeEventListener('keydown', onKey);
       created.forEach((u) => URL.revokeObjectURL(u));
     };
   }, [activeVisual]);
@@ -198,9 +224,8 @@ export const SavedVisualsGallery: React.FC<SavedVisualsGalleryProps> = ({
       <div className="card" style={{ padding: 28, textAlign: 'center' }}>
         <h3 style={{ fontSize: 22, marginBottom: 6 }}>No saved Study Bible visuals yet</h3>
         <p style={{ color: 'var(--muted)', maxWidth: '52ch', margin: '0 auto 16px' }}>
-          Open any chapter in the Study Bible and click <strong>Visualize verse</strong> or{' '}
-          <strong>Visualize chapter</strong> to create grounded Study Bible plates or instant
-          offline Editorial Verse Cards.
+          Open any chapter in the Study Bible and click <strong>Illustrate</strong> in the Visuals
+          panel or Study Resources drawer to generate grounded Study Bible plates.
         </p>
         <button
           type="button"
@@ -277,13 +302,15 @@ export const SavedVisualsGallery: React.FC<SavedVisualsGalleryProps> = ({
         <div
           className="modal-backdrop"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setActiveVisual(null);
+            if (e.target === e.currentTarget) closeLightbox();
           }}
         >
           <div
+            ref={dialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
-            aria-label={activeVisual.title}
+            aria-labelledby={lightboxTitleId}
             className="rcn-dialog-panel rcn-dialog-panel--wide"
           >
             <div className="dialog-head no-print">
@@ -291,13 +318,15 @@ export const SavedVisualsGallery: React.FC<SavedVisualsGalleryProps> = ({
                 <span className="eyebrow" style={{ color: 'var(--gold)' }}>
                   {activeVisual.ref} · {activeVisual.aspectRatio}
                 </span>
-                <h3 style={{ fontSize: 21 }}>{activeVisual.title}</h3>
+                <h2 id={lightboxTitleId} style={{ fontSize: 21 }}>
+                  {activeVisual.title}
+                </h2>
               </div>
               <button
                 type="button"
                 className="icon-btn"
                 aria-label="Close visual preview"
-                onClick={() => setActiveVisual(null)}
+                onClick={closeLightbox}
               >
                 <X size={16} />
               </button>
@@ -317,6 +346,7 @@ export const SavedVisualsGallery: React.FC<SavedVisualsGalleryProps> = ({
                       key={m}
                       type="button"
                       className={`chip ${overlayMode === m ? 'gold' : ''}`}
+                      aria-pressed={overlayMode === m}
                       onClick={() => setOverlayMode(m)}
                     >
                       {label}
@@ -367,10 +397,17 @@ export const SavedVisualsGallery: React.FC<SavedVisualsGalleryProps> = ({
                 >
                   <div className="vis-plate-art">
                     {currentImgUrl ? (
-                      <img src={currentImgUrl} alt={currentPanel.verseRef} />
+                      <img
+                        src={currentImgUrl}
+                        alt={
+                          currentPanel.caption
+                            ? `${currentPanel.verseRef} — ${currentPanel.caption}`
+                            : currentPanel.verseRef
+                        }
+                      />
                     ) : (
                       <div className="vis-art-placeholder">
-                        <ImageIcon size={26} />
+                        <ImageIcon size={26} aria-hidden="true" />
                       </div>
                     )}
                   </div>
@@ -403,6 +440,7 @@ export const SavedVisualsGallery: React.FC<SavedVisualsGalleryProps> = ({
                         key={p.index}
                         type="button"
                         className={`chip ${idx === panelIdx ? 'active' : ''}`}
+                        aria-pressed={idx === panelIdx}
                         style={{ padding: '4px 10px', fontSize: 12 }}
                         onClick={() => setPanelIdx(idx)}
                       >
@@ -432,7 +470,7 @@ export const SavedVisualsGallery: React.FC<SavedVisualsGalleryProps> = ({
                 style={{ marginRight: 'auto' }}
                 onClick={() => {
                   const target = activeVisual;
-                  setActiveVisual(null);
+                  closeLightbox();
                   onOpenBible(target.bookSlug, target.chapter, target.verseStart);
                 }}
               >

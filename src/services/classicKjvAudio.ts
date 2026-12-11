@@ -141,6 +141,29 @@ export function buildPublicDomainKjvUrls(
   };
 }
 
+const LOCAL_BIBLE_BRAIN_KEY_STORAGE = 'rcn_bible_brain_key_v1';
+
+export function getLocalBibleBrainKey(): string {
+  try {
+    return localStorage.getItem(LOCAL_BIBLE_BRAIN_KEY_STORAGE)?.trim() || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setLocalBibleBrainKey(key: string): void {
+  try {
+    const trimmed = key.trim();
+    if (trimmed) {
+      localStorage.setItem(LOCAL_BIBLE_BRAIN_KEY_STORAGE, trimmed);
+    } else {
+      localStorage.removeItem(LOCAL_BIBLE_BRAIN_KEY_STORAGE);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export async function resolveClassicKjvAudioTrack(
   bookSlug: string,
   chapter: number,
@@ -153,7 +176,7 @@ export async function resolveClassicKjvAudioTrack(
   if (!entry) return null;
 
   const dramatized = Boolean(options?.dramatized);
-  const bbKey = options?.bibleBrainApiKey?.trim() || '';
+  const bbKey = options?.bibleBrainApiKey?.trim() || getLocalBibleBrainKey() || '';
 
   // Tier 1: Faith Comes By Hearing Bible Brain v4 API (exact studio KJV + verse timestamps)
   if (bbKey) {
@@ -162,6 +185,7 @@ export async function resolveClassicKjvAudioTrack(
     try {
       const audioRes = await fetch(
         `https://4.dbt.io/api/bibles/filesets/${filesetId}/${entry.usfm}/${chapter}?v=4&key=${encodeURIComponent(bbKey)}`,
+        { referrerPolicy: 'no-referrer' },
       );
       if (audioRes.ok) {
         const audioJson = (await audioRes.json()) as {
@@ -173,6 +197,7 @@ export async function resolveClassicKjvAudioTrack(
           try {
             const tsRes = await fetch(
               `https://4.dbt.io/api/timestamps/${filesetId}/${entry.usfm}/${chapter}?v=4&key=${encodeURIComponent(bbKey)}`,
+              { referrerPolicy: 'no-referrer' },
             );
             if (tsRes.ok) {
               const tsJson = (await tsRes.json()) as {

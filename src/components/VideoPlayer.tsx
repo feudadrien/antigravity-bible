@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { ExternalLink, MonitorUp, Play, Repeat, RotateCcw, Scissors } from 'lucide-react';
 import { buildYoutubeWatchUrl, formatSeconds } from '../data';
+import { useOptionalAudioReader } from '../state/AudioReaderContext';
 
 declare global {
   interface Window {
@@ -39,17 +40,33 @@ function loadYouTubeIframeApi(): Promise<typeof window.YT | null> {
   if (ytApiPromise) return ytApiPromise;
 
   ytApiPromise = new Promise((resolve) => {
+    let settled = false;
+    const finish = (yt: typeof window.YT | null) => {
+      if (settled) return;
+      settled = true;
+      if (!yt?.Player) {
+        ytApiPromise = null;
+      }
+      resolve(yt);
+    };
+
     const prev = window.onYouTubeIframeAPIReady;
     window.onYouTubeIframeAPIReady = () => {
       prev?.();
-      resolve(window.YT || null);
+      finish(window.YT || null);
     };
     const tag = document.createElement('script');
     tag.src = 'https://www.youtube.com/iframe_api';
     tag.async = true;
-    tag.onerror = () => resolve(null);
+    tag.onerror = () => finish(null);
     document.head.appendChild(tag);
-    window.setTimeout(() => resolve(window.YT || null), 4500);
+    window.setTimeout(() => {
+      if (window.YT?.Player) {
+        finish(window.YT);
+      } else {
+        finish(null);
+      }
+    }, 4500);
   });
 
   return ytApiPromise;
@@ -80,6 +97,9 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   onDockToTop,
   onOpenWatch,
 }) => {
+  const audio = useOptionalAudioReader();
+  const pauseAudio = audio?.pauseForExternalMedia;
+
   const [expanded, setExpanded] = useState(initiallyExpanded);
   const [loop, setLoop] = useState(false);
   const [loopA, setLoopA] = useState<number | null>(null);
@@ -90,9 +110,34 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const playerRef = useRef<YTPlayerInstance | null>(null);
   const frameId = useId().replace(/:/g, '_');
 
+  const callbacksRef = useRef({
+    onTimeUpdate,
+    loop,
+    loopA,
+    loopB,
+    startSeconds,
+    clipEnd,
+    pauseAudio,
+  });
+  callbacksRef.current = {
+    onTimeUpdate,
+    loop,
+    loopA,
+    loopB,
+    startSeconds,
+    clipEnd,
+    pauseAudio,
+  };
+
   useEffect(() => {
     setExpanded(initiallyExpanded);
   }, [initiallyExpanded, videoId]);
+
+  useEffect(() => {
+    if (expanded) {
+      pauseAudio?.();
+    }
+  }, [expanded, pauseAudio]);
 
   useEffect(() => {
     setCurrentTime(startSeconds);
@@ -123,8 +168,11 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               if (!cancelled) setEmbedUnavailable(true);
             },
             onStateChange: (ev) => {
-              if (ev.data === (YT.PlayerState?.ENDED ?? 0) && loop) {
-                ev.target.seekTo(loopA ?? startSeconds, true);
+              const cb = callbacksRef.current;
+              if (ev.data === (YT.PlayerState?.PLAYING ?? 1)) {
+                cb.pauseAudio?.();
+              } else if (ev.data === (YT.PlayerState?.ENDED ?? 0) && cb.loop) {
+                ev.target.seekTo(cb.loopA ?? cb.startSeconds, true);
                 ev.target.playVideo();
               }
             },
@@ -136,12 +184,13 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           try {
             const t = Math.floor(p.getCurrentTime());
             if (Number.isFinite(t)) {
+              const cb = callbacksRef.current;
               setCurrentTime(t);
-              onTimeUpdate?.(t);
-              if (loopA !== null && loopB !== null && loopB > loopA && t >= loopB) {
-                p.seekTo(loopA, true);
-              } else if (loop && clipEnd && t >= clipEnd) {
-                p.seekTo(startSeconds, true);
+              cb.onTimeUpdate?.(t);
+              if (cb.loopA !== null && cb.loopB !== null && cb.loopB > cb.loopA && t >= cb.loopB) {
+                p.seekTo(cb.loopA, true);
+              } else if (cb.loop && cb.clipEnd && t >= cb.clipEnd) {
+                p.seekTo(cb.startSeconds, true);
               }
             }
           } catch {
@@ -163,7 +212,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       }
       playerRef.current = null;
     };
-  }, [expanded, videoId, reloadNonce, frameId, loop, loopA, loopB, startSeconds, clipEnd, onTimeUpdate]);
+  }, [expanded, videoId, reloadNonce, frameId]);
 
   const originParam =
     typeof window !== 'undefined' ? `&origin=${encodeURIComponent(window.location.origin)}` : '';
@@ -177,7 +226,10 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         <button
           type="button"
           className="clip-poster"
-          onClick={() => setExpanded(true)}
+          onClick={() => {
+            pauseAudio?.();
+            setExpanded(true);
+          }}
           aria-label={posterLabel || `Play clip from ${title}`}
         >
           <div className="clip-poster-left">
@@ -225,7 +277,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         >
           <span>This message can&apos;t play embedded here.</span>
           <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="btn sm">
-            Watch it on YouTube <ExternalLink size={13} />
+            Watch on YouTube <ExternalLink size={13} />
           </a>
         </div>
       )}
@@ -297,15 +349,17 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           )}
         </div>
 
-        <a
-          href={externalUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="link-btn"
-          style={{ fontSize: 12.5 }}
-        >
-          Watch on YouTube <ExternalLink size={12} />
-        </a>
+        {!embedUnavailable && (
+          <a
+            href={externalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="link-btn"
+            style={{ fontSize: 12.5 }}
+          >
+            Watch on YouTube <ExternalLink size={12} />
+          </a>
+        )}
       </div>
     </div>
   );

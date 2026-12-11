@@ -20,6 +20,7 @@ interface LessonViewProps {
   onChangeStep: (step: LessonStep) => void;
   onSelectLesson: (pathId: string, lessonId: string, step?: LessonStep) => void;
   onOpenPath: (pathId: string) => void;
+  onOpenSom?: () => void;
   onOpenScripture: (ref: string) => void;
   onAskPrompt: (prompt: string) => void;
   onDockVideo: (video: ActiveVideoState) => void;
@@ -34,6 +35,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
   onChangeStep,
   onSelectLesson,
   onOpenPath,
+  onOpenSom,
   onOpenScripture,
   onAskPrompt,
   onDockVideo,
@@ -42,6 +44,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
 }) => {
   const { state, recordQuizAttempt, completeLesson, showToast } = useStore();
   const lesson = getLessonById(lessonId) || ALL_LESSONS[0];
+  const isSomLesson = lesson.pathId === 'som-2026' || pathId === 'som-2026';
   const parentPath = LEARNING_PATHS.find((p) => p.id === (pathId || lesson.pathId));
   const isCompleted = state.completedLessons.includes(lesson.id);
 
@@ -166,9 +169,15 @@ export const LessonView: React.FC<LessonViewProps> = ({
         <div className="crumb">
           <button
             type="button"
-            onClick={() => onOpenPath(parentPath ? parentPath.id : 'consecrated-life')}
+            onClick={() => {
+              if (isSomLesson && onOpenSom) {
+                onOpenSom();
+              } else {
+                onOpenPath(parentPath ? parentPath.id : 'consecrated-life');
+              }
+            }}
           >
-            {parentPath ? parentPath.title : 'Paths'}
+            {isSomLesson ? 'School of Ministry 2026' : parentPath ? parentPath.title : 'Paths'}
           </button>
           <span>/</span>
           <span>{lesson.shortTitle || lesson.title}</span>
@@ -426,7 +435,9 @@ export const LessonView: React.FC<LessonViewProps> = ({
                 disabled={!applyUnlocked}
                 onClick={() => onChangeStep('apply')}
               >
-                {applyUnlocked ? 'Continue to Apply →' : 'Answer all 3 correctly to unlock Apply'}
+                {applyUnlocked
+                  ? 'Continue to Apply →'
+                  : `Answer all ${lesson.quiz.length} correctly to unlock Apply`}
               </button>
             </div>
           </div>

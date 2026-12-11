@@ -9,6 +9,8 @@ import {
   Music,
   Pause,
   Play,
+  SkipBack,
+  SkipForward,
   SlidersHorizontal,
   Sparkles,
   Trash2,
@@ -16,18 +18,22 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import { formatSeconds } from '../data';
 import type {
   AudioMusicMood,
   AudioReaderEngine,
   AudioSleepTimerPreset,
 } from '../data/types';
+import { useModalDialog } from '../hooks/useModalDialog';
+import { useRovingGroup } from '../hooks/useRovingGroup';
 import { AUDIO_SCORE_BEDS, getScoreBedMeta } from '../services/audioMixer';
 import {
   getDailyTtsUsage,
   resetDailyTtsUsage,
   VOICE_CAST_PRESETS,
 } from '../services/bibleAudioTts';
-import { useAudioReader } from '../state/AudioReaderContext';
+import { getLocalBibleBrainKey, setLocalBibleBrainKey } from '../services/classicKjvAudio';
+import { useAudioClock, useAudioReader } from '../state/AudioReaderContext';
 import { clearAllAudioBlobs, getAudioCacheStats } from '../state/mediaStore';
 import { useStore } from '../state/store';
 
@@ -65,19 +71,12 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function formatClock(sec: number): string {
-  if (!Number.isFinite(sec) || sec <= 0) return '0:00';
-  const total = Math.floor(sec);
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
-}
-
 export const AudioStudioDrawer: React.FC = () => {
   const {
     session,
     preferences,
     togglePlayPause,
+    skipTurn,
     nextChapter,
     prevChapter,
     seekClassicSeconds,
@@ -85,37 +84,50 @@ export const AudioStudioDrawer: React.FC = () => {
     setDrawerOpen,
     updatePreferences,
   } = useAudioReader();
+  const clock = useAudioClock();
   const { showToast } = useStore();
+
+  const dialogRef = useModalDialog(session.drawerOpen, () => setDrawerOpen(false));
+  const engineRoving = useRovingGroup<HTMLDivElement>({
+    orientation: 'horizontal',
+    onFocusIndex: (idx) => {
+      const opt = ENGINE_OPTIONS[idx];
+      if (opt) updatePreferences({ engine: opt.id });
+    },
+  });
 
   const [cacheStats, setCacheStats] = useState<{ count: number; totalBytes: number }>({
     count: 0,
     totalBytes: 0,
   });
-  const [bbKeyDraft, setBbKeyDraft] = useState(preferences.bibleBrainApiKey || '');
+  const [ttsUsage, setTtsUsage] = useState(() => getDailyTtsUsage());
+  const [storedBbKey, setStoredBbKey] = useState<string>(
+    () => getLocalBibleBrainKey() || preferences.bibleBrainApiKey?.trim() || '',
+  );
+  const [bbKeyDraft, setBbKeyDraft] = useState<string>(
+    () => getLocalBibleBrainKey() || preferences.bibleBrainApiKey?.trim() || '',
+  );
   const [showKeyInput, setShowKeyInput] = useState(false);
-
-  useEffect(() => {
-    setBbKeyDraft(preferences.bibleBrainApiKey || '');
-  }, [preferences.bibleBrainApiKey]);
 
   useEffect(() => {
     if (!session.drawerOpen) return;
     void getAudioCacheStats().then(setCacheStats);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setDrawerOpen(false);
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [session.drawerOpen, setDrawerOpen]);
+    setTtsUsage(getDailyTtsUsage());
+    const currentKey = getLocalBibleBrainKey() || preferences.bibleBrainApiKey?.trim() || '';
+    setStoredBbKey(currentKey);
+    setBbKeyDraft(currentKey);
+  }, [session.drawerOpen, preferences.bibleBrainApiKey]);
 
   if (!session.drawerOpen) return null;
 
-  const ttsUsage = getDailyTtsUsage();
   const isPlaying = session.status === 'playing';
   const activeMoodName =
     session.activeMusicMood === 'silence'
       ? 'Silence'
       : getScoreBedMeta(session.activeMusicMood).label;
+  const voicePct = Math.round(preferences.voiceVolume * 100);
+  const musicPct = Math.round(preferences.musicVolume * 100);
+  const isClassicEngine = session.activeEngine === 'classic-kjv';
 
   return (
     <div
@@ -126,17 +138,18 @@ export const AudioStudioDrawer: React.FC = () => {
       }}
     >
       <div
+        ref={dialogRef}
         className="audio-drawer"
         role="dialog"
         aria-modal="true"
-        aria-label="Audio Bible Studio Controls"
+        aria-labelledby="audio-studio-drawer-title"
         data-testid="audio-studio-drawer"
       >
         <div className="audio-drawer-head">
           <div>
             <div className="chip-row" style={{ gap: 6, marginBottom: 4 }}>
               <span className="eyebrow" style={{ color: 'var(--gold)' }}>
-                <Headphones size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                <Headphones size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} aria-hidden="true" />
                 Audio Bible Studio
               </span>
               {session.bookSlug && (
@@ -145,7 +158,9 @@ export const AudioStudioDrawer: React.FC = () => {
                 </span>
               )}
             </div>
-            <h3 style={{ fontSize: 19, margin: 0 }}>Dramatized Narration & Music Mixer</h3>
+            <h2 id="audio-studio-drawer-title" style={{ fontSize: 19, margin: 0 }}>
+              Dramatized Narration &amp; Music Mixer
+            </h2>
           </div>
           <button
             type="button"
@@ -153,7 +168,7 @@ export const AudioStudioDrawer: React.FC = () => {
             aria-label="Close Audio Studio"
             onClick={() => setDrawerOpen(false)}
           >
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
@@ -168,16 +183,34 @@ export const AudioStudioDrawer: React.FC = () => {
                   onClick={prevChapter}
                   aria-label="Previous chapter audio"
                 >
-                  <ChevronLeft size={14} /> Prev Ch.
+                  <ChevronLeft size={14} aria-hidden="true" /> Prev Ch.
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => skipTurn(-1)}
+                  aria-label={isClassicEngine ? 'Back 15 seconds' : 'Previous verse turn'}
+                  title={isClassicEngine ? 'Back 15s' : 'Previous verse turn'}
+                >
+                  <SkipBack size={15} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   className="btn primary"
                   onClick={togglePlayPause}
-                  style={{ minWidth: 136 }}
+                  style={{ minWidth: 112 }}
                 >
-                  {isPlaying ? <Pause size={15} /> : <Play size={15} />}
+                  {isPlaying ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
                   {isPlaying ? 'Pause' : 'Play'}
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => skipTurn(1)}
+                  aria-label={isClassicEngine ? 'Forward 15 seconds' : 'Next verse turn'}
+                  title={isClassicEngine ? 'Forward 15s' : 'Next verse turn'}
+                >
+                  <SkipForward size={15} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
@@ -185,23 +218,24 @@ export const AudioStudioDrawer: React.FC = () => {
                   onClick={nextChapter}
                   aria-label="Next chapter audio"
                 >
-                  Next Ch. <ChevronRight size={14} />
+                  Next Ch. <ChevronRight size={14} aria-hidden="true" />
                 </button>
               </div>
 
-              {session.activeEngine === 'classic-kjv' && session.durationSec > 0 && (
+              {isClassicEngine && clock.durationSec > 0 && (
                 <div className="audio-scrubber-row">
-                  <span className="mono">{formatClock(session.currentTimeSec)}</span>
+                  <span className="mono">{formatSeconds(clock.currentTimeSec)}</span>
                   <input
                     type="range"
                     min={0}
-                    max={Math.max(1, Math.floor(session.durationSec))}
-                    value={Math.floor(session.currentTimeSec)}
+                    max={Math.max(1, Math.floor(clock.durationSec))}
+                    value={Math.floor(clock.currentTimeSec)}
                     onChange={(e) => seekClassicSeconds(Number(e.target.value))}
                     aria-label="Seek chapter audio"
+                    aria-valuetext={`${formatSeconds(clock.currentTimeSec)} of ${formatSeconds(clock.durationSec)}`}
                     className="audio-range"
                   />
-                  <span className="mono">{formatClock(session.durationSec)}</span>
+                  <span className="mono">{formatSeconds(clock.durationSec)}</span>
                 </div>
               )}
             </div>
@@ -210,7 +244,13 @@ export const AudioStudioDrawer: React.FC = () => {
           {/* 1. Narration Engine Toggle */}
           <section className="audio-section">
             <span className="eyebrow">1. Narration Engine</span>
-            <div className="audio-engine-grid" role="radiogroup" aria-label="Narration engine">
+            <div
+              ref={engineRoving.groupRef}
+              onKeyDown={engineRoving.onKeyDown}
+              className="audio-engine-grid"
+              role="radiogroup"
+              aria-label="Narration engine"
+            >
               {ENGINE_OPTIONS.map((opt) => {
                 const active = preferences.engine === opt.id;
                 return (
@@ -219,14 +259,15 @@ export const AudioStudioDrawer: React.FC = () => {
                     type="button"
                     role="radio"
                     aria-checked={active}
+                    tabIndex={active ? 0 : -1}
                     className={`audio-engine-card ${active ? 'active' : ''}`}
                     onClick={() => updatePreferences({ engine: opt.id })}
                   >
                     <div className="audio-engine-title">
                       {opt.id === 'ai-dramatized' ? (
-                        <Sparkles size={14} />
+                        <Sparkles size={14} aria-hidden="true" />
                       ) : (
-                        <Headphones size={14} />
+                        <Headphones size={14} aria-hidden="true" />
                       )}
                       <span>{opt.label}</span>
                     </div>
@@ -254,6 +295,7 @@ export const AudioStudioDrawer: React.FC = () => {
                       key={p.id}
                       type="button"
                       className={`audio-preset-pill ${active ? 'active' : ''}`}
+                      aria-pressed={active}
                       onClick={() => updatePreferences({ narratorPreset: p.id })}
                     >
                       <strong>{p.label}</strong>
@@ -266,7 +308,7 @@ export const AudioStudioDrawer: React.FC = () => {
               {session.script && session.script.cast.length > 0 && preferences.engine === 'ai-dramatized' && (
                 <div className="audio-cast-roster">
                   <span className="audio-cast-label">
-                    <Users size={13} /> Cast in {session.bookName} {session.chapter}:
+                    <Users size={13} aria-hidden="true" /> Cast in {session.bookName} {session.chapter}:
                   </span>
                   <div className="chip-row" style={{ gap: 6 }}>
                     {session.script.cast.map((member) => (
@@ -286,10 +328,8 @@ export const AudioStudioDrawer: React.FC = () => {
             <section className="audio-section">
               <div className="audio-section-head">
                 <span className="eyebrow">2. Classic Human KJV Source</span>
-                <span className="pill-badge pill-badge--sage" style={{ fontSize: 11 }}>
-                  {preferences.bibleBrainApiKey?.trim()
-                    ? 'Bible Brain Studio'
-                    : 'Public-Domain KJV (Zero Key)'}
+                <span className="pill-badge pill-badge--primary" style={{ fontSize: 11 }}>
+                  {storedBbKey ? 'Bible Brain Studio' : 'Public-Domain KJV (Zero Key)'}
                 </span>
               </div>
 
@@ -297,6 +337,7 @@ export const AudioStudioDrawer: React.FC = () => {
                 <button
                   type="button"
                   className={`chip ${!preferences.classicDramatized ? 'active' : ''}`}
+                  aria-pressed={!preferences.classicDramatized}
                   onClick={() => updatePreferences({ classicDramatized: false })}
                 >
                   Clean Voice (Best with our music)
@@ -304,6 +345,7 @@ export const AudioStudioDrawer: React.FC = () => {
                 <button
                   type="button"
                   className={`chip ${preferences.classicDramatized ? 'active' : ''}`}
+                  aria-pressed={preferences.classicDramatized}
                   onClick={() => updatePreferences({ classicDramatized: true })}
                 >
                   Classic Dramatized Cast
@@ -313,7 +355,7 @@ export const AudioStudioDrawer: React.FC = () => {
               <div className="audio-bb-box">
                 <div className="audio-bb-head">
                   <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>
-                    <KeyRound size={12} style={{ verticalAlign: '-2px', marginRight: 5 }} />
+                    <KeyRound size={12} style={{ verticalAlign: '-2px', marginRight: 5 }} aria-hidden="true" />
                     Optional Faith Comes By Hearing <strong>Bible Brain</strong> key unlocks exact
                     verse-level timestamps in Classic mode.
                   </span>
@@ -321,9 +363,10 @@ export const AudioStudioDrawer: React.FC = () => {
                     type="button"
                     className="link-btn"
                     style={{ fontSize: 12 }}
+                    aria-expanded={showKeyInput}
                     onClick={() => setShowKeyInput((v) => !v)}
                   >
-                    {showKeyInput ? 'Hide' : preferences.bibleBrainApiKey ? 'Edit key' : 'Add key'}
+                    {showKeyInput ? 'Hide' : storedBbKey ? 'Edit key' : 'Add key'}
                   </button>
                 </div>
                 {showKeyInput && (
@@ -331,6 +374,8 @@ export const AudioStudioDrawer: React.FC = () => {
                     <input
                       type="password"
                       className="input"
+                      aria-label="Bible Brain API key"
+                      autoComplete="off"
                       placeholder="Paste free Bible Brain v4 API key..."
                       value={bbKeyDraft}
                       onChange={(e) => setBbKeyDraft(e.target.value)}
@@ -339,16 +384,21 @@ export const AudioStudioDrawer: React.FC = () => {
                       type="button"
                       className="btn sm primary"
                       onClick={() => {
-                        updatePreferences({ bibleBrainApiKey: bbKeyDraft.trim() });
+                        const trimmed = bbKeyDraft.trim();
+                        setLocalBibleBrainKey(trimmed);
+                        setStoredBbKey(trimmed);
+                        if (preferences.bibleBrainApiKey) {
+                          updatePreferences({ bibleBrainApiKey: '' });
+                        }
                         setShowKeyInput(false);
                         showToast(
-                          bbKeyDraft.trim()
+                          trimmed
                             ? 'Bible Brain API key saved for Classic KJV mode.'
                             : 'Bible Brain API key cleared — using keyless Public-Domain KJV.',
                         );
                       }}
                     >
-                      <Check size={13} /> Save
+                      <Check size={13} aria-hidden="true" /> Save
                     </button>
                   </div>
                 )}
@@ -360,7 +410,7 @@ export const AudioStudioDrawer: React.FC = () => {
           <section className="audio-section">
             <div className="audio-section-head">
               <span className="eyebrow">
-                <Music size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                <Music size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} aria-hidden="true" />
                 3. Adaptive Musical Score
               </span>
               <span style={{ fontSize: 12, color: 'var(--primary)' }}>
@@ -372,6 +422,7 @@ export const AudioStudioDrawer: React.FC = () => {
               <button
                 type="button"
                 className={`chip ${preferences.musicMood === 'auto' ? 'active' : ''}`}
+                aria-pressed={preferences.musicMood === 'auto'}
                 onClick={() => updatePreferences({ musicMood: 'auto' })}
               >
                 Auto (Book Matched)
@@ -381,6 +432,7 @@ export const AudioStudioDrawer: React.FC = () => {
                   key={bed.id}
                   type="button"
                   className={`chip ${preferences.musicMood === bed.id ? 'active' : ''}`}
+                  aria-pressed={preferences.musicMood === bed.id}
                   title={bed.description}
                   onClick={() => updatePreferences({ musicMood: bed.id as AudioMusicMood })}
                 >
@@ -390,6 +442,7 @@ export const AudioStudioDrawer: React.FC = () => {
               <button
                 type="button"
                 className={`chip ${preferences.musicMood === 'silence' ? 'active' : ''}`}
+                aria-pressed={preferences.musicMood === 'silence'}
                 onClick={() => updatePreferences({ musicMood: 'silence' })}
               >
                 Silence
@@ -399,38 +452,36 @@ export const AudioStudioDrawer: React.FC = () => {
             <div className="audio-sliders-grid">
               <label className="audio-slider-row">
                 <span className="audio-slider-label">
-                  <Volume2 size={14} /> Voice
+                  <Volume2 size={14} aria-hidden="true" /> Voice
                 </span>
                 <input
                   type="range"
                   min={0}
                   max={100}
-                  value={Math.round(preferences.voiceVolume * 100)}
+                  value={voicePct}
                   onChange={(e) => updatePreferences({ voiceVolume: Number(e.target.value) / 100 })}
                   className="audio-range"
                   aria-label="Voice volume"
+                  aria-valuetext={`${voicePct}%`}
                 />
-                <span className="mono audio-slider-val">
-                  {Math.round(preferences.voiceVolume * 100)}%
-                </span>
+                <span className="mono audio-slider-val">{voicePct}%</span>
               </label>
 
               <label className="audio-slider-row">
                 <span className="audio-slider-label">
-                  <Music size={14} /> Music
+                  <Music size={14} aria-hidden="true" /> Music
                 </span>
                 <input
                   type="range"
                   min={0}
                   max={100}
-                  value={Math.round(preferences.musicVolume * 100)}
+                  value={musicPct}
                   onChange={(e) => updatePreferences({ musicVolume: Number(e.target.value) / 100 })}
                   className="audio-range"
                   aria-label="Background music volume"
+                  aria-valuetext={`${musicPct}%`}
                 />
-                <span className="mono audio-slider-val">
-                  {Math.round(preferences.musicVolume * 100)}%
-                </span>
+                <span className="mono audio-slider-val">{musicPct}%</span>
               </label>
             </div>
           </section>
@@ -438,29 +489,33 @@ export const AudioStudioDrawer: React.FC = () => {
           {/* 4. Speed, Sleep Timer & Study Flow Toggles */}
           <section className="audio-section">
             <span className="eyebrow">
-              <SlidersHorizontal size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-              4. Speed, Sleep Timer & Reading Flow
+              <SlidersHorizontal size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} aria-hidden="true" />
+              4. Speed, Sleep Timer &amp; Reading Flow
             </span>
 
             <div className="audio-flow-group">
               <span className="audio-sub-label">Playback Speed</span>
               <div className="chip-row" style={{ gap: 6 }}>
-                {SPEED_OPTIONS.map((rate) => (
-                  <button
-                    key={rate}
-                    type="button"
-                    className={`chip ${Math.abs(preferences.playbackRate - rate) < 0.01 ? 'active' : ''}`}
-                    onClick={() => updatePreferences({ playbackRate: rate })}
-                  >
-                    {rate}x
-                  </button>
-                ))}
+                {SPEED_OPTIONS.map((rate) => {
+                  const active = Math.abs(preferences.playbackRate - rate) < 0.01;
+                  return (
+                    <button
+                      key={rate}
+                      type="button"
+                      className={`chip ${active ? 'active' : ''}`}
+                      aria-pressed={active}
+                      onClick={() => updatePreferences({ playbackRate: rate })}
+                    >
+                      {rate}x
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div className="audio-flow-group">
               <span className="audio-sub-label">
-                <Clock size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                <Clock size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} aria-hidden="true" />
                 Sleep Timer (4s smooth fade-out)
               </span>
               <div className="chip-row" style={{ gap: 6 }}>
@@ -469,6 +524,7 @@ export const AudioStudioDrawer: React.FC = () => {
                     key={opt.id}
                     type="button"
                     className={`chip ${session.sleepTimerPreset === opt.id ? 'active' : ''}`}
+                    aria-pressed={session.sleepTimerPreset === opt.id}
                     onClick={() => setSleepTimer(opt.id)}
                   >
                     {opt.label}
@@ -519,6 +575,7 @@ export const AudioStudioDrawer: React.FC = () => {
                   style={{ fontSize: 12 }}
                   onClick={() => {
                     resetDailyTtsUsage();
+                    setTtsUsage(getDailyTtsUsage());
                     showToast('Daily AI audio counter reset.');
                   }}
                 >
@@ -537,7 +594,7 @@ export const AudioStudioDrawer: React.FC = () => {
                     });
                   }}
                 >
-                  <Trash2 size={12} /> Clear cache
+                  <Trash2 size={12} aria-hidden="true" /> Clear cache
                 </button>
               )}
             </div>

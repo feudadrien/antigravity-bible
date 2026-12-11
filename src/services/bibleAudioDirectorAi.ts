@@ -11,6 +11,7 @@ import { resolveDefaultMusicMoodForChapter } from './audioMixer';
 import {
   DEFAULT_GEMINI_MODEL,
   FALLBACK_GEMINI_MODELS,
+  formatFirebaseAiError,
   getFirebaseAiRuntime,
 } from './firebaseAi';
 import {
@@ -299,9 +300,10 @@ export async function getOrBuildBibleAudioScript(
   bookName: string,
   chapter: number,
   verses: BibleVerse[],
-  options?: { allowAiDirector?: boolean },
+  options?: { allowAiDirector?: boolean; signal?: AbortSignal },
 ): Promise<{ script: BibleAudioScript; fromCache: boolean; usedAiDirector: boolean }> {
   const chapterId = `${bookSlug.toLowerCase().trim()}-${chapter}`;
+  const signal = options?.signal;
 
   // Step 1: Shared cache check (memory -> localStorage -> Firestore)
   const cached = await fetchSharedAudioScript(chapterId);
@@ -311,13 +313,13 @@ export async function getOrBuildBibleAudioScript(
 
   const deterministic = buildDeterministicBibleAudioScript(bookSlug, chapter, verses);
 
-  // Skip LLM director for very long chapters (> 55 verses) or when AI is disabled
-  if (options?.allowAiDirector === false || verses.length === 0 || verses.length > 55) {
+  // Skip LLM director when aborted, for very long chapters (> 55 verses), or when AI is disabled
+  if (signal?.aborted || options?.allowAiDirector === false || verses.length === 0 || verses.length > 55) {
     return { script: deterministic, fromCache: false, usedAiDirector: false };
   }
 
   const runtime = await getFirebaseAiRuntime();
-  if (!runtime.ready || !runtime.app) {
+  if (signal?.aborted || !runtime.ready || !runtime.app) {
     return { script: deterministic, fromCache: false, usedAiDirector: false };
   }
 
@@ -340,6 +342,7 @@ export async function getOrBuildBibleAudioScript(
   ].join('\n');
 
   for (const modelName of candidates) {
+    if (signal?.aborted) break;
     try {
       const model = getGenerativeModel(ai, {
         model: modelName,
@@ -350,6 +353,7 @@ export async function getOrBuildBibleAudioScript(
         },
       });
       const res = await model.generateContent(prompt);
+      if (signal?.aborted) break;
       const parsed = JSON.parse(res.response.text()) as {
         recommendedMood?: string;
         cast?: { speaker?: string; role?: string }[];
@@ -426,9 +430,13 @@ export async function getOrBuildBibleAudioScript(
         updatedAt: nowIso,
       };
 
-      const published = await publishSharedAudioScript(built);
-      return { script: published.script, fromCache: false, usedAiDirector: true };
-    } catch {
+      void publishSharedAudioScript(built).catch(() => {});
+      return { script: built, fromCache: false, usedAiDirector: true };
+    } catch (err) {
+      const formatted = formatFirebaseAiError(err);
+      if (formatted.isAppCheck || formatted.isBillingOrQuota) {
+        break;
+      }
       // Try next fallback candidate or fall through to deterministic splitter
     }
   }

@@ -7,23 +7,33 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       manifest: false,
-      includeAssets: ['favicon.svg', 'icons.svg', 'manifest.webmanifest'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,webmanifest}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/__/, /^\/data\//],
-        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+        maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
         runtimeCaching: [
           {
             urlPattern: ({ url }) =>
               /^\/data\/bible\/(?:teachings|geo|people|timeline)-index\.json$/.test(url.pathname),
-            handler: 'StaleWhileRevalidate',
+            handler: 'CacheFirst',
             options: {
-              cacheName: 'rcn-bible-study-indexes-v2',
+              cacheName: 'rcn-bible-study-indexes-v3',
               expiration: {
-                maxEntries: 12,
+                maxEntries: 8,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+            },
+          },
+          {
+            urlPattern: ({ url }) => /^\/data\/strongs\/(?:hebrew|greek)\//.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'rcn-strongs-shards-v1',
+              expiration: {
+                maxEntries: 40,
                 maxAgeSeconds: 60 * 60 * 24 * 365,
               },
             },
@@ -62,12 +72,26 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
+            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
             handler: 'StaleWhileRevalidate',
             options: {
-              cacheName: 'google-fonts-cache',
+              cacheName: 'google-fonts-stylesheets',
               expiration: {
-                maxEntries: 20,
+                maxEntries: 10,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+            },
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'google-fonts-webfonts',
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+              expiration: {
+                maxEntries: 60,
                 maxAgeSeconds: 60 * 60 * 24 * 365,
               },
             },

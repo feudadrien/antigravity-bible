@@ -140,10 +140,13 @@ describe('AI Inline Bible Overlays & Grounded In-App Video Deep Links', () => {
       from: 'ask',
     });
 
-    // Click an in-app "Watch in Studio" button
-    const studioBtns = screen.getAllByRole('button', { name: /Watch in Studio/i });
-    expect(studioBtns.length).toBeGreaterThan(0);
-    fireEvent.click(studioBtns[0]);
+    // Expand the first inline VideoPlayer clip card and click its in-app "Watch with outline" button
+    const clipPosters = document.querySelectorAll('button.clip-poster');
+    expect(clipPosters.length).toBeGreaterThan(0);
+    fireEvent.click(clipPosters[0]);
+
+    const watchOutlineBtn = screen.getByRole('button', { name: /Watch with outline/i });
+    fireEvent.click(watchOutlineBtn);
     expect(onOpenWatch).toHaveBeenCalledTimes(1);
   });
 

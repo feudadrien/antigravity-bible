@@ -1,7 +1,8 @@
+import { BOOK_BY_SLUG } from '../data/bibleLoader';
 import type { LessonStep, NavTab } from '../data/types';
 
 export type AppRoute =
-  | { name: 'home' }
+  | { name: 'home'; hash?: string }
   | { name: 'devotion'; isoDate?: string }
   | { name: 'path'; pathId: string }
   | { name: 'lesson'; pathId: string; lessonId: string; step: LessonStep }
@@ -29,11 +30,27 @@ export type AppRoute =
       threadId?: string;
     }
   | { name: 'ask'; threadId?: string }
-  | { name: 'journal'; tab?: string; q?: string };
+  | { name: 'journal'; tab?: string; q?: string }
+  | { name: 'not-found'; path: string };
+
+function safeDecodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+function parsePositiveInt(raw: string | null | undefined): number | undefined {
+  if (raw === null || raw === undefined || raw === '') return undefined;
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num < 1) return undefined;
+  return Math.floor(num);
+}
 
 export function parseRoute(pathname: string, search: string): AppRoute {
   const cleanPath = (pathname || '/').replace(/\/+$/, '') || '/';
-  const parts = cleanPath.split('/').filter(Boolean).map(decodeURIComponent);
+  const parts = cleanPath.split('/').filter(Boolean).map(safeDecodeSegment);
   const params = new URLSearchParams(search || '');
 
   if (parts.length === 0) {
@@ -44,7 +61,10 @@ export function parseRoute(pathname: string, search: string): AppRoute {
     return { name: 'devotion', isoDate: parts[1] || undefined };
   }
 
-  if (parts[0] === 'paths' && parts[1]) {
+  if (parts[0] === 'paths') {
+    if (!parts[1]) {
+      return { name: 'home', hash: 'paths' };
+    }
     if (parts[2] === 'lesson' && parts[3]) {
       const stepParam = params.get('step');
       const step: LessonStep =
@@ -60,19 +80,19 @@ export function parseRoute(pathname: string, search: string): AppRoute {
   }
 
   if (parts[0] === 'som') {
-    const dayNum = parts[1] === 'day' && parts[2] ? Number(parts[2]) : undefined;
+    const dayNum = parts[1] === 'day' ? parsePositiveInt(parts[2]) : undefined;
     return {
       name: 'som',
-      dayNum: Number.isFinite(dayNum) ? dayNum : undefined,
+      dayNum,
     };
   }
 
   if (parts[0] === 'bible') {
     const bookSlug = parts[1] || 'john';
-    const chapter = Math.max(1, Number(parts[2]) || (parts[1] ? 1 : 16));
+    const parsedChapter = parsePositiveInt(parts[2]);
+    const chapter = parsedChapter ?? (parts[1] ? 1 : 16);
     const vRaw = params.get('v') ?? parts[3];
-    const verse =
-      vRaw && Number.isFinite(Number(vRaw)) && Number(vRaw) >= 1 ? Number(vRaw) : undefined;
+    const verse = parsePositiveInt(vRaw);
     const strongsCode = params.get('strongs') || undefined;
     return { name: 'bible', bookSlug, chapter, verse, strongsCode };
   }
@@ -90,7 +110,8 @@ export function parseRoute(pathname: string, search: string): AppRoute {
 
   if (parts[0] === 'watch' && parts[1]) {
     const tRaw = params.get('t');
-    const t = tRaw && Number.isFinite(Number(tRaw)) ? Math.max(0, Number(tRaw)) : undefined;
+    const tNum = tRaw !== null && tRaw !== '' ? Number(tRaw) : NaN;
+    const t = Number.isFinite(tNum) ? Math.floor(Math.max(0, tNum)) : undefined;
     const fromRaw = params.get('from');
     const from =
       fromRaw === 'ask' || fromRaw === 'bible' || fromRaw === 'explore' ? fromRaw : undefined;
@@ -110,13 +131,13 @@ export function parseRoute(pathname: string, search: string): AppRoute {
     };
   }
 
-  return { name: 'home' };
+  return { name: 'not-found', path: cleanPath };
 }
 
 export function serializeRoute(route: AppRoute): string {
   switch (route.name) {
     case 'home':
-      return '/';
+      return route.hash ? `/#${encodeURIComponent(route.hash)}` : '/';
     case 'devotion':
       return route.isoDate ? `/devotion/${encodeURIComponent(route.isoDate)}` : '/devotion';
     case 'path':
@@ -126,13 +147,14 @@ export function serializeRoute(route: AppRoute): string {
       return `/paths/${encodeURIComponent(route.pathId)}/lesson/${encodeURIComponent(route.lessonId)}${qs}`;
     }
     case 'som':
-      return route.dayNum ? `/som/day/${route.dayNum}` : '/som';
+      return route.dayNum ? `/som/day/${Math.max(1, Math.floor(route.dayNum))}` : '/som';
     case 'bible': {
       const sp = new URLSearchParams();
-      if (route.verse) sp.set('v', String(route.verse));
+      if (route.verse && route.verse >= 1) sp.set('v', String(Math.floor(route.verse)));
       if (route.strongsCode) sp.set('strongs', route.strongsCode);
       const q = sp.toString();
-      return `/bible/${encodeURIComponent(route.bookSlug)}/${route.chapter}${q ? `?${q}` : ''}`;
+      const chapter = Math.max(1, Math.floor(route.chapter || 1));
+      return `/bible/${encodeURIComponent(route.bookSlug)}/${chapter}${q ? `?${q}` : ''}`;
     }
     case 'explore': {
       const sp = new URLSearchParams();
@@ -161,6 +183,8 @@ export function serializeRoute(route: AppRoute): string {
       const q = sp.toString();
       return `/journal${q ? `?${q}` : ''}`;
     }
+    case 'not-found':
+      return route.path || '/';
   }
 }
 
@@ -170,6 +194,7 @@ export function getActiveNavTab(route: AppRoute): NavTab {
     case 'devotion':
     case 'path':
     case 'lesson':
+    case 'not-found':
       return 'home';
     case 'som':
       return 'som';
@@ -185,27 +210,45 @@ export function getActiveNavTab(route: AppRoute): NavTab {
   }
 }
 
+function formatBookSlugFallback(slug: string): string {
+  return slug
+    .split('-')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
 export function getDocumentTitle(route: AppRoute): string {
   switch (route.name) {
     case 'home':
       return 'RCN Academy — Expanded Edition';
     case 'devotion':
-      return "Today's Word — RCN Academy";
+      return route.isoDate
+        ? `Today's Word (${route.isoDate}) — RCN Academy`
+        : "Today's Word — RCN Academy";
     case 'path':
       return 'Learning Path — RCN Academy';
     case 'lesson':
       return 'Study Lesson — RCN Academy';
     case 'som':
-      return 'School of Ministry 2026 — RCN Academy';
-    case 'bible':
-      return 'Study Bible & Strong’s — RCN Academy';
+      return route.dayNum
+        ? `Day ${route.dayNum} — School of Ministry 2026 · RCN Academy`
+        : 'School of Ministry 2026 — RCN Academy';
+    case 'bible': {
+      const book = BOOK_BY_SLUG.get(route.bookSlug);
+      const bookName = book ? book.name : formatBookSlugFallback(route.bookSlug);
+      const verseSuffix = route.verse ? `:${route.verse}` : '';
+      return `${bookName} ${route.chapter}${verseSuffix} (KJV) — Study Bible · RCN Academy`;
+    }
     case 'explore':
-      return 'Explore Teachings — RCN Academy';
+      return route.q ? `Search "${route.q}" — Explore · RCN Academy` : 'Explore Teachings — RCN Academy';
     case 'watch':
       return 'Watch Message — RCN Academy';
     case 'ask':
       return 'Ask Teachers — RCN Academy';
     case 'journal':
       return 'Study Journal — RCN Academy';
+    case 'not-found':
+      return 'Page Not Found — RCN Academy';
   }
 }

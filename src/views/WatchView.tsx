@@ -26,6 +26,8 @@ interface WatchViewProps {
   onAskPrompt: (prompt: string) => void;
 }
 
+const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+
 export const WatchView: React.FC<WatchViewProps> = ({
   videoId,
   initialSeconds = 0,
@@ -37,7 +39,8 @@ export const WatchView: React.FC<WatchViewProps> = ({
 }) => {
   const { toggleSavedItem, isItemSaved, addJournalNote, showToast } = useStore();
   const sermon = getSermonByVideoId(videoId);
-  const moments = useMemo(() => getMomentsForVideo(videoId), [videoId]);
+  const isValidVideoId = Boolean(sermon) || YOUTUBE_VIDEO_ID_RE.test(videoId);
+  const moments = useMemo(() => (isValidVideoId ? getMomentsForVideo(videoId) : []), [videoId, isValidVideoId]);
   const linkedLesson = sermon?.lessonId ? getLessonById(sermon.lessonId) : undefined;
 
   const findMomentForTime = (sec: number) => {
@@ -89,6 +92,38 @@ export const WatchView: React.FC<WatchViewProps> = ({
       : originFrom === 'bible'
         ? '← Back to Study Bible'
         : '← Explore';
+
+  if (!isValidVideoId) {
+    return (
+      <div style={{ maxWidth: 600, margin: '40px auto' }}>
+        <div className="crumb">
+          <button type="button" onClick={onBackOrigin}>
+            {backLabel}
+          </button>
+          <span>/</span>
+          <span>Sermon</span>
+        </div>
+        <div className="card" style={{ padding: '26px 24px', marginTop: 12 }}>
+          <span className="eyebrow" style={{ color: 'var(--gold)' }}>
+            Message Unavailable
+          </span>
+          <h1 style={{ fontSize: 'clamp(24px, 3.4vw, 32px)', margin: '8px 0 10px' }}>
+            We couldn&apos;t load that video
+          </h1>
+          <p style={{ fontSize: 15, lineHeight: 1.65, color: 'var(--muted)', marginBottom: 18 }}>
+            The video identifier{' '}
+            <code className="mono" style={{ fontSize: 13 }}>
+              {videoId}
+            </code>{' '}
+            is not a valid sermon or YouTube message ID.
+          </p>
+          <button type="button" className="btn" onClick={onBackOrigin}>
+            {backLabel}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -150,7 +185,10 @@ export const WatchView: React.FC<WatchViewProps> = ({
         </div>
       </div>
 
-      <div className="watch-layout">
+      <div
+        className="watch-layout"
+        style={moments.length === 0 ? { gridTemplateColumns: '1fr' } : undefined}
+      >
         <div>
           <VideoPlayer
             videoId={videoId}
@@ -192,6 +230,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
           )}
         </div>
 
+        {moments.length > 0 && (
         <aside className="card" style={{ overflow: 'hidden' }}>
           <div
             style={{
@@ -393,6 +432,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
             })}
           </div>
         </aside>
+        )}
       </div>
     </div>
   );

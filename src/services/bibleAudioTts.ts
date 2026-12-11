@@ -188,15 +188,19 @@ export function resetDailyTtsUsage(): void {
  */
 function ensurePlayableWavBlob(base64: string, mimeType: string): Blob {
   const lower = mimeType.toLowerCase();
-  const rawBlob = base64ToBlob(base64, mimeType);
   if (!lower.includes('l16') && !lower.includes('pcm')) {
-    return rawBlob;
+    return base64ToBlob(base64, mimeType);
   }
 
   const rateMatch = /rate=(\d+)/i.exec(mimeType);
   const sampleRate = rateMatch ? Number(rateMatch[1]) || 24000 : 24000;
-  const clean = base64.includes(',') ? base64.slice(base64.indexOf(',') + 1) : base64;
-  const binary = atob(clean);
+  let binary: string;
+  try {
+    const clean = base64.includes(',') ? base64.slice(base64.indexOf(',') + 1) : base64;
+    binary = atob(clean);
+  } catch {
+    return new Blob([], { type: 'audio/wav' });
+  }
   const dataLen = binary.length;
   const wavBytes = new Uint8Array(44 + dataLen);
   const view = new DataView(wavBytes.buffer);
@@ -308,7 +312,7 @@ export async function synthesizeBibleAudioTurn(
           extracted.inlineData.data,
           extracted.inlineData.mimeType || 'audio/wav',
         );
-        await saveAudioBlob(cacheKey, blob);
+        void saveAudioBlob(cacheKey, blob).catch(() => {});
         const estSeconds = Math.max(2, Math.round(turn.text.split(/\s+/).length / 2.4));
         recordDailyTtsSeconds(estSeconds);
         return {
@@ -332,6 +336,37 @@ export async function synthesizeBibleAudioTurn(
   throw new Error(formatted.summary || 'Unable to synthesize AI Bible narration.');
 }
 
+function chunkBrowserSpeechText(text: string, maxLen = 220): string[] {
+  const trimmed = text.trim();
+  if (trimmed.length <= maxLen) return [trimmed];
+
+  const chunks: string[] = [];
+  let remaining = trimmed;
+
+  while (remaining.length > maxLen) {
+    const windowSlice = remaining.slice(0, maxLen);
+    // Prefer sentence boundary, then clause boundary, then word boundary
+    let splitIdx = -1;
+    const sentenceMatch = /.*[.!?](?=\s|$)/.exec(windowSlice);
+    if (sentenceMatch && sentenceMatch[0].length >= 40) {
+      splitIdx = sentenceMatch[0].length;
+    } else {
+      const clauseMatch = /.*[;:,](?=\s|$)/.exec(windowSlice);
+      if (clauseMatch && clauseMatch[0].length >= 40) {
+        splitIdx = clauseMatch[0].length;
+      } else {
+        const lastSpace = windowSlice.lastIndexOf(' ');
+        splitIdx = lastSpace >= 40 ? lastSpace : maxLen;
+      }
+    }
+    const piece = remaining.slice(0, splitIdx).trim();
+    if (piece) chunks.push(piece);
+    remaining = remaining.slice(splitIdx).trim();
+  }
+  if (remaining) chunks.push(remaining);
+  return chunks.length > 0 ? chunks : [trimmed];
+}
+
 /**
  * Offline / fallback browser Web Speech API synthesis for a single KJV speaking turn.
  */
@@ -348,33 +383,53 @@ export function speakTurnWithBrowserFallback(
   }
   try {
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(turn.text);
-    utter.rate = Math.max(0.6, Math.min(2, playbackRate * 0.94));
-    utter.volume = Math.max(0, Math.min(1, voiceVolume));
-    utter.pitch = turn.role === 'lord' ? 0.88 : turn.role === 'woman' ? 1.08 : 0.96;
-
+    const chunks = chunkBrowserSpeechText(turn.text, 220);
     const voices = window.speechSynthesis.getVoices();
     const enVoice =
       voices.find((v) => /en[-_]GB/i.test(v.lang) && /natural|neural|google|daniel/i.test(v.name)) ||
       voices.find((v) => /en[-_]US/i.test(v.lang) && /natural|neural|google/i.test(v.name)) ||
       voices.find((v) => /^en/i.test(v.lang));
-    if (enVoice) utter.voice = enVoice;
 
-    let done = false;
-    utter.onend = () => {
-      if (done) return;
-      done = true;
-      onEnd();
+    let stopped = false;
+    let currentUtter: SpeechSynthesisUtterance | null = null;
+
+    const speakChunk = (idx: number) => {
+      if (stopped) return;
+      if (idx >= chunks.length) {
+        stopped = true;
+        onEnd();
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(chunks[idx]);
+      utter.lang = 'en-US';
+      utter.rate = Math.max(0.6, Math.min(2, playbackRate * 0.94));
+      utter.volume = Math.max(0, Math.min(1, voiceVolume));
+      utter.pitch = turn.role === 'lord' ? 0.88 : turn.role === 'woman' ? 1.08 : 0.96;
+      if (enVoice) utter.voice = enVoice;
+
+      utter.onend = () => {
+        if (stopped) return;
+        speakChunk(idx + 1);
+      };
+      utter.onerror = () => {
+        if (stopped) return;
+        stopped = true;
+        onError?.();
+      };
+      currentUtter = utter;
+      window.speechSynthesis.speak(utter);
     };
-    utter.onerror = () => {
-      if (done) return;
-      done = true;
-      onError?.();
-    };
-    window.speechSynthesis.speak(utter);
+
+    speakChunk(0);
+
     return {
       stop: () => {
-        done = true;
+        stopped = true;
+        if (currentUtter) {
+          currentUtter.onend = null;
+          currentUtter.onerror = null;
+          currentUtter = null;
+        }
         try {
           window.speechSynthesis.cancel();
         } catch {

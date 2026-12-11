@@ -246,7 +246,7 @@ describe('Study Bible Visual Reference Resources (Illustrations, Maps, Diagrams,
     expect(dynTimeline?.chartRows?.[0]?.badge).toBe('This Chapter');
   });
 
-  it('supports StudyResourcesDrawer category browsing, current-chapter pinning, search, and Profiles A–Z filter', () => {
+  it('supports StudyResourcesDrawer category browsing, current-chapter pinning, search, and Profiles A–Z filter', async () => {
     const onSelect = vi.fn();
     render(
       <StudyResourcesDrawer
@@ -282,10 +282,13 @@ describe('Study Bible Visual Reference Resources (Illustrations, Maps, Diagrams,
     expect(screen.getByText('Moses')).toBeTruthy();
     expect(screen.queryByText('Aaron')).toBeNull();
 
-    // Global search across curated plates & profiles
+    // Global search across curated plates & profiles (debounced)
     const searchInput = screen.getByLabelText('Search study resources');
     fireEvent.change(searchInput, { target: { value: 'Bread of the Presence' } });
-    fireEvent.click(screen.getByRole('button', { name: /The Table for the Bread of the Presence/i }));
+    const resultBtn = await screen.findByRole('button', {
+      name: /The Table for the Bread of the Presence/i,
+    });
+    fireEvent.click(resultBtn);
     expect(onSelect).toHaveBeenCalledWith(
       expect.objectContaining({
         kind: 'curated',
@@ -459,13 +462,20 @@ describe('Study Bible Visual Reference Resources (Illustrations, Maps, Diagrams,
         </StoreProvider>,
       );
 
-      // Toolbar has Resources button and Study visuals toggle
+      // Toolbar has Resources button and Aa Display popover containing the Study visuals toggle
       expect(
         screen.getByRole('button', {
           name: /Open Study Bible Resources/i,
         }),
       ).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Study visuals' })).toBeTruthy();
+      const displayPopoverBtn = screen.getByRole('button', {
+        name: /Reading display and study overlays/i,
+      });
+      fireEvent.click(displayPopoverBtn);
+      const studyVisualsBtn = screen.getByRole('button', { name: /Study visuals/i });
+      expect(studyVisualsBtn).toBeTruthy();
+      expect(studyVisualsBtn.getAttribute('aria-pressed')).toBe('true');
+      fireEvent.click(displayPopoverBtn);
 
       // Inline Illustration pill renders right beside Exodus 25:23
       const pill = await screen.findByTitle(

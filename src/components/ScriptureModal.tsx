@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { BookOpen, Check, Copy, Sparkles, X } from 'lucide-react';
 import { getPassagesForVerse } from '../data';
 import {
@@ -8,6 +8,7 @@ import {
   parseAllScriptureRefs,
 } from '../data/bibleLoader';
 import type { BiblePassageTeaching, BibleTeachingsIndexFile, BibleVerse } from '../data/types';
+import { useModalDialog } from '../hooks/useModalDialog';
 
 interface ScriptureModalProps {
   scriptureRef: string | null;
@@ -20,6 +21,8 @@ export const ScriptureModal: React.FC<ScriptureModalProps> = ({
   onClose,
   onOpenInBible,
 }) => {
+  const titleId = useId();
+  const dialogRef = useModalDialog(Boolean(scriptureRef), onClose);
   const [verses, setVerses] = useState<BibleVerse[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,12 +40,7 @@ export const ScriptureModal: React.FC<ScriptureModalProps> = ({
   useEffect(() => {
     if (!scriptureRef) return;
     setCopied(false);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [scriptureRef, onClose]);
+  }, [scriptureRef]);
 
   useEffect(() => {
     if (!scriptureRef || teachingsIndex) return;
@@ -126,15 +124,19 @@ export const ScriptureModal: React.FC<ScriptureModalProps> = ({
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label={`${scriptureRef} KJV`}
+        aria-labelledby={titleId}
         className="rcn-dialog-panel"
       >
         <div className="dialog-head">
           <div>
             <span className="eyebrow">KJV Scripture Overlay</span>
-            <h3 style={{ fontSize: 22, marginTop: 2 }}>{scriptureRef}</h3>
+            <h2 id={titleId} style={{ fontSize: 22, marginTop: 2 }}>
+              {scriptureRef}
+            </h2>
           </div>
           <button
             type="button"
@@ -148,7 +150,11 @@ export const ScriptureModal: React.FC<ScriptureModalProps> = ({
 
         <div className="dialog-body">
           {loading && <p style={{ color: 'var(--muted)' }}>Loading KJV passage...</p>}
-          {error && <p style={{ color: 'var(--bad)' }}>{error}</p>}
+          {error && (
+            <p role="alert" style={{ color: 'var(--bad)' }}>
+              {error}
+            </p>
+          )}
           {!loading && !error && verses.length === 0 && (
             <p style={{ color: 'var(--muted)' }}>Passage unavailable.</p>
           )}
@@ -217,16 +223,18 @@ export const ScriptureModal: React.FC<ScriptureModalProps> = ({
           )}
           {parsed && (
             <>
-              <button
-                type="button"
-                className="btn secondary sm"
-                onClick={() => {
-                  onClose();
-                  onOpenInBible(parsed.bookSlug, parsed.chapter);
-                }}
-              >
-                Read all of {parsed.bookName} {parsed.chapter}
-              </button>
+              {parsed.verseStart != null && (
+                <button
+                  type="button"
+                  className="btn secondary sm"
+                  onClick={() => {
+                    onClose();
+                    onOpenInBible(parsed.bookSlug, parsed.chapter);
+                  }}
+                >
+                  Read all of {parsed.bookName} {parsed.chapter}
+                </button>
+              )}
               <button
                 type="button"
                 className="btn sm"

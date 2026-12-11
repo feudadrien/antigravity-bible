@@ -10,7 +10,7 @@ import {
   type ModelParams,
 } from 'firebase/ai';
 import { getAuth, signInAnonymously } from 'firebase/auth';
-import { doc, getDoc, getFirestore, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, getFirestore, setDoc, updateDoc, writeBatch } from 'firebase/firestore/lite';
 import { GenerateStudyPlateModal } from '../components/GenerateStudyPlateModal';
 import { StudyAnnotatedImageViewer } from '../components/StudyAnnotatedImageViewer';
 import { StudyResourceModal } from '../components/StudyResourceModal';
@@ -30,6 +30,7 @@ import {
   MAX_FIRESTORE_MEDIA_BYTES,
   MAX_MEDIA_BYTES,
   buildCanonicalPlateId,
+  ensureAnonymousAuthUid,
   fetchSharedStudyPlateById,
   publishSharedStudyPlate,
   updateSharedStudyPlate,
@@ -64,8 +65,8 @@ vi.mock('firebase/auth', async (importOriginal) => {
   };
 });
 
-vi.mock('firebase/firestore', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('firebase/firestore')>();
+vi.mock('firebase/firestore/lite', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('firebase/firestore/lite')>();
   return {
     ...actual,
     getFirestore: vi.fn(actual.getFirestore),
@@ -73,6 +74,7 @@ vi.mock('firebase/firestore', async (importOriginal) => {
     getDoc: vi.fn(actual.getDoc),
     setDoc: vi.fn(actual.setDoc),
     updateDoc: vi.fn(actual.updateDoc),
+    writeBatch: vi.fn(() => ({ set: vi.fn(), commit: vi.fn(async () => {}) })),
   };
 });
 
@@ -88,6 +90,7 @@ vi.mock('../services/sharedStudyPlateStore', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../services/sharedStudyPlateStore')>();
   return {
     ...actual,
+    ensureAnonymousAuthUid: vi.fn(actual.ensureAnonymousAuthUid),
     fetchSharedStudyPlateById: vi.fn(actual.fetchSharedStudyPlateById),
     publishSharedStudyPlate: vi.fn(actual.publishSharedStudyPlate),
     updateSharedStudyPlate: vi.fn(actual.updateSharedStudyPlate),
@@ -378,47 +381,57 @@ describe('On-Demand Study Bible Plate Generator & Shared Consistent Library', ()
   });
 
   it('unifies On-Demand Study Bible Plates inside Journal Visuals tab and renders custom plate refinement controls', async () => {
-    await saveVisualBlob(
-      SAMPLE_CUSTOM_DIAGRAM.mediaKey!,
-      new Blob(['fake-webp'], { type: 'image/webp' }),
-    );
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        ...DEFAULT_STATE,
-        customStudyResources: [SAMPLE_CUSTOM_DIAGRAM],
-      }),
-    );
+    const ownedDiagram: CustomStudyResourceRecord = {
+      ...SAMPLE_CUSTOM_DIAGRAM,
+      creatorUid: 'creator-uid-1',
+    };
+    vi.mocked(ensureAnonymousAuthUid).mockResolvedValue('creator-uid-1');
 
-    render(
-      <StoreProvider>
-        <JournalView
-          initialTab="visuals"
-          onOpenBible={vi.fn()}
-          onOpenLesson={vi.fn()}
-          onOpenDevotion={vi.fn()}
-          onOpenWatch={vi.fn()}
-          onOpenAsk={vi.fn()}
-          onOpenCertificate={vi.fn()}
-        />
-        <StudyResourceModal
-          item={{ kind: 'curated', resource: SAMPLE_CUSTOM_DIAGRAM }}
-          peopleIndex={null}
-          onClose={vi.fn()}
-          onSelectPerson={vi.fn()}
-          onOpenScripture={vi.fn()}
-          onNavigateBible={vi.fn()}
-        />
-      </StoreProvider>,
-    );
+    try {
+      await saveVisualBlob(
+        ownedDiagram.mediaKey!,
+        new Blob(['fake-webp'], { type: 'image/webp' }),
+      );
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          ...DEFAULT_STATE,
+          customStudyResources: [ownedDiagram],
+        }),
+      );
 
-    expect(screen.getByRole('tab', { name: /Visuals \(1\)/i })).toBeTruthy();
-    expect(screen.getByText(/On-Demand Study Bible Plates \(1\)/i)).toBeTruthy();
-    const refineTrigger = screen.getByRole('button', { name: /Refine \/ Adjust Plate/i });
-    expect(refineTrigger).toBeTruthy();
-    fireEvent.click(refineTrigger);
-    expect(screen.getByText(/One-Turn Plate Refinement \(Nano Banana 3\)/i)).toBeTruthy();
-    expect(screen.queryByText(/Nano Banana 2\.1/i)).toBeNull();
+      render(
+        <StoreProvider>
+          <JournalView
+            initialTab="visuals"
+            onOpenBible={vi.fn()}
+            onOpenLesson={vi.fn()}
+            onOpenDevotion={vi.fn()}
+            onOpenWatch={vi.fn()}
+            onOpenAsk={vi.fn()}
+            onOpenCertificate={vi.fn()}
+          />
+          <StudyResourceModal
+            item={{ kind: 'curated', resource: ownedDiagram }}
+            peopleIndex={null}
+            onClose={vi.fn()}
+            onSelectPerson={vi.fn()}
+            onOpenScripture={vi.fn()}
+            onNavigateBible={vi.fn()}
+          />
+        </StoreProvider>,
+      );
+
+      expect(screen.getByRole('tab', { name: /Visuals \(1\)/i })).toBeTruthy();
+      expect(screen.getByText(/On-Demand Study Bible Plates \(1\)/i)).toBeTruthy();
+      const refineTrigger = await screen.findByRole('button', { name: /Refine Plate/i });
+      expect(refineTrigger).toBeTruthy();
+      fireEvent.click(refineTrigger);
+      expect(screen.getByText(/One-Turn Plate Refinement/i)).toBeTruthy();
+      expect(screen.queryByText(/Nano Banana 2\.1/i)).toBeNull();
+    } finally {
+      vi.mocked(ensureAnonymousAuthUid).mockReset();
+    }
   });
 
   it('sets gemini-nano-banana-3 as DEFAULT_IMAGE_MODEL and builds deduplicated fallback image model candidates', () => {
@@ -1189,6 +1202,7 @@ describe('On-Demand Study Bible Plate Generator & Shared Consistent Library', ()
     vi.mocked(getDoc).mockResolvedValue({ exists: () => false } as never);
     vi.mocked(setDoc).mockClear();
     vi.mocked(updateDoc).mockClear();
+    vi.mocked(writeBatch).mockClear();
 
     const oversizedBlob = new Blob([new Uint8Array(360_000)], { type: 'image/webp' });
     try {
@@ -1198,6 +1212,7 @@ describe('On-Demand Study Bible Plate Generator & Shared Consistent Library', ()
       expect(result.record.isSharedCloud).toBe(false);
       expect(setDoc).not.toHaveBeenCalled();
       expect(updateDoc).not.toHaveBeenCalled();
+      expect(writeBatch).not.toHaveBeenCalled();
     } finally {
       vi.mocked(getFirebaseAiRuntime).mockReset();
       vi.mocked(getAuth).mockReset();
@@ -1207,6 +1222,7 @@ describe('On-Demand Study Bible Plate Generator & Shared Consistent Library', ()
       vi.mocked(getDoc).mockReset();
       vi.mocked(setDoc).mockReset();
       vi.mocked(updateDoc).mockReset();
+      vi.mocked(writeBatch).mockReset();
     }
   });
 

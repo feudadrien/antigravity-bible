@@ -20,24 +20,92 @@ import type {
   BibleAudioTurn,
   BibleVerse,
 } from '../data/types';
-import {
-  audioMixer,
-  getScoreBedMeta,
-  resolveEffectiveMusicMood,
-} from '../services/audioMixer';
-import { getOrBuildBibleAudioScript } from '../services/bibleAudioDirectorAi';
-import {
-  speakTurnWithBrowserFallback,
-  synthesizeBibleAudioTurn,
-} from '../services/bibleAudioTts';
-import {
-  type ClassicVerseTimestamp,
-  resolveActiveVerseForTime,
-  resolveClassicKjvAudioTrack,
-  resolveSeekTimeForVerse,
-} from '../services/classicKjvAudio';
-import { getFirebaseAiRuntime } from '../services/firebaseAi';
+import type { ClassicVerseTimestamp } from '../services/classicKjvAudio';
 import { useStore } from './store';
+
+type AudioMixerModule = typeof import('../services/audioMixer');
+type BibleAudioDirectorModule = typeof import('../services/bibleAudioDirectorAi');
+type BibleAudioTtsModule = typeof import('../services/bibleAudioTts');
+type ClassicKjvAudioModule = typeof import('../services/classicKjvAudio');
+type FirebaseAiModule = typeof import('../services/firebaseAi');
+
+let audioMixerModCache: AudioMixerModule | null = null;
+let audioMixerModPromise: Promise<AudioMixerModule> | null = null;
+function loadAudioMixerMod(): Promise<AudioMixerModule> {
+  if (audioMixerModCache) return Promise.resolve(audioMixerModCache);
+  if (!audioMixerModPromise) {
+    audioMixerModPromise = import('../services/audioMixer')
+      .then((m) => {
+        audioMixerModCache = m;
+        return m;
+      })
+      .catch((err) => {
+        audioMixerModPromise = null;
+        throw err;
+      });
+  }
+  return audioMixerModPromise;
+}
+
+let directorModPromise: Promise<BibleAudioDirectorModule> | null = null;
+function loadBibleAudioDirectorMod(): Promise<BibleAudioDirectorModule> {
+  if (!directorModPromise) {
+    directorModPromise = import('../services/bibleAudioDirectorAi').catch((err) => {
+      directorModPromise = null;
+      throw err;
+    });
+  }
+  return directorModPromise;
+}
+
+let ttsModPromise: Promise<BibleAudioTtsModule> | null = null;
+function loadBibleAudioTtsMod(): Promise<BibleAudioTtsModule> {
+  if (!ttsModPromise) {
+    ttsModPromise = import('../services/bibleAudioTts').catch((err) => {
+      ttsModPromise = null;
+      throw err;
+    });
+  }
+  return ttsModPromise;
+}
+
+let classicKjvModCache: ClassicKjvAudioModule | null = null;
+let classicKjvModPromise: Promise<ClassicKjvAudioModule> | null = null;
+function loadClassicKjvMod(): Promise<ClassicKjvAudioModule> {
+  if (classicKjvModCache) return Promise.resolve(classicKjvModCache);
+  if (!classicKjvModPromise) {
+    classicKjvModPromise = import('../services/classicKjvAudio')
+      .then((m) => {
+        classicKjvModCache = m;
+        return m;
+      })
+      .catch((err) => {
+        classicKjvModPromise = null;
+        throw err;
+      });
+  }
+  return classicKjvModPromise;
+}
+
+let firebaseAiModPromise: Promise<FirebaseAiModule> | null = null;
+function loadFirebaseAiMod(): Promise<FirebaseAiModule> {
+  if (!firebaseAiModPromise) {
+    firebaseAiModPromise = import('../services/firebaseAi').catch((err) => {
+      firebaseAiModPromise = null;
+      throw err;
+    });
+  }
+  return firebaseAiModPromise;
+}
+
+function syncMixerPreferences(
+  mixer: AudioMixerModule['audioMixer'],
+  prefs: AudioReaderPreferences,
+): void {
+  mixer.setVoiceVolume(prefs.voiceVolume);
+  mixer.setMusicVolume(prefs.musicVolume);
+  mixer.setAutoDuck(prefs.autoDuckMusic);
+}
 
 export type AudioPlaybackStatus =
   | 'idle'
@@ -46,6 +114,18 @@ export type AudioPlaybackStatus =
   | 'playing'
   | 'paused'
   | 'error';
+
+export interface AudioClockState {
+  currentTimeSec: number;
+  durationSec: number;
+  sleepRemainingSec: number | null;
+}
+
+const INITIAL_CLOCK: AudioClockState = {
+  currentTimeSec: 0,
+  durationSec: 0,
+  sleepRemainingSec: null,
+};
 
 export interface AudioSessionState {
   status: AudioPlaybackStatus;
@@ -111,7 +191,7 @@ export interface AudioReaderContextValue {
   togglePlayPause: () => void;
   stopPlayback: () => void;
   pauseForExternalMedia: () => void;
-  jumpToVerse: (verseNum: number) => void;
+  jumpToVerse: (verseNum: number, options?: { autoplay?: boolean }) => void;
   skipTurn: (delta: -1 | 1) => void;
   seekClassicSeconds: (seconds: number) => void;
   nextChapter: () => void;
@@ -124,6 +204,7 @@ export interface AudioReaderContextValue {
   openActivePassageInBible: () => void;
 }
 
+const AudioClockContext = createContext<AudioClockState>(INITIAL_CLOCK);
 const AudioReaderContext = createContext<AudioReaderContextValue | null>(null);
 
 function getAdjacentChapter(
@@ -158,30 +239,48 @@ export const AudioReaderProvider: React.FC<{
   onNavigateBible: (bookSlug: string, chapter: number, verse?: number) => void;
   children: React.ReactNode;
 }> = ({ onNavigateBible, children }) => {
-  const { state, setAudioPreferences, setAudioPlaybackBookmark, showToast } = useStore();
+  const { state, setAudioPreferences, showToast } = useStore();
   const preferences = state.audioPreferences;
 
   const [session, setSession] = useState<AudioSessionState>(() => ({
     ...INITIAL_SESSION,
     activeEngine: preferences.engine,
   }));
+  const [clock, setClock] = useState<AudioClockState>(INITIAL_CLOCK);
+
+  const combinedSession = useMemo<AudioSessionState>(
+    () => ({
+      ...session,
+      currentTimeSec: clock.currentTimeSec,
+      durationSec: clock.durationSec,
+      sleepRemainingSec: clock.sleepRemainingSec,
+    }),
+    [session, clock],
+  );
 
   // Mutable refs to keep async playback loops race-free across rapid user taps
   const runIdRef = useRef(0);
   const prefsRef = useRef(preferences);
   prefsRef.current = preferences;
-  const sessionRef = useRef(session);
-  sessionRef.current = session;
+  const sessionRef = useRef(combinedSession);
+  sessionRef.current = combinedSession;
 
   const versesRef = useRef<BibleVerse[]>([]);
   const scriptRef = useRef<BibleAudioScript | null>(null);
   const classicTimestampsRef = useRef<ClassicVerseTimestamp[]>([]);
+  // Separate CORS-attached element (Web Audio routed) vs unattached element (non-CORS mirrors)
   const classicAudioElRef = useRef<HTMLAudioElement | null>(null);
+  const rawFallbackAudioRef = useRef<HTMLAudioElement | null>(null);
+  const activeClassicElRef = useRef<HTMLAudioElement | null>(null);
   const classicRoutedViaWebAudioRef = useRef(false);
+  const remoteBibleBrainKeyRef = useRef<string | null>(null);
+  const remoteBibleBrainFetchStartedRef = useRef(false);
   const activeVoiceHandleRef = useRef<{ stop: () => void; setRate?: (r: number) => void } | null>(
     null,
   );
   const turnAbortRef = useRef<AbortController | null>(null);
+  const scriptAbortRef = useRef<AbortController | null>(null);
+  const prefetchAbortRef = useRef<AbortController | null>(null);
   const turnPauseTimerRef = useRef<number | null>(null);
   const prefetchMapRef = useRef<Map<string, Promise<Blob | null>>>(new Map());
   const pausedTurnIdxRef = useRef<number>(0);
@@ -191,9 +290,9 @@ export const AudioReaderProvider: React.FC<{
 
   // Keep Web Audio mixer synced with persisted audio preferences
   useEffect(() => {
-    audioMixer.setVoiceVolume(preferences.voiceVolume);
-    audioMixer.setMusicVolume(preferences.musicVolume);
-    audioMixer.setAutoDuck(preferences.autoDuckMusic);
+    if (audioMixerModCache) {
+      syncMixerPreferences(audioMixerModCache.audioMixer, preferences);
+    }
     if (preferences.musicVolume > 0.01) {
       lastUnmutedMusicVolRef.current = preferences.musicVolume;
     }
@@ -203,6 +302,10 @@ export const AudioReaderProvider: React.FC<{
         classicAudioElRef.current.volume = preferences.voiceVolume;
       }
     }
+    if (rawFallbackAudioRef.current) {
+      rawFallbackAudioRef.current.playbackRate = preferences.playbackRate;
+      rawFallbackAudioRef.current.volume = preferences.voiceVolume;
+    }
     activeVoiceHandleRef.current?.setRate?.(preferences.playbackRate);
   }, [
     preferences.voiceVolume,
@@ -211,22 +314,41 @@ export const AudioReaderProvider: React.FC<{
     preferences.playbackRate,
   ]);
 
-  // Dynamically crossfade music mood if user switches mood while playing
+  // Dynamically crossfade music mood if user switches mood or adjusts music volume while playing
   useEffect(() => {
     const s = sessionRef.current;
     if (s.status !== 'playing' && s.status !== 'synthesizing') return;
     if (!s.bookSlug) return;
-    const nextMood = resolveEffectiveMusicMood(
-      preferences.musicMood,
-      s.bookSlug,
-      s.chapter,
-      scriptRef.current?.recommendedMood,
-    );
-    setSession((prev) =>
-      prev.activeMusicMood === nextMood ? prev : { ...prev, activeMusicMood: nextMood },
-    );
-    void audioMixer.startMusicBed(nextMood);
-  }, [preferences.musicMood, preferences.musicVolume]);
+    const isClassicDramatized = s.activeEngine === 'classic-kjv' && preferences.classicDramatized;
+    const applyMood = (mixerMod: AudioMixerModule) => {
+      const cur = sessionRef.current;
+      if ((cur.status !== 'playing' && cur.status !== 'synthesizing') || !cur.bookSlug) return;
+      const nextMood = mixerMod.resolveEffectiveMusicMood(
+        preferences.musicMood,
+        cur.bookSlug,
+        cur.chapter,
+        scriptRef.current?.recommendedMood,
+        isClassicDramatized,
+      );
+      setSession((prev) =>
+        prev.activeMusicMood === nextMood ? prev : { ...prev, activeMusicMood: nextMood },
+      );
+      void mixerMod.audioMixer.startMusicBed(nextMood);
+    };
+    if (audioMixerModCache) {
+      applyMood(audioMixerModCache);
+    } else {
+      void loadAudioMixerMod().then(applyMood);
+    }
+  }, [preferences.musicMood, preferences.musicVolume, preferences.classicDramatized]);
+
+  const detachClassicElementHandlers = (el: HTMLAudioElement | null) => {
+    if (!el) return;
+    el.onloadedmetadata = null;
+    el.ontimeupdate = null;
+    el.onended = null;
+    el.onerror = null;
+  };
 
   const clearTurnTimersAndVoice = useCallback(() => {
     if (turnPauseTimerRef.current != null) {
@@ -235,14 +357,21 @@ export const AudioReaderProvider: React.FC<{
     }
     turnAbortRef.current?.abort();
     turnAbortRef.current = null;
+    scriptAbortRef.current?.abort();
+    scriptAbortRef.current = null;
+    prefetchAbortRef.current?.abort();
+    prefetchAbortRef.current = null;
     activeVoiceHandleRef.current?.stop();
     activeVoiceHandleRef.current = null;
-    audioMixer.stopActiveVoiceBuffer();
-    if (classicAudioElRef.current) {
-      try {
-        classicAudioElRef.current.pause();
-      } catch {
-        // ignore
+    audioMixerModCache?.audioMixer.stopActiveVoiceBuffer();
+    for (const el of [classicAudioElRef.current, rawFallbackAudioRef.current]) {
+      if (el) {
+        detachClassicElementHandlers(el);
+        try {
+          el.pause();
+        } catch {
+          // ignore
+        }
       }
     }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -266,14 +395,24 @@ export const AudioReaderProvider: React.FC<{
     runIdRef.current += 1;
     clearTurnTimersAndVoice();
     clearSleepTimerInterval();
-    audioMixer.stopMusicBed(0.5);
+    audioMixerModCache?.audioMixer.stopMusicBed(0.5);
     prefetchMapRef.current.clear();
+    activeClassicElRef.current = null;
+    setClock(INITIAL_CLOCK);
     setSession((prev) => ({
       ...INITIAL_SESSION,
       activeEngine: prefsRef.current.engine,
       drawerOpen: false,
       bookSlug: prev.status === 'idle' ? null : null,
     }));
+    if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.metadata = null;
+        navigator.mediaSession.playbackState = 'none';
+      } catch {
+        // ignore mediaSession cleanup errors
+      }
+    }
   }, [clearTurnTimersAndVoice, clearSleepTimerInterval]);
 
   const pausePlayback = useCallback(() => {
@@ -284,7 +423,7 @@ export const AudioReaderProvider: React.FC<{
     runIdRef.current += 1;
     pausedTurnIdxRef.current = cur.turnIndex;
     clearTurnTimersAndVoice();
-    audioMixer.stopMusicBed(0.45);
+    audioMixerModCache?.audioMixer.stopMusicBed(0.45);
     setSession((prev) => ({
       ...prev,
       status: 'paused',
@@ -315,14 +454,21 @@ export const AudioReaderProvider: React.FC<{
 
       if (sleepStopAtEndOfChapterRef.current) {
         sleepStopAtEndOfChapterRef.current = false;
-        audioMixer.fadeOutAll(3.5, () => {
+        const finishSleep = () => {
+          if (runId !== runIdRef.current) return;
+          setClock((prev) => ({ ...prev, sleepRemainingSec: null }));
           setSession((prev) => ({
             ...prev,
             status: 'paused',
             sleepTimerPreset: 'off',
             sleepRemainingSec: null,
           }));
-        });
+        };
+        if (audioMixerModCache) {
+          audioMixerModCache.audioMixer.fadeOutAll(3.5, finishSleep);
+        } else {
+          finishSleep();
+        }
         showToast('Sleep timer paused at end of chapter.');
         return;
       }
@@ -336,27 +482,32 @@ export const AudioReaderProvider: React.FC<{
         }
       }
 
-      audioMixer.stopMusicBed(1.0);
+      audioMixerModCache?.audioMixer.stopMusicBed(1.0);
       setSession((prev) => ({ ...prev, status: 'paused' }));
     },
     [onNavigateBible, showToast],
   );
 
-  // Rolling prefetch of upcoming AI TTS turns
+  // Rolling prefetch of upcoming AI TTS turns (cancellable via AbortSignal)
   const prefetchTurnBlob = useCallback(
     (
       chapterId: string,
       turn: BibleAudioTurn,
       preset: AudioNarratorPreset,
       engine: Exclude<AudioReaderEngine, 'classic-kjv'>,
+      signal?: AbortSignal,
     ): Promise<Blob | null> => {
       const key = `${chapterId}:${preset}:${engine}:${turn.id}`;
       const existing = prefetchMapRef.current.get(key);
       if (existing) return existing;
 
-      const p = synthesizeBibleAudioTurn(chapterId, turn, preset, engine)
+      const p = loadBibleAudioTtsMod()
+        .then((ttsMod) => ttsMod.synthesizeBibleAudioTurn(chapterId, turn, preset, engine, signal))
         .then((res) => res.blob)
-        .catch(() => null);
+        .catch(() => {
+          prefetchMapRef.current.delete(key);
+          return null;
+        });
       prefetchMapRef.current.set(key, p);
       return p;
     },
@@ -373,6 +524,11 @@ export const AudioReaderProvider: React.FC<{
         handleChapterFinished(runId);
         return;
       }
+
+      const [mixerMod, ttsMod] = await Promise.all([loadAudioMixerMod(), loadBibleAudioTtsMod()]);
+      if (runId !== runIdRef.current) return;
+      const { audioMixer, resolveEffectiveMusicMood } = mixerMod;
+      const { synthesizeBibleAudioTurn, speakTurnWithBrowserFallback } = ttsMod;
 
       const safeIdx = Math.max(0, turnIdx);
       const turn = script.turns[safeIdx];
@@ -398,22 +554,20 @@ export const AudioReaderProvider: React.FC<{
         errorSuggestsClassic: false,
       }));
 
-      setAudioPlaybackBookmark({
-        bookSlug: script.bookSlug,
-        chapter: script.chapter,
-        verse: turn.verseNum,
-        updatedAt: new Date().toISOString(),
-      });
-
       void audioMixer.startMusicBed(effectiveMood);
 
       const abort = new AbortController();
       turnAbortRef.current = abort;
+      if (!prefetchAbortRef.current || prefetchAbortRef.current.signal.aborted) {
+        prefetchAbortRef.current = new AbortController();
+      }
+      const prefetchSignal = prefetchAbortRef.current.signal;
 
       // Try cached/prefetched audio first, otherwise synthesize live via Gemini 3.8 Flash TTS
       const cacheKey = `${script.chapterId}:${preset}:${engine}:${turn.id}`;
       let audioBlob: Blob | null = null;
       let synthError: string | null = null;
+      let synthRawError: unknown = null;
 
       try {
         const prefetched = prefetchMapRef.current.get(cacheKey);
@@ -435,6 +589,7 @@ export const AudioReaderProvider: React.FC<{
         }
       } catch (err) {
         if (abort.signal.aborted || runId !== runIdRef.current) return;
+        synthRawError = err;
         synthError = err instanceof Error ? err.message : String(err);
       }
 
@@ -445,7 +600,7 @@ export const AudioReaderProvider: React.FC<{
         for (let look = 1; look <= 2; look += 1) {
           const upcoming = script.turns[safeIdx + look];
           if (upcoming) {
-            void prefetchTurnBlob(script.chapterId, upcoming, preset, engine);
+            void prefetchTurnBlob(script.chapterId, upcoming, preset, engine, prefetchSignal);
           }
         }
       }
@@ -516,7 +671,27 @@ export const AudioReaderProvider: React.FC<{
         return;
       }
 
-      // Live quota/billing/App Check error: keep music gently faded down & surface 1-tap Classic KJV fallback
+      // App Check / Auth / Quota fail-fast: automatically switch cleanly to Classic Human KJV + adaptive music
+      // for this chapter while keeping the user's preferred engine setting intact.
+      const formattedErr = synthRawError
+        ? (await loadFirebaseAiMod()).formatFirebaseAiError(synthRawError)
+        : null;
+      if (runId !== runIdRef.current) return;
+      const isAuthOrQuotaFallback = Boolean(
+        formattedErr &&
+          (formattedErr.isAppCheck ||
+            formattedErr.isBillingOrQuota ||
+            formattedErr.isPermission ||
+            formattedErr.status === 401 ||
+            formattedErr.status === 403),
+      );
+      if (isAuthOrQuotaFallback) {
+        showToast('Switched to Classic KJV audio');
+        void playBibleChapterRef.current(script.bookSlug, script.chapter, turn.verseNum, 'classic-kjv');
+        return;
+      }
+
+      // Other live TTS error: keep music gently faded down & surface 1-tap Classic KJV fallback
       audioMixer.stopMusicBed(0.5);
       setSession((prev) => ({
         ...prev,
@@ -528,7 +703,7 @@ export const AudioReaderProvider: React.FC<{
         errorSuggestsClassic: true,
       }));
     },
-    [handleChapterFinished, prefetchTurnBlob, setAudioPlaybackBookmark],
+    [handleChapterFinished, prefetchTurnBlob, showToast],
   );
 
   const startClassicKjvChapter = useCallback(
@@ -541,14 +716,39 @@ export const AudioReaderProvider: React.FC<{
       startVerse?: number,
     ) => {
       if (runId !== runIdRef.current) return;
-      const runtime = await getFirebaseAiRuntime().catch(() => null);
-      if (runId !== runIdRef.current) return;
 
-      const effectiveKey =
-        prefsRef.current.bibleBrainApiKey?.trim() || runtime?.bibleBrainApiKey?.trim() || '';
+      const [mixerMod, classicMod] = await Promise.all([loadAudioMixerMod(), loadClassicKjvMod()]);
+      if (runId !== runIdRef.current) return;
+      const { audioMixer, resolveEffectiveMusicMood } = mixerMod;
+      const {
+        getLocalBibleBrainKey,
+        resolveActiveVerseForTime,
+        resolveClassicKjvAudioTrack,
+        resolveSeekTimeForVerse,
+      } = classicMod;
+
+      // Eliminate cold-start Firebase stall: use local/cached Bible Brain key immediately and
+      // warm Remote Config non-blockingly in the background for subsequent chapters.
+      const localKey =
+        prefsRef.current.bibleBrainApiKey?.trim() ||
+        getLocalBibleBrainKey() ||
+        remoteBibleBrainKeyRef.current ||
+        '';
+      if (!localKey && !remoteBibleBrainFetchStartedRef.current) {
+        remoteBibleBrainFetchStartedRef.current = true;
+        void loadFirebaseAiMod()
+          .then((m) => m.getFirebaseAiRuntime())
+          .then((rt) => {
+            remoteBibleBrainKeyRef.current = rt?.bibleBrainApiKey?.trim() || '';
+          })
+          .catch(() => {
+            remoteBibleBrainKeyRef.current = '';
+          });
+      }
+
       const track = await resolveClassicKjvAudioTrack(bookSlug, chapter, {
         dramatized: prefsRef.current.classicDramatized,
-        bibleBrainApiKey: effectiveKey,
+        bibleBrainApiKey: localKey,
       });
 
       if (runId !== runIdRef.current) return;
@@ -562,18 +762,13 @@ export const AudioReaderProvider: React.FC<{
       }
 
       classicTimestampsRef.current = track.timestamps;
-      const effectiveMood = resolveEffectiveMusicMood(
+      const classicMusicMood = resolveEffectiveMusicMood(
         prefsRef.current.musicMood,
         bookSlug,
         chapter,
+        undefined,
+        prefsRef.current.classicDramatized,
       );
-
-      // If playing already-dramatized Classic KJV (which includes its own cinematic score),
-      // avoid clashing music beds unless user explicitly chose a custom mood.
-      const classicMusicMood: AudioScoreMood | 'silence' =
-        prefsRef.current.classicDramatized && prefsRef.current.musicMood === 'auto'
-          ? 'silence'
-          : effectiveMood;
 
       setSession((prev) => ({
         ...prev,
@@ -586,13 +781,6 @@ export const AudioReaderProvider: React.FC<{
         errorMessage: null,
         errorSuggestsClassic: false,
       }));
-
-      if (!classicAudioElRef.current) {
-        const el = new Audio();
-        el.preload = 'auto';
-        classicAudioElRef.current = el;
-      }
-      const audioEl = classicAudioElRef.current;
 
       const urls = [track.primaryUrl, ...track.fallbackUrls];
       let urlIdx = 0;
@@ -611,20 +799,64 @@ export const AudioReaderProvider: React.FC<{
           return;
         }
 
-        // Archive.org and Bible Brain support CORS; WordProject mirror does not send ACAO
+        // Archive.org and Bible Brain support CORS; WordProject mirror does not send ACAO.
+        // Use a dedicated unattached HTMLAudioElement for non-CORS URLs so Web Audio's
+        // tainted MediaElementAudioSourceNode never zeroes output.
         const useCors = !url.includes('wordproaudio.net');
-        audioEl.crossOrigin = useCors ? 'anonymous' : null;
-        audioEl.src = url;
-        audioEl.playbackRate = prefsRef.current.playbackRate;
-
+        let audioEl: HTMLAudioElement;
         if (useCors) {
+          if (rawFallbackAudioRef.current) {
+            detachClassicElementHandlers(rawFallbackAudioRef.current);
+            try {
+              rawFallbackAudioRef.current.pause();
+            } catch {
+              // ignore
+            }
+          }
+          if (!classicAudioElRef.current) {
+            const el = new Audio();
+            el.preload = 'auto';
+            classicAudioElRef.current = el;
+          }
+          audioEl = classicAudioElRef.current;
+          audioEl.crossOrigin = 'anonymous';
+          audioEl.src = url;
+          audioEl.playbackRate = prefsRef.current.playbackRate;
           const routed = audioMixer.attachMediaElement(audioEl);
           classicRoutedViaWebAudioRef.current = routed;
           audioEl.volume = routed ? 1 : prefsRef.current.voiceVolume;
         } else {
+          if (classicAudioElRef.current) {
+            detachClassicElementHandlers(classicAudioElRef.current);
+            try {
+              classicAudioElRef.current.pause();
+            } catch {
+              // ignore
+            }
+          }
+          if (!rawFallbackAudioRef.current) {
+            const el = new Audio();
+            el.preload = 'auto';
+            rawFallbackAudioRef.current = el;
+          }
+          audioEl = rawFallbackAudioRef.current;
+          audioEl.crossOrigin = null;
+          audioEl.src = url;
+          audioEl.playbackRate = prefsRef.current.playbackRate;
           classicRoutedViaWebAudioRef.current = false;
           audioEl.volume = prefsRef.current.voiceVolume;
         }
+
+        activeClassicElRef.current = audioEl;
+
+        let attemptFailed = false;
+        const advanceFallback = () => {
+          if (attemptFailed || runId !== runIdRef.current) return;
+          attemptFailed = true;
+          detachClassicElementHandlers(audioEl);
+          urlIdx += 1;
+          tryLoadCurrentUrl();
+        };
 
         audioEl.onloadedmetadata = () => {
           if (runId !== runIdRef.current) return;
@@ -637,7 +869,7 @@ export const AudioReaderProvider: React.FC<{
               // ignore seek error before ready
             }
           }
-          setSession((prev) => ({
+          setClock((prev) => ({
             ...prev,
             durationSec: dur,
             currentTimeSec: audioEl.currentTime || 0,
@@ -649,20 +881,12 @@ export const AudioReaderProvider: React.FC<{
           const curTime = audioEl.currentTime || 0;
           const dur = Number.isFinite(audioEl.duration) ? audioEl.duration : 0;
           const activeV = resolveActiveVerseForTime(curTime, dur, verses, track.timestamps);
-          setSession((prev) => {
-            if (
-              prev.activeVerse === activeV &&
-              Math.abs(prev.currentTimeSec - curTime) < 0.45 &&
-              prev.durationSec === dur
-            ) {
+          setSession((prev) => (prev.activeVerse === activeV ? prev : { ...prev, activeVerse: activeV }));
+          setClock((prev) => {
+            if (Math.abs(prev.currentTimeSec - curTime) < 0.45 && prev.durationSec === dur) {
               return prev;
             }
-            return {
-              ...prev,
-              activeVerse: activeV,
-              currentTimeSec: curTime,
-              durationSec: dur,
-            };
+            return { ...prev, currentTimeSec: curTime, durationSec: dur };
           });
         };
 
@@ -673,9 +897,7 @@ export const AudioReaderProvider: React.FC<{
         };
 
         audioEl.onerror = () => {
-          if (runId !== runIdRef.current) return;
-          urlIdx += 1;
-          tryLoadCurrentUrl();
+          advanceFallback();
         };
 
         void Promise.resolve(audioEl.play())
@@ -689,10 +911,18 @@ export const AudioReaderProvider: React.FC<{
               errorMessage: null,
             }));
           })
-          .catch(() => {
+          .catch((err) => {
             if (runId !== runIdRef.current) return;
-            urlIdx += 1;
-            tryLoadCurrentUrl();
+            if ((err as { name?: string })?.name === 'NotAllowedError') {
+              audioMixer.stopMusicBed(0.3);
+              setSession((prev) => ({
+                ...prev,
+                status: 'paused',
+                errorMessage: 'Tap Play to resume audio',
+              }));
+              return;
+            }
+            advanceFallback();
           });
       };
 
@@ -713,14 +943,15 @@ export const AudioReaderProvider: React.FC<{
       const safeChapter = Math.max(1, Math.min(bookMeta.chapters, chapter));
       const engine = overrideEngine || prefsRef.current.engine;
 
-      // Unlock Web Audio synchronously inside the user tap gesture
-      audioMixer.ensureContext();
+      // Unlock Web Audio synchronously inside the user tap gesture when already warm
+      audioMixerModCache?.audioMixer.ensureContext();
 
       runIdRef.current += 1;
       const myRun = runIdRef.current;
       clearTurnTimersAndVoice();
       prefetchMapRef.current.clear();
 
+      setClock((prev) => ({ ...prev, currentTimeSec: 0, durationSec: 0 }));
       setSession((prev) => ({
         ...prev,
         status: 'loading-script',
@@ -740,8 +971,14 @@ export const AudioReaderProvider: React.FC<{
       }));
 
       try {
-        const bookData = await loadBibleBook(bookMeta.slug);
+        const [bookData, mixerMod] = await Promise.all([
+          loadBibleBook(bookMeta.slug),
+          loadAudioMixerMod(),
+        ]);
         if (myRun !== runIdRef.current) return;
+        syncMixerPreferences(mixerMod.audioMixer, prefsRef.current);
+        mixerMod.audioMixer.ensureContext();
+
         const verses = bookData.chapters[String(safeChapter)] || [];
         if (verses.length === 0) {
           throw new Error(`No KJV verses loaded for ${bookMeta.name} ${safeChapter}.`);
@@ -767,12 +1004,19 @@ export const AudioReaderProvider: React.FC<{
         }
 
         // AI Dramatized or AI Single-Narrator path: fetch/build shared dramatic script
+        const { getOrBuildBibleAudioScript } = await loadBibleAudioDirectorMod();
+        if (myRun !== runIdRef.current) return;
+        const scriptAbort = new AbortController();
+        scriptAbortRef.current = scriptAbort;
         const { script } = await getOrBuildBibleAudioScript(
           bookMeta.slug,
           bookMeta.name,
           safeChapter,
           verses,
-          { allowAiDirector: engine === 'ai-dramatized' && state.liveAiEnabled },
+          {
+            allowAiDirector: engine === 'ai-dramatized' && state.liveAiEnabled,
+            signal: scriptAbort.signal,
+          },
         );
         if (myRun !== runIdRef.current) return;
 
@@ -792,7 +1036,7 @@ export const AudioReaderProvider: React.FC<{
         await playAiTurnAtIndex(myRun, targetIdx, engine);
       } catch (err) {
         if (myRun !== runIdRef.current) return;
-        audioMixer.stopMusicBed(0.5);
+        audioMixerModCache?.audioMixer.stopMusicBed(0.5);
         setSession((prev) => ({
           ...prev,
           status: 'error',
@@ -814,16 +1058,17 @@ export const AudioReaderProvider: React.FC<{
     }
 
     if (cur.status === 'paused' && cur.bookSlug) {
-      audioMixer.ensureContext();
-      if (cur.activeEngine === 'classic-kjv' && classicAudioElRef.current?.src) {
+      audioMixerModCache?.audioMixer.ensureContext();
+      const activeClassicEl = activeClassicElRef.current || classicAudioElRef.current;
+      if (cur.activeEngine === 'classic-kjv' && activeClassicEl?.src) {
         runIdRef.current += 1;
         const myRun = runIdRef.current;
-        void Promise.resolve(classicAudioElRef.current.play())
+        void Promise.resolve(activeClassicEl.play())
           .then(() => {
             if (myRun !== runIdRef.current) return;
-            audioMixer.setSpeechActive(true);
-            void audioMixer.startMusicBed(cur.activeMusicMood);
-            setSession((prev) => ({ ...prev, status: 'playing' }));
+            audioMixerModCache?.audioMixer.setSpeechActive(true);
+            void audioMixerModCache?.audioMixer.startMusicBed(cur.activeMusicMood);
+            setSession((prev) => ({ ...prev, status: 'playing', errorMessage: null }));
           })
           .catch(() => {
             void playBibleChapter(cur.bookSlug!, cur.chapter, cur.activeVerse, cur.activeEngine);
@@ -848,16 +1093,17 @@ export const AudioReaderProvider: React.FC<{
   }, [pausePlayback, playAiTurnAtIndex, playBibleChapter]);
 
   const jumpToVerse = useCallback(
-    (verseNum: number) => {
+    (verseNum: number, options?: { autoplay?: boolean }) => {
       const cur = sessionRef.current;
       if (!cur.bookSlug) return;
       const safeVerse = Math.max(1, verseNum);
 
-      if (cur.activeEngine === 'classic-kjv' && classicAudioElRef.current) {
-        const el = classicAudioElRef.current;
+      const activeClassicEl = activeClassicElRef.current || classicAudioElRef.current;
+      if (cur.activeEngine === 'classic-kjv' && activeClassicEl && classicKjvModCache) {
+        const el = activeClassicEl;
         const dur = Number.isFinite(el.duration) ? el.duration : cur.durationSec;
         if (dur > 0) {
-          const seekSec = resolveSeekTimeForVerse(
+          const seekSec = classicKjvModCache.resolveSeekTimeForVerse(
             safeVerse,
             dur,
             versesRef.current,
@@ -865,13 +1111,28 @@ export const AudioReaderProvider: React.FC<{
           );
           try {
             el.currentTime = seekSec;
+            setClock((prev) => ({ ...prev, currentTimeSec: seekSec }));
             setSession((prev) => ({
               ...prev,
               activeVerse: safeVerse,
-              currentTimeSec: seekSec,
             }));
           } catch {
             // ignore
+          }
+          if (options?.autoplay && cur.status !== 'playing' && el.src) {
+            audioMixerModCache?.audioMixer.ensureContext();
+            runIdRef.current += 1;
+            const myRun = runIdRef.current;
+            void Promise.resolve(el.play())
+              .then(() => {
+                if (myRun !== runIdRef.current) return;
+                audioMixerModCache?.audioMixer.setSpeechActive(true);
+                void audioMixerModCache?.audioMixer.startMusicBed(cur.activeMusicMood);
+                setSession((prev) => ({ ...prev, status: 'playing', errorMessage: null }));
+              })
+              .catch(() => {
+                void playBibleChapter(cur.bookSlug!, cur.chapter, safeVerse, cur.activeEngine);
+              });
           }
           return;
         }
@@ -880,6 +1141,15 @@ export const AudioReaderProvider: React.FC<{
       if (scriptRef.current && cur.activeEngine !== 'classic-kjv') {
         const idx = scriptRef.current.turns.findIndex((t) => t.verseNum >= safeVerse);
         if (idx >= 0) {
+          pausedTurnIdxRef.current = idx;
+          if (options?.autoplay === false && cur.status === 'paused') {
+            setSession((prev) => ({
+              ...prev,
+              activeVerse: safeVerse,
+              turnIndex: idx,
+            }));
+            return;
+          }
           runIdRef.current += 1;
           const myRun = runIdRef.current;
           clearTurnTimersAndVoice();
@@ -897,12 +1167,13 @@ export const AudioReaderProvider: React.FC<{
     (delta: -1 | 1) => {
       const cur = sessionRef.current;
       if (!cur.bookSlug) return;
-      if (cur.activeEngine === 'classic-kjv' && classicAudioElRef.current) {
-        const el = classicAudioElRef.current;
+      const activeClassicEl = activeClassicElRef.current || classicAudioElRef.current;
+      if (cur.activeEngine === 'classic-kjv' && activeClassicEl) {
+        const el = activeClassicEl;
         const nextT = Math.max(0, Math.min(el.duration || 0, (el.currentTime || 0) + delta * 15));
         try {
           el.currentTime = nextT;
-          setSession((prev) => ({ ...prev, currentTimeSec: nextT }));
+          setClock((prev) => ({ ...prev, currentTimeSec: nextT }));
         } catch {
           // ignore
         }
@@ -924,12 +1195,12 @@ export const AudioReaderProvider: React.FC<{
   );
 
   const seekClassicSeconds = useCallback((seconds: number) => {
-    const el = classicAudioElRef.current;
+    const el = activeClassicElRef.current || classicAudioElRef.current;
     if (!el || !Number.isFinite(seconds)) return;
     const clamped = Math.max(0, Math.min(el.duration || seconds, seconds));
     try {
       el.currentTime = clamped;
-      setSession((prev) => ({ ...prev, currentTimeSec: clamped }));
+      setClock((prev) => ({ ...prev, currentTimeSec: clamped }));
     } catch {
       // ignore
     }
@@ -957,38 +1228,48 @@ export const AudioReaderProvider: React.FC<{
     (preset: AudioSleepTimerPreset) => {
       clearSleepTimerInterval();
       if (preset === 'off') {
+        setClock((prev) => ({ ...prev, sleepRemainingSec: null }));
         setSession((prev) => ({ ...prev, sleepTimerPreset: 'off', sleepRemainingSec: null }));
         return;
       }
       if (preset === 'chapter') {
         sleepStopAtEndOfChapterRef.current = true;
+        setClock((prev) => ({ ...prev, sleepRemainingSec: null }));
         setSession((prev) => ({ ...prev, sleepTimerPreset: 'chapter', sleepRemainingSec: null }));
         showToast('Audio will fade out gently at the end of this chapter.');
         return;
       }
       const mins = preset === '10m' ? 10 : preset === '20m' ? 20 : 30;
       const endAt = Date.now() + mins * 60 * 1000;
+      setClock((prev) => ({ ...prev, sleepRemainingSec: mins * 60 }));
       setSession((prev) => ({
         ...prev,
         sleepTimerPreset: preset,
-        sleepRemainingSec: mins * 60,
       }));
       sleepIntervalRef.current = window.setInterval(() => {
         const rem = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
         if (rem <= 0) {
           clearSleepTimerInterval();
-          audioMixer.fadeOutAll(4, () => {
+          const fadeRunId = runIdRef.current;
+          const finishFade = () => {
+            if (fadeRunId !== runIdRef.current) return;
             pausePlayback();
+            setClock((prev) => ({ ...prev, sleepRemainingSec: null }));
             setSession((prev) => ({
               ...prev,
               sleepTimerPreset: 'off',
               sleepRemainingSec: null,
             }));
-          });
+          };
+          if (audioMixerModCache) {
+            audioMixerModCache.audioMixer.fadeOutAll(4, finishFade);
+          } else {
+            finishFade();
+          }
           showToast('Sleep timer complete — playback faded out.');
           return;
         }
-        setSession((prev) => ({ ...prev, sleepRemainingSec: rem }));
+        setClock((prev) => (prev.sleepRemainingSec === rem ? prev : { ...prev, sleepRemainingSec: rem }));
       }, 1000);
     },
     [clearSleepTimerInterval, pausePlayback, showToast],
@@ -1052,6 +1333,9 @@ export const AudioReaderProvider: React.FC<{
   }, [onNavigateBible]);
 
   const setDrawerOpen = useCallback((open: boolean) => {
+    if (open) {
+      void loadAudioMixerMod();
+    }
     setSession((prev) => ({ ...prev, drawerOpen: open }));
   }, []);
 
@@ -1070,7 +1354,8 @@ export const AudioReaderProvider: React.FC<{
       const scoreLabel =
         session.activeMusicMood === 'silence'
           ? 'Spoken Only'
-          : getScoreBedMeta(session.activeMusicMood).shortLabel;
+          : (audioMixerModCache?.getScoreBedMeta(session.activeMusicMood).shortLabel ??
+              session.activeMusicMood);
 
       if (typeof MediaMetadata !== 'undefined') {
         navigator.mediaSession.metadata = new MediaMetadata({
@@ -1114,13 +1399,13 @@ export const AudioReaderProvider: React.FC<{
       runIdRef.current += 1;
       clearTurnTimersAndVoice();
       clearSleepTimerInterval();
-      audioMixer.stopMusicBed(0.1);
+      audioMixerModCache?.audioMixer.stopMusicBed(0.1);
     };
   }, [clearTurnTimersAndVoice, clearSleepTimerInterval]);
 
   const value = useMemo<AudioReaderContextValue>(
     () => ({
-      session,
+      session: combinedSession,
       preferences,
       playBibleChapter,
       togglePlayPause,
@@ -1139,7 +1424,7 @@ export const AudioReaderProvider: React.FC<{
       openActivePassageInBible,
     }),
     [
-      session,
+      combinedSession,
       preferences,
       playBibleChapter,
       togglePlayPause,
@@ -1159,8 +1444,16 @@ export const AudioReaderProvider: React.FC<{
     ],
   );
 
-  return <AudioReaderContext.Provider value={value}>{children}</AudioReaderContext.Provider>;
+  return (
+    <AudioClockContext.Provider value={clock}>
+      <AudioReaderContext.Provider value={value}>{children}</AudioReaderContext.Provider>
+    </AudioClockContext.Provider>
+  );
 };
+
+export function useAudioClock(): AudioClockState {
+  return useContext(AudioClockContext);
+}
 
 export function useAudioReader(): AudioReaderContextValue {
   const ctx = useContext(AudioReaderContext);

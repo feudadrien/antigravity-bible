@@ -75,7 +75,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   onOpenBible,
   onAskPrompt,
 }) => {
-  const { state, toggleSavedItem, isItemSaved, showToast } = useStore();
+  const { state, savedItemIds, toggleSavedItem, showToast } = useStore();
   const [queryInput, setQueryInput] = useState(initialQuery);
   const [activeQuery, setActiveQuery] = useState(initialQuery);
   const [teacher, setTeacher] = useState(initialTeacher || 'All Teachers');
@@ -87,24 +87,63 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
     getCachedBibleTeachingsIndex(),
   );
 
+  // Sync URL-driven initial* props on popstate / history navigation
   useEffect(() => {
+    setQueryInput(initialQuery);
+    setActiveQuery(initialQuery);
+  }, [initialQuery]);
+
+  useEffect(() => {
+    setTeacher(initialTeacher || 'All Teachers');
+  }, [initialTeacher]);
+
+  useEffect(() => {
+    setFormatFilter(initialFormat || 'All');
+  }, [initialFormat]);
+
+  useEffect(() => {
+    setKindFilter(initialKind || 'everything');
+  }, [initialKind]);
+
+  useEffect(() => {
+    setTab(initialTab || 'search');
+  }, [initialTab]);
+
+  // Defer fetching teachings-index.json until an active search is submitted
+  useEffect(() => {
+    if (!activeQuery.trim() || teachingsIndex) return;
     let active = true;
-    if (!teachingsIndex) {
-      loadBibleTeachingsIndex()
-        .then((idx) => {
-          if (active) setTeachingsIndex(idx);
-        })
-        .catch(() => {});
-    }
+    loadBibleTeachingsIndex()
+      .then((idx) => {
+        if (active) setTeachingsIndex(idx);
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
-  }, [teachingsIndex]);
+  }, [activeQuery, teachingsIndex]);
 
   const searchResult = useMemo(
     () => searchExploreCorpus(activeQuery, teacher, teachingsIndex),
     [activeQuery, teacher, teachingsIndex],
   );
+
+  const totalSearchHits =
+    searchResult.moments.length +
+    searchResult.bibleMatches.length +
+    searchResult.lessons.length +
+    searchResult.themes.length;
+
+  const activeKindHits =
+    kindFilter === 'everything'
+      ? totalSearchHits
+      : kindFilter === 'moments'
+        ? searchResult.moments.length
+        : kindFilter === 'bible'
+          ? searchResult.bibleMatches.length
+          : kindFilter === 'lessons'
+            ? searchResult.lessons.length
+            : searchResult.themes.length;
 
   const submitSearch = (q: string) => {
     setQueryInput(q);
@@ -130,16 +169,36 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
     });
   };
 
-  const filteredSermons = ALL_SERMONS.filter((s) => {
-    const teacherOk =
-      teacher === 'All Teachers' || s.teacher.toLowerCase().includes(teacher.toLowerCase());
-    if (!teacherOk) return false;
-    if (formatFilter === '3-Step Lessons Only') return Boolean(s.lessonId);
-    if (formatFilter === 'Path Supplement') return s.kind === 'Path Supplement';
-    if (formatFilter === 'SOM 2026 Stream') return s.kind === 'SOM 2026 Stream';
-    if (formatFilter === 'Faculty Module') return s.kind === 'Faculty Module';
-    return true;
-  });
+  const resetAllFilters = () => {
+    setQueryInput('');
+    setActiveQuery('');
+    setTeacher('All Teachers');
+    setFormatFilter('All');
+    setKindFilter('everything');
+    setTab('search');
+    onUpdateExploreUrl({
+      q: undefined,
+      teacher: 'All Teachers',
+      format: 'All',
+      kind: 'everything',
+      tab: 'search',
+    });
+  };
+
+  const filteredSermons = useMemo(
+    () =>
+      ALL_SERMONS.filter((s) => {
+        const teacherOk =
+          teacher === 'All Teachers' || s.teacher.toLowerCase().includes(teacher.toLowerCase());
+        if (!teacherOk) return false;
+        if (formatFilter === '3-Step Lessons Only') return Boolean(s.lessonId);
+        if (formatFilter === 'Path Supplement') return s.kind === 'Path Supplement';
+        if (formatFilter === 'SOM 2026 Stream') return s.kind === 'SOM 2026 Stream';
+        if (formatFilter === 'Faculty Module') return s.kind === 'Faculty Module';
+        return true;
+      }),
+    [teacher, formatFilter],
+  );
 
   const visibleThemes = showAllThemes ? CURATED_THEMES : CURATED_THEMES.slice(0, 48);
 
@@ -167,7 +226,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
           </p>
         </div>
 
-        <div className="chip-row" role="tablist">
+        <div className="chip-row" role="tablist" aria-label="Explore view tabs">
           <button
             type="button"
             role="tab"
@@ -267,15 +326,17 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
         <div>
           {/* Search Input & Quick Suggestions */}
           <form
+            className="explore-search-row"
             onSubmit={(e) => {
               e.preventDefault();
               submitSearch(queryInput);
             }}
             style={{ display: 'flex', gap: 10, marginBottom: 12 }}
           >
-            <div style={{ position: 'relative', flex: 1 }}>
+            <div style={{ position: 'relative', flex: '1 1 240px' }}>
               <Search
                 size={16}
+                aria-hidden="true"
                 style={{
                   position: 'absolute',
                   left: 14,
@@ -287,8 +348,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
               <input
                 className="input"
                 style={{ paddingLeft: 38 }}
-                aria-label="Ask a question, say what you're facing, or type a verse"
-                placeholder="Ask a question, say what you're facing, or type a verse"
+                aria-label="Search sermons, topics, or verses"
+                placeholder="Search sermons, topics, or verses..."
                 value={queryInput}
                 onChange={(e) => setQueryInput(e.target.value)}
               />
@@ -322,13 +383,14 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
           </div>
 
           {/* All 6 Speakers Filter (including Apostle Arome Osayi) */}
-          <div className="chip-row" style={{ marginBottom: 24 }}>
+          <div className="chip-row" style={{ marginBottom: 24 }} role="group" aria-label="Filter by teacher">
             <span className="eyebrow">Teacher:</span>
             {(['All Teachers', ...ALL_TEACHERS] as string[]).map((t) => (
               <button
                 key={t}
                 type="button"
                 className={`chip ${teacher === t ? 'active' : ''}`}
+                aria-pressed={teacher === t}
                 onClick={() => handleTeacherChange(t)}
               >
                 {t}
@@ -339,6 +401,16 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
           {/* Active Search Results View */}
           {activeQuery.trim() ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+              <div
+                aria-live="polite"
+                className="mono"
+                style={{ fontSize: 12, color: 'var(--muted)' }}
+              >
+                {totalSearchHits} {totalSearchHits === 1 ? 'result' : 'results'} for &ldquo;
+                {activeQuery.trim()}&rdquo;
+                {teacher !== 'All Teachers' ? ` · ${teacher}` : ''}
+              </div>
+
               {searchResult.expandedTerms.length > 0 && (
                 <div className="mono" style={{ fontSize: 12, color: 'var(--muted)' }}>
                   also searching · {searchResult.expandedTerms.join(' · ')}
@@ -365,18 +437,10 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
               )}
 
               {/* Facet Counts */}
-              <div className="chip-row">
+              <div className="chip-row" role="group" aria-label="Filter search results by type">
                 {(
                   [
-                    [
-                      'everything',
-                      `Everything (${
-                        searchResult.moments.length +
-                        searchResult.bibleMatches.length +
-                        searchResult.lessons.length +
-                        searchResult.themes.length
-                      })`,
-                    ],
+                    ['everything', `Everything (${totalSearchHits})`],
                     ['moments', `Video moments (${searchResult.moments.length})`],
                     ['bible', `Bible (${searchResult.bibleMatches.length})`],
                     ['lessons', `Lessons (${searchResult.lessons.length})`],
@@ -387,12 +451,54 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                     key={id}
                     type="button"
                     className={`chip ${kindFilter === id ? 'active' : ''}`}
+                    aria-pressed={kindFilter === id}
                     onClick={() => setKindFilter(id)}
                   >
                     {label}
                   </button>
                 ))}
               </div>
+
+              {activeKindHits === 0 && (
+                <div className="card" style={{ padding: 24, textAlign: 'center' }}>
+                  <h2 style={{ fontSize: 21, marginBottom: 6 }}>
+                    {totalSearchHits === 0
+                      ? `No matches found for "${activeQuery.trim()}"`
+                      : `No ${kindFilter} matched "${activeQuery.trim()}"`}
+                  </h2>
+                  <p style={{ fontSize: 14, color: 'var(--muted)', marginBottom: 14 }}>
+                    {totalSearchHits === 0
+                      ? 'Try broadening your search terms, switching to All Teachers, or asking the RCN Teachers directly.'
+                      : 'Switch back to Everything to view matches in other categories.'}
+                  </p>
+                  <div className="chip-row" style={{ justifyContent: 'center' }}>
+                    {totalSearchHits > 0 && kindFilter !== 'everything' ? (
+                      <button
+                        type="button"
+                        className="btn secondary sm"
+                        onClick={() => setKindFilter('everything')}
+                      >
+                        Show all {totalSearchHits} results
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn secondary sm"
+                        onClick={resetAllFilters}
+                      >
+                        Reset search &amp; filters
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn sm"
+                      onClick={() => onAskPrompt(activeQuery)}
+                    >
+                      Ask Teachers this →
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {(kindFilter === 'everything' || kindFilter === 'bible') &&
                 searchResult.bibleMatches.length > 0 && (
@@ -450,7 +556,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                     <h2 style={{ fontSize: 22, marginBottom: 10 }}>Moments in the teaching</h2>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                       {searchResult.moments.slice(0, 20).map((m) => {
-                        const saved = isItemSaved(m.id);
+                        const saved = savedItemIds.has(m.id);
                         return (
                           <div key={m.id} className="card" style={{ padding: 16 }}>
                             <div
@@ -470,6 +576,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                               <button
                                 type="button"
                                 className={`chip ${saved ? 'gold' : ''}`}
+                                aria-pressed={saved}
                                 onClick={() => {
                                   toggleSavedItem({
                                     id: m.id,
@@ -564,12 +671,24 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                   </section>
                 )}
 
-              <div className="card" style={{ padding: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: 600 }}>Want a synthesized explanation?</span>
-                <button type="button" className="btn sm" onClick={() => onAskPrompt(activeQuery)}>
-                  Ask Teachers this →
-                </button>
-              </div>
+              {activeKindHits > 0 && (
+                <div
+                  className="card"
+                  style={{
+                    padding: 18,
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 10,
+                  }}
+                >
+                  <span style={{ fontWeight: 600 }}>Want a synthesized explanation?</span>
+                  <button type="button" className="btn sm" onClick={() => onAskPrompt(activeQuery)}>
+                    Ask Teachers this →
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             /* Browse Mode */
@@ -635,7 +754,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                   {visibleThemes.map((th) => {
                     const syns = getThemeSynonyms(th);
                     const id = `theme-${th}`;
-                    const saved = isItemSaved(id);
+                    const saved = savedItemIds.has(id);
                     return (
                       <span key={th} className="chip" style={{ gap: 6 }}>
                         <button type="button" onClick={() => submitSearch(th)}>
@@ -649,6 +768,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                         <button
                           type="button"
                           aria-label={`Save theme ${th}`}
+                          aria-pressed={saved}
                           onClick={() =>
                             toggleSavedItem({
                               id,
@@ -692,13 +812,16 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
 
               <section>
                 <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
-                  <h2 style={{ fontSize: 24 }}>All {filteredSermons.length} Sermons &amp; Streams</h2>
-                  <div className="chip-row">
+                  <h2 style={{ fontSize: 24 }} aria-live="polite">
+                    All {filteredSermons.length} Sermons &amp; Streams
+                  </h2>
+                  <div className="chip-row" role="group" aria-label="Filter sermons by format">
                     {FORMAT_OPTIONS.map((f) => (
                       <button
                         key={f}
                         type="button"
                         className={`chip ${formatFilter === f ? 'active' : ''}`}
+                        aria-pressed={formatFilter === f}
                         onClick={() => setFormatFilter(f)}
                       >
                         {f}
@@ -719,24 +842,32 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                         ? 'Open any of the 10 Learning Paths above to study his 49 ordered lessons, or search his teachings across lessons and moments.'
                         : 'Try clearing the active teacher or format filter to see all 69 messages.'}
                     </p>
-                    <button
-                      type="button"
-                      className="btn secondary sm"
-                      onClick={() =>
-                        teacher === 'Arome Osayi'
-                          ? submitSearch('consecration')
-                          : setFormatFilter('All')
-                      }
-                    >
-                      {teacher === 'Arome Osayi'
-                        ? 'Search Arome Osayi teachings'
-                        : 'Reset format filter'}
-                    </button>
+                    <div className="chip-row">
+                      {teacher === 'Arome Osayi' && (
+                        <button
+                          type="button"
+                          className="btn secondary sm"
+                          onClick={() => submitSearch('consecration')}
+                        >
+                          Search Arome Osayi teachings
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="btn secondary sm"
+                        onClick={() => {
+                          setFormatFilter('All');
+                          if (teacher !== 'All Teachers') handleTeacherChange('All Teachers');
+                        }}
+                      >
+                        Reset filters
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <div className="paths-grid">
                     {filteredSermons.map((s) => {
-                      const saved = isItemSaved(`sermon-${s.videoId}`);
+                      const saved = savedItemIds.has(`sermon-${s.videoId}`);
                       return (
                         <div key={s.videoId} className="card" style={{ padding: 18 }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
@@ -747,7 +878,9 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                               <span className="pill-badge">{s.kind}</span>
                               <button
                                 type="button"
+                                className="icon-action-btn"
                                 aria-label={`Star sermon ${s.title}`}
+                                aria-pressed={saved}
                                 onClick={() => {
                                   toggleSavedItem({
                                     id: `sermon-${s.videoId}`,

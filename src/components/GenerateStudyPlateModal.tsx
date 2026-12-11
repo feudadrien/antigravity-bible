@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
   Cloud,
@@ -19,6 +19,7 @@ import type {
   StudyPlateFinish,
   StudyPlateFormat,
 } from '../data/types';
+import { useModalDialog } from '../hooks/useModalDialog';
 import { formatPassageRef, getDailyVisualQuota } from '../services/bibleVisualizerAi';
 import { ensureFirebaseAiReady, type LiveAiStatus } from '../services/firebaseAi';
 import {
@@ -110,14 +111,24 @@ export const GenerateStudyPlateModal: React.FC<GenerateStudyPlateModalProps> = (
     void ensureFirebaseAiReady().then(setAiStatus);
   }, [open, bookSlug, chapter, initialVerse, initialFocus, minV, maxV, verses]);
 
+  const titleId = useId();
+  const dialogRef = useModalDialog(open, () => {
+    if (!generating) onClose();
+  });
+
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !generating) onClose();
+    if (!open) {
+      abortRef.current?.abort();
+      abortRef.current = null;
+    }
+  }, [open]);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+      abortRef.current = null;
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, generating, onClose]);
+  }, []);
 
   if (!open) return null;
 
@@ -186,14 +197,17 @@ export const GenerateStudyPlateModal: React.FC<GenerateStudyPlateModalProps> = (
   return (
     <div
       className="modal-backdrop"
+      role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget && !generating) onClose();
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label={`Illustrate ${passageRef}`}
+        aria-labelledby={titleId}
         className="rcn-dialog-panel rcn-dialog-panel--wide"
         data-testid="generate-study-plate-modal"
       >
@@ -205,7 +219,9 @@ export const GenerateStudyPlateModal: React.FC<GenerateStudyPlateModalProps> = (
                 <Cloud size={11} /> Shared Library
               </span>
             </div>
-            <h3 style={{ fontSize: 22, lineHeight: 1.2 }}>Illustrate {passageRef}</h3>
+            <h2 id={titleId} style={{ fontSize: 22, lineHeight: 1.2 }}>
+              Illustrate {passageRef}
+            </h2>
           </div>
           <button
             type="button"
@@ -420,24 +436,36 @@ export const GenerateStudyPlateModal: React.FC<GenerateStudyPlateModalProps> = (
 
           {/* Live Staged Progress */}
           {generating && progress && (
-            <div className="card" style={{ padding: 14, borderColor: 'var(--primary)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <Loader2 size={18} className="spin-icon" color="var(--primary)" />
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 13.5, fontWeight: 600 }}>{progress.message}</div>
-                  <div className="progress-track" style={{ marginTop: 8, height: 6 }}>
-                    <div
-                      className="progress-fill"
-                      style={{
-                        width: `${Math.round((progress.step / Math.max(1, progress.totalSteps)) * 100)}%`,
-                      }}
-                    />
+            <div
+              className="card"
+              aria-live="polite"
+              style={{ padding: 14, borderColor: 'var(--primary)' }}
+            >
+              {(() => {
+                const pct = Math.round((progress.step / Math.max(1, progress.totalSteps)) * 100);
+                return (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <Loader2 size={18} className="spin-icon" color="var(--primary)" />
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: 13.5, fontWeight: 600 }}>{progress.message}</div>
+                      <div
+                        className="progress-bar-track"
+                        role="progressbar"
+                        aria-label={progress.message}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={pct}
+                        style={{ marginTop: 8, height: 6 }}
+                      >
+                        <div className="progress-bar-fill" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                    <span className="mono" style={{ fontSize: 11.5, color: 'var(--muted)' }}>
+                      {progress.step}/{progress.totalSteps}
+                    </span>
                   </div>
-                </div>
-                <span className="mono" style={{ fontSize: 11.5, color: 'var(--muted)' }}>
-                  {progress.step}/{progress.totalSteps}
-                </span>
-              </div>
+                );
+              })()}
             </div>
           )}
 
@@ -447,7 +475,7 @@ export const GenerateStudyPlateModal: React.FC<GenerateStudyPlateModalProps> = (
               style={{
                 padding: '10px 14px',
                 borderRadius: 'var(--radius-sm)',
-                background: 'rgba(155, 59, 59, 0.08)',
+                background: 'var(--bad-soft)',
                 border: '1px solid var(--bad)',
                 color: 'var(--bad)',
                 fontSize: 13,

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LEARNING_PATHS } from '../data';
@@ -75,7 +75,7 @@ describe('Store, Guided Locks Consistency & Certificates', () => {
     expect(screen.getByRole('button', { name: /Start Core Lesson 01/i })).toBeInTheDocument();
   });
 
-  it('unlocks a real Certificate when all core lessons of Path 1 are completed and round-trips JSON backup', () => {
+  it('unlocks a real Certificate when all core lessons of Path 1 are completed and round-trips JSON backup', async () => {
     let storeApi!: ReturnType<typeof useStore>;
     const Probe: React.FC = () => {
       storeApi = useStore();
@@ -89,12 +89,17 @@ describe('Store, Guided Locks Consistency & Certificates', () => {
     );
 
     const path1 = LEARNING_PATHS[0];
+    let lastEarned: ReturnType<typeof storeApi.completeLesson> = [];
     for (const cl of path1.coreLessons) {
       fireEvent.click(document.createElement('button'));
       React.act(() => {
-        storeApi.completeLesson(cl.id, `Applied ${cl.title}`);
+        lastEarned = storeApi.completeLesson(cl.id, `Applied ${cl.title}`);
       });
     }
+
+    // Regression: completeLesson() returns newlyEarned certificates synchronously under React 19
+    expect(lastEarned).toHaveLength(1);
+    expect(lastEarned[0].targetId).toBe(path1.id);
 
     expect(storeApi.state.certificates).toHaveLength(1);
     expect(storeApi.state.certificates[0].targetId).toBe(path1.id);
@@ -110,6 +115,73 @@ describe('Store, Guided Locks Consistency & Certificates', () => {
       expect(storeApi.importJsonBackup(backup)).toBe(true);
     });
     expect(storeApi.state.certificates).toHaveLength(1);
-    expect(localStorage.getItem(STORAGE_KEY)).toContain(path1.id);
+    await waitFor(() => {
+      expect(localStorage.getItem(STORAGE_KEY)).toContain(path1.id);
+    });
+  });
+
+  it('does not award points or mark devotion complete on draft save, then awards +15 pts when marked complete', () => {
+    let storeApi!: ReturnType<typeof useStore>;
+    const Probe: React.FC = () => {
+      storeApi = useStore();
+      return null;
+    };
+
+    render(
+      <StoreProvider>
+        <Probe />
+      </StoreProvider>,
+    );
+
+    const iso = '2026-12-11';
+    React.act(() => {
+      storeApi.saveDevotionReflection(iso, 'Walking in the Spirit', 'Work-in-progress draft', false);
+    });
+
+    expect(storeApi.state.points).toBe(0);
+    expect(storeApi.state.completedDevotions[iso]?.completed).toBe(false);
+    expect(storeApi.state.completedDevotions[iso]?.reflection).toBe('Work-in-progress draft');
+
+    React.act(() => {
+      storeApi.saveDevotionReflection(iso, 'Walking in the Spirit', 'Final prayer & reflection', true);
+    });
+
+    expect(storeApi.state.points).toBe(15);
+    expect(storeApi.state.completedDevotions[iso]?.completed).toBe(true);
+    expect(storeApi.state.completedDevotions[iso]?.reflection).toBe('Final prayer & reflection');
+  });
+
+  it('strips bibleBrainApiKey in exportJsonBackup() and rejects non-object JSON arrays in importJsonBackup("[]") without wiping state', () => {
+    let storeApi!: ReturnType<typeof useStore>;
+    const Probe: React.FC = () => {
+      storeApi = useStore();
+      return null;
+    };
+
+    render(
+      <StoreProvider>
+        <Probe />
+      </StoreProvider>,
+    );
+
+    React.act(() => {
+      storeApi.setAudioPreferences({ bibleBrainApiKey: 'secret-bb-key-999' });
+      storeApi.saveDevotionReflection('2026-12-11', 'Daily Word', 'Completed reflection', true);
+    });
+    expect(storeApi.state.audioPreferences.bibleBrainApiKey).toBe('secret-bb-key-999');
+    expect(storeApi.state.points).toBe(15);
+
+    const exported = storeApi.exportJsonBackup();
+    expect(exported).not.toContain('secret-bb-key-999');
+    const parsed = JSON.parse(exported) as typeof DEFAULT_STATE;
+    expect(parsed.audioPreferences.bibleBrainApiKey).toBe('');
+
+    let importResult = true;
+    React.act(() => {
+      importResult = storeApi.importJsonBackup('[]');
+    });
+    expect(importResult).toBe(false);
+    expect(storeApi.state.points).toBe(15);
+    expect(storeApi.state.audioPreferences.bibleBrainApiKey).toBe('secret-bb-key-999');
   });
 });

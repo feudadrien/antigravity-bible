@@ -1,5 +1,14 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { LEARNING_PATHS, SOM_MODULES, getLessonById } from '../data';
+import { mediaKeyForPlate } from '../data/mediaKeys';
 import type {
   AudioPlaybackBookmark,
   AudioReaderPreferences,
@@ -20,7 +29,6 @@ import type {
   ThemeMode,
   VerseNote,
 } from '../data/types';
-import { mediaKeyForPlate } from '../services/sharedStudyPlateStore';
 import {
   clearAllAudioBlobs,
   clearAllVisualBlobs,
@@ -41,6 +49,7 @@ export interface DevotionCompletion {
   completedAt: string;
   reflection: string;
   title?: string;
+  completed?: boolean;
 }
 
 export interface PersistedState {
@@ -102,7 +111,7 @@ export const DEFAULT_STATE: PersistedState = {
   playerMode: 'inline',
   guidedLocksEnabled: true,
   showTeachings: true,
-  showWordStudy: true,
+  showWordStudy: false,
   showStudyVisuals: true,
   bibleFontSize: 'md',
   bibleLayout: 'verse',
@@ -179,60 +188,167 @@ const LEGACY_HL_MAP: Record<string, HighlightCategory> = {
   study: 'study',
 };
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
 export function migrateState(raw: unknown): PersistedState {
-  if (!raw || typeof raw !== 'object') return DEFAULT_STATE;
-  const obj = raw as Record<string, unknown>;
+  if (!isPlainObject(raw)) return DEFAULT_STATE;
+  const obj = raw;
   const themeMode: ThemeMode =
     obj.themeMode === 'light' || obj.themeMode === 'dark' || obj.themeMode === 'system'
       ? obj.themeMode
       : 'system';
   const playerMode: PlayerMode =
     obj.playerMode === 'top' || obj.playerMode === 'inline' ? obj.playerMode : 'inline';
+  const bibleFontSize: BibleFontSize =
+    obj.bibleFontSize === 'sm' || obj.bibleFontSize === 'md' || obj.bibleFontSize === 'lg'
+      ? obj.bibleFontSize
+      : DEFAULT_STATE.bibleFontSize;
+  const bibleLayout: BibleLayoutMode =
+    obj.bibleLayout === 'verse' || obj.bibleLayout === 'paragraph'
+      ? obj.bibleLayout
+      : DEFAULT_STATE.bibleLayout;
 
-  const rawHl = (obj.bibleHighlights ?? {}) as Record<string, string>;
+  const rawHl = isPlainObject(obj.bibleHighlights) ? obj.bibleHighlights : {};
   const bibleHighlights: Record<string, HighlightCategory> = {};
   for (const [k, v] of Object.entries(rawHl)) {
-    bibleHighlights[k] = LEGACY_HL_MAP[v] ?? 'promises';
+    if (typeof v === 'string') {
+      bibleHighlights[k] = LEGACY_HL_MAP[v] ?? 'promises';
+    }
   }
+
+  const rawDevotions = isPlainObject(obj.completedDevotions) ? obj.completedDevotions : {};
+  const completedDevotions: Record<string, DevotionCompletion> = {};
+  for (const [iso, entry] of Object.entries(rawDevotions)) {
+    if (!isPlainObject(entry)) continue;
+    completedDevotions[iso] = {
+      completedAt: typeof entry.completedAt === 'string' ? entry.completedAt : '',
+      reflection: typeof entry.reflection === 'string' ? entry.reflection : '',
+      title: typeof entry.title === 'string' ? entry.title : undefined,
+      // Legacy entries persisted before the `completed` flag existed represent completed devotions.
+      completed: typeof entry.completed === 'boolean' ? entry.completed : true,
+    };
+  }
+
+  const rawQuizStats = isPlainObject(obj.quizStats) ? obj.quizStats : {};
+  const firstTryCorrect =
+    typeof rawQuizStats.firstTryCorrect === 'number' &&
+    Number.isFinite(rawQuizStats.firstTryCorrect) &&
+    rawQuizStats.firstTryCorrect >= 0
+      ? Math.floor(rawQuizStats.firstTryCorrect)
+      : 0;
+  const firstTryTotal =
+    typeof rawQuizStats.firstTryTotal === 'number' &&
+    Number.isFinite(rawQuizStats.firstTryTotal) &&
+    rawQuizStats.firstTryTotal >= 0
+      ? Math.floor(rawQuizStats.firstTryTotal)
+      : 0;
+
+  const rawVerseNotes = isPlainObject(obj.verseNotes) ? obj.verseNotes : {};
+  const verseNotes: Record<string, VerseNote> = {};
+  for (const [k, v] of Object.entries(rawVerseNotes)) {
+    if (isPlainObject(v) && typeof v.text === 'string') {
+      verseNotes[k] = v as unknown as VerseNote;
+    }
+  }
+
+  const rawQuizProgress = isPlainObject(obj.quizProgress) ? obj.quizProgress : {};
+  const quizProgress: QuizProgressMap = {};
+  for (const [lessonId, qp] of Object.entries(rawQuizProgress)) {
+    if (!isPlainObject(qp)) continue;
+    quizProgress[lessonId] = {
+      answeredCorrect: Array.isArray(qp.answeredCorrect)
+        ? qp.answeredCorrect.filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
+        : [],
+      wrongAttempts: isPlainObject(qp.wrongAttempts)
+        ? (qp.wrongAttempts as Record<number, number[]>)
+        : {},
+    };
+  }
+
+  const points =
+    typeof obj.points === 'number' && Number.isFinite(obj.points) && obj.points >= 0
+      ? Math.floor(obj.points)
+      : DEFAULT_STATE.points;
+  const studyMinutes =
+    typeof obj.studyMinutes === 'number' &&
+    Number.isFinite(obj.studyMinutes) &&
+    obj.studyMinutes >= 0
+      ? Math.floor(obj.studyMinutes)
+      : DEFAULT_STATE.studyMinutes;
 
   return {
     ...DEFAULT_STATE,
-    ...(obj as Partial<PersistedState>),
     version: 2,
     themeMode,
     playerMode,
+    guidedLocksEnabled:
+      typeof obj.guidedLocksEnabled === 'boolean'
+        ? obj.guidedLocksEnabled
+        : DEFAULT_STATE.guidedLocksEnabled,
+    showTeachings:
+      typeof obj.showTeachings === 'boolean' ? obj.showTeachings : DEFAULT_STATE.showTeachings,
+    showWordStudy:
+      typeof obj.showWordStudy === 'boolean' ? obj.showWordStudy : DEFAULT_STATE.showWordStudy,
+    showStudyVisuals:
+      typeof obj.showStudyVisuals === 'boolean'
+        ? obj.showStudyVisuals
+        : DEFAULT_STATE.showStudyVisuals,
+    bibleFontSize,
+    bibleLayout,
+    liveAiEnabled:
+      typeof obj.liveAiEnabled === 'boolean' ? obj.liveAiEnabled : DEFAULT_STATE.liveAiEnabled,
+    telemetryEnabled:
+      typeof obj.telemetryEnabled === 'boolean'
+        ? obj.telemetryEnabled
+        : DEFAULT_STATE.telemetryEnabled,
+    learnerName:
+      typeof obj.learnerName === 'string' && obj.learnerName.trim()
+        ? obj.learnerName
+        : DEFAULT_STATE.learnerName,
+    points,
+    studyMinutes,
     bibleHighlights,
-    phraseHighlights: Array.isArray(obj.phraseHighlights) ? (obj.phraseHighlights as PhraseHighlight[]) : [],
-    verseNotes:
-      obj.verseNotes && typeof obj.verseNotes === 'object'
-        ? (obj.verseNotes as Record<string, VerseNote>)
-        : {},
+    completedDevotions,
+    quizProgress,
+    quizStats: { firstTryCorrect, firstTryTotal },
+    phraseHighlights: Array.isArray(obj.phraseHighlights)
+      ? (obj.phraseHighlights as PhraseHighlight[])
+      : [],
+    verseNotes,
     missedQuestions: Array.isArray(obj.missedQuestions)
       ? (obj.missedQuestions as MissedQuestionRecord[])
       : [],
     certificates: Array.isArray(obj.certificates)
       ? (obj.certificates as CertificateRecord[])
       : [],
-    completedLessons: Array.isArray(obj.completedLessons) ? (obj.completedLessons as string[]) : [],
-    studyDates: Array.isArray(obj.studyDates) ? (obj.studyDates as string[]) : [],
+    completedLessons: Array.isArray(obj.completedLessons)
+      ? obj.completedLessons.filter((x): x is string => typeof x === 'string')
+      : [],
+    studyDates: Array.isArray(obj.studyDates)
+      ? obj.studyDates.filter((x): x is string => typeof x === 'string')
+      : [],
     savedItems: Array.isArray(obj.savedItems) ? (obj.savedItems as SavedItem[]) : [],
-    unlockedPaths: Array.isArray(obj.unlockedPaths) ? (obj.unlockedPaths as string[]) : [],
+    unlockedPaths: Array.isArray(obj.unlockedPaths)
+      ? obj.unlockedPaths.filter((x): x is string => typeof x === 'string')
+      : [],
     journalEntries: Array.isArray(obj.journalEntries) ? (obj.journalEntries as JournalEntry[]) : [],
     savedVisuals: Array.isArray(obj.savedVisuals) ? (obj.savedVisuals as SavedBibleVisual[]) : [],
     customStudyResources: Array.isArray(obj.customStudyResources)
       ? (obj.customStudyResources as CustomStudyResourceRecord[])
       : [],
     chatSessions: Array.isArray(obj.chatSessions) ? (obj.chatSessions as ChatSession[]) : [],
+    activeChatId: typeof obj.activeChatId === 'string' ? obj.activeChatId : null,
     audioPreferences: {
       ...DEFAULT_AUDIO_PREFERENCES,
-      ...(obj.audioPreferences && typeof obj.audioPreferences === 'object'
+      ...(isPlainObject(obj.audioPreferences)
         ? (obj.audioPreferences as Partial<AudioReaderPreferences>)
         : {}),
     },
-    audioPlaybackBookmark:
-      obj.audioPlaybackBookmark && typeof obj.audioPlaybackBookmark === 'object'
-        ? (obj.audioPlaybackBookmark as AudioPlaybackBookmark)
-        : null,
+    audioPlaybackBookmark: isPlainObject(obj.audioPlaybackBookmark)
+      ? (obj.audioPlaybackBookmark as unknown as AudioPlaybackBookmark)
+      : null,
   };
 }
 
@@ -417,6 +533,7 @@ interface StoreContextValue {
   updateJournalEntry: (id: string, body: string, title?: string) => void;
   deleteJournalEntry: (id: string) => void;
   toggleSavedItem: (item: Omit<SavedItem, 'savedAt'>) => void;
+  savedItemIds: Set<string>;
   isItemSaved: (id: string) => boolean;
   createChatSession: (teacherScope?: string, title?: string) => string;
   selectChatSession: (id: string) => void;
@@ -435,8 +552,40 @@ const StoreContext = createContext<StoreContextValue | null>(null);
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<PersistedState>(loadInitialState);
+  const stateRef = useRef<PersistedState>(state);
+  stateRef.current = state;
+
   const [systemDark, setSystemDark] = useState<boolean>(resolveSystemDark);
   const [toast, setToast] = useState<string | null>(null);
+  const saveTimerRef = useRef<number | null>(null);
+  const pendingSaveRef = useRef(false);
+  const skipNextSaveRef = useRef(true);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+  }, []);
+
+  const persistStateNow = useCallback(
+    (snapshot: PersistedState) => {
+      pendingSaveRef.current = false;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+      } catch (err) {
+        const isQuota =
+          err instanceof DOMException &&
+          (err.name === 'QuotaExceededError' ||
+            err.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+            err.code === 22 ||
+            err.code === 1014);
+        showToast(
+          isQuota
+            ? 'Local storage is full — export a backup or remove old visuals to save changes.'
+            : 'Could not save study progress to local storage.',
+        );
+      }
+    },
+    [showToast],
+  );
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -453,16 +602,81 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     document.documentElement.dataset.theme = resolvedTheme;
   }, [resolvedTheme]);
 
+  // Debounced localStorage persistence (600ms) with flush on pagehide / visibilitychange
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // ignore storage quota failures gracefully
+    if (skipNextSaveRef.current) {
+      skipNextSaveRef.current = false;
+      return;
     }
-  }, [state]);
+    pendingSaveRef.current = true;
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+    }
+    saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = null;
+      persistStateNow(stateRef.current);
+    }, 600);
+  }, [state, persistStateNow]);
 
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const flush = () => {
+      if (!pendingSaveRef.current) return;
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      persistStateNow(stateRef.current);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flush();
+      }
+    };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      if (pendingSaveRef.current) {
+        persistStateNow(stateRef.current);
+      }
+    };
+  }, [persistStateNow]);
+
+  // Cross-tab localStorage synchronization
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY) return;
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      pendingSaveRef.current = false;
+      if (e.newValue === null) {
+        skipNextSaveRef.current = true;
+        stateRef.current = DEFAULT_STATE;
+        setState(DEFAULT_STATE);
+        return;
+      }
+      try {
+        const parsed = JSON.parse(e.newValue);
+        if (!isPlainObject(parsed)) return;
+        const migrated = migrateState(parsed);
+        skipNextSaveRef.current = true;
+        stateRef.current = migrated;
+        setState(migrated);
+      } catch {
+        // ignore malformed cross-tab payload
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   useEffect(() => {
@@ -627,63 +841,63 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const completeLesson = useCallback(
     (lessonId: string, reflectionText: string): CertificateRecord[] => {
-      let earnedNow: CertificateRecord[] = [];
-      setState((prev) => {
-        const lesson = getLessonById(lessonId);
-        const alreadyDone = prev.completedLessons.includes(lessonId);
-        const today = todayIsoDate();
-        const studyDates = prev.studyDates.includes(today)
-          ? prev.studyDates
-          : [...prev.studyDates, today];
-        const completedLessons = alreadyDone
-          ? prev.completedLessons
-          : [...prev.completedLessons, lessonId];
-        const points = alreadyDone ? prev.points : prev.points + 50;
-        const studyMinutes = alreadyDone
-          ? prev.studyMinutes
-          : prev.studyMinutes + (lesson?.minutes || 10);
+      const prev = stateRef.current;
+      const lesson = getLessonById(lessonId);
+      const alreadyDone = prev.completedLessons.includes(lessonId);
+      const today = todayIsoDate();
+      const studyDates = prev.studyDates.includes(today)
+        ? prev.studyDates
+        : [...prev.studyDates, today];
+      const completedLessons = alreadyDone
+        ? prev.completedLessons
+        : [...prev.completedLessons, lessonId];
+      const points = alreadyDone ? prev.points : prev.points + 50;
+      const studyMinutes = alreadyDone
+        ? prev.studyMinutes
+        : prev.studyMinutes + (lesson?.minutes || 10);
 
-        const trimmed = reflectionText.trim();
-        const now = new Date().toISOString();
-        const entryId = `lesson-${lessonId}`;
-        const existingIdx = prev.journalEntries.findIndex((j) => j.id === entryId);
-        const bodyText =
-          trimmed ||
-          (lesson ? `Completed "${lesson.apply.chargeTitle}" — affirmed and applied.` : 'Lesson completed.');
+      const trimmed = reflectionText.trim();
+      const now = new Date().toISOString();
+      const entryId = `lesson-${lessonId}`;
+      const existingIdx = prev.journalEntries.findIndex((j) => j.id === entryId);
+      const bodyText =
+        trimmed ||
+        (lesson ? `Completed "${lesson.apply.chargeTitle}" — affirmed and applied.` : 'Lesson completed.');
 
-        const nextEntry: JournalEntry = {
-          id: entryId,
-          type: 'lesson',
-          title: lesson ? `${lesson.shortTitle || lesson.title} · ${lesson.apply.chargeTitle}` : lessonId,
-          subtitle: lesson?.teacherFull || 'RCN Academy',
-          body: bodyText,
-          lessonId,
-          pathId: lesson?.pathId,
-          createdAt: existingIdx >= 0 ? prev.journalEntries[existingIdx].createdAt : now,
-          updatedAt: now,
-        };
+      const nextEntry: JournalEntry = {
+        id: entryId,
+        type: 'lesson',
+        title: lesson ? `${lesson.shortTitle || lesson.title} · ${lesson.apply.chargeTitle}` : lessonId,
+        subtitle: lesson?.teacherFull || 'RCN Academy',
+        body: bodyText,
+        lessonId,
+        pathId: lesson?.pathId,
+        createdAt: existingIdx >= 0 ? prev.journalEntries[existingIdx].createdAt : now,
+        updatedAt: now,
+      };
 
-        const journalEntries =
-          existingIdx >= 0
-            ? prev.journalEntries.map((j, idx) => (idx === existingIdx ? nextEntry : j))
-            : [nextEntry, ...prev.journalEntries];
+      const journalEntries =
+        existingIdx >= 0
+          ? prev.journalEntries.map((j, idx) => (idx === existingIdx ? nextEntry : j))
+          : [nextEntry, ...prev.journalEntries];
 
-        const draft: PersistedState = {
-          ...prev,
-          studyDates,
-          completedLessons,
-          points,
-          studyMinutes,
-          journalEntries,
-        };
-        const synced = syncCertificates(draft);
-        earnedNow = synced.newlyEarned;
-        return {
-          ...draft,
-          certificates: synced.certificates,
-        };
-      });
-      return earnedNow;
+      const draft: PersistedState = {
+        ...prev,
+        studyDates,
+        completedLessons,
+        points,
+        studyMinutes,
+        journalEntries,
+      };
+      const synced = syncCertificates(draft);
+      const nextState: PersistedState = {
+        ...draft,
+        certificates: synced.certificates,
+      };
+
+      stateRef.current = nextState;
+      setState(nextState);
+      return synced.newlyEarned;
     },
     [],
   );
@@ -692,12 +906,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     (isoDate: string, title: string, reflection: string, markComplete = false) => {
       setState((prev) => {
         const prevDev = prev.completedDevotions[isoDate];
+        const wasCompleted = Boolean(prevDev?.completed);
+        const isNowCompleted = markComplete || wasCompleted;
+        const firstComplete = markComplete && !wasCompleted;
         const today = todayIsoDate();
         const studyDates =
-          markComplete && !prev.studyDates.includes(today)
+          firstComplete && !prev.studyDates.includes(today)
             ? [...prev.studyDates, today]
             : prev.studyDates;
-        const firstComplete = markComplete && !prevDev;
         const points = firstComplete ? prev.points + 15 : prev.points;
         const studyMinutes = firstComplete ? prev.studyMinutes + 3 : prev.studyMinutes;
         const now = new Date().toISOString();
@@ -705,9 +921,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const completedDevotions = {
           ...prev.completedDevotions,
           [isoDate]: {
-            completedAt: prevDev?.completedAt || now,
+            completedAt: firstComplete
+              ? now
+              : prevDev?.completedAt || (markComplete ? now : ''),
             reflection,
             title,
+            completed: isNowCompleted,
           },
         };
 
@@ -962,9 +1181,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
   }, []);
 
-  const isItemSaved = useCallback(
-    (id: string) => state.savedItems.some((s) => s.id === id),
+  const savedItemIds = useMemo(
+    () => new Set(state.savedItems.map((s) => s.id)),
     [state.savedItems],
+  );
+
+  const isItemSaved = useCallback(
+    (id: string) => savedItemIds.has(id),
+    [savedItemIds],
   );
 
   const createChatSession = useCallback((teacherScope = 'All Teachers', title = 'New study chat') => {
@@ -1073,13 +1297,24 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [],
   );
 
-  const exportJsonBackup = useCallback(() => JSON.stringify(state, null, 2), [state]);
+  const exportJsonBackup = useCallback(() => {
+    const current = stateRef.current;
+    const sanitized: PersistedState = {
+      ...current,
+      audioPreferences: {
+        ...current.audioPreferences,
+        bibleBrainApiKey: '',
+      },
+    };
+    return JSON.stringify(sanitized, null, 2);
+  }, []);
 
   const importJsonBackup = useCallback((jsonText: string): boolean => {
     try {
       const parsed = JSON.parse(jsonText);
-      if (!parsed || typeof parsed !== 'object') return false;
+      if (!isPlainObject(parsed)) return false;
       const migrated = migrateState(parsed);
+      stateRef.current = migrated;
       setState(migrated);
       return true;
     } catch {
@@ -1087,7 +1322,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, []);
 
-  const exportMarkdown = useCallback(() => buildMarkdownExport(state), [state]);
+  const exportMarkdown = useCallback(() => buildMarkdownExport(stateRef.current), []);
 
   const setAudioPreferences = useCallback((patch: Partial<AudioReaderPreferences>) => {
     setState((prev) => ({
@@ -1108,6 +1343,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const resetProgress = useCallback(() => {
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    pendingSaveRef.current = false;
+    skipNextSaveRef.current = true;
+    stateRef.current = DEFAULT_STATE;
     setState(DEFAULT_STATE);
     try {
       localStorage.removeItem(STORAGE_KEY);
@@ -1118,54 +1360,106 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     void clearAllAudioBlobs();
   }, []);
 
-  const value: StoreContextValue = {
-    state,
-    resolvedTheme,
-    streakDays,
-    toast,
-    showToast,
-    setThemeMode,
-    setPlayerMode,
-    toggleGuidedLocks,
-    unlockPathPreview,
-    setBiblePreferences,
-    setLiveAiEnabled,
-    setTelemetryEnabled,
-    setAudioPreferences,
-    setAudioPlaybackBookmark,
-    setLearnerName,
-    recordQuizAttempt,
-    dismissMissedQuestion,
-    completeLesson,
-    saveDevotionReflection,
-    setVerseHighlight,
-    addPhraseHighlight,
-    removePhraseHighlight,
-    saveVerseNote,
-    deleteVerseNote,
-    saveBibleVisual,
-    deleteBibleVisual,
-    saveCustomStudyResource,
-    mergeSharedStudyResources,
-    updateCustomStudyResourceHotspots,
-    deleteCustomStudyResource,
-    addJournalNote,
-    updateJournalEntry,
-    deleteJournalEntry,
-    toggleSavedItem,
-    isItemSaved,
-    createChatSession,
-    selectChatSession,
-    renameChatSession,
-    deleteChatSession,
-    clearAllChats,
-    appendChatMessages,
-    updateLastAssistantMessage,
-    exportJsonBackup,
-    importJsonBackup,
-    exportMarkdown,
-    resetProgress,
-  };
+  const value: StoreContextValue = useMemo(
+    () => ({
+      state,
+      resolvedTheme,
+      streakDays,
+      toast,
+      showToast,
+      setThemeMode,
+      setPlayerMode,
+      toggleGuidedLocks,
+      unlockPathPreview,
+      setBiblePreferences,
+      setLiveAiEnabled,
+      setTelemetryEnabled,
+      setAudioPreferences,
+      setAudioPlaybackBookmark,
+      setLearnerName,
+      recordQuizAttempt,
+      dismissMissedQuestion,
+      completeLesson,
+      saveDevotionReflection,
+      setVerseHighlight,
+      addPhraseHighlight,
+      removePhraseHighlight,
+      saveVerseNote,
+      deleteVerseNote,
+      saveBibleVisual,
+      deleteBibleVisual,
+      saveCustomStudyResource,
+      mergeSharedStudyResources,
+      updateCustomStudyResourceHotspots,
+      deleteCustomStudyResource,
+      addJournalNote,
+      updateJournalEntry,
+      deleteJournalEntry,
+      toggleSavedItem,
+      savedItemIds,
+      isItemSaved,
+      createChatSession,
+      selectChatSession,
+      renameChatSession,
+      deleteChatSession,
+      clearAllChats,
+      appendChatMessages,
+      updateLastAssistantMessage,
+      exportJsonBackup,
+      importJsonBackup,
+      exportMarkdown,
+      resetProgress,
+    }),
+    [
+      state,
+      resolvedTheme,
+      streakDays,
+      toast,
+      showToast,
+      setThemeMode,
+      setPlayerMode,
+      toggleGuidedLocks,
+      unlockPathPreview,
+      setBiblePreferences,
+      setLiveAiEnabled,
+      setTelemetryEnabled,
+      setAudioPreferences,
+      setAudioPlaybackBookmark,
+      setLearnerName,
+      recordQuizAttempt,
+      dismissMissedQuestion,
+      completeLesson,
+      saveDevotionReflection,
+      setVerseHighlight,
+      addPhraseHighlight,
+      removePhraseHighlight,
+      saveVerseNote,
+      deleteVerseNote,
+      saveBibleVisual,
+      deleteBibleVisual,
+      saveCustomStudyResource,
+      mergeSharedStudyResources,
+      updateCustomStudyResourceHotspots,
+      deleteCustomStudyResource,
+      addJournalNote,
+      updateJournalEntry,
+      deleteJournalEntry,
+      toggleSavedItem,
+      savedItemIds,
+      isItemSaved,
+      createChatSession,
+      selectChatSession,
+      renameChatSession,
+      deleteChatSession,
+      clearAllChats,
+      appendChatMessages,
+      updateLastAssistantMessage,
+      exportJsonBackup,
+      importJsonBackup,
+      exportMarkdown,
+      resetProgress,
+    ],
+  );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 };

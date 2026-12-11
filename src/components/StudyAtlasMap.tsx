@@ -517,13 +517,15 @@ export const StudyAtlasMap: React.FC<StudyAtlasMapProps> = ({
   const project = useMemo(() => {
     const lonSpan = Math.max(0.25, maxLon - minLon);
     const latSpan = Math.max(0.25, maxLat - minLat);
+    const bottomPad = 48;
+    const usableH = svgH - bottomPad;
     const scaleX = svgW / (lonSpan * cosLat);
-    const scaleY = svgH / latSpan;
+    const scaleY = usableH / latSpan;
     const scale = Math.min(scaleX, scaleY);
     const usedW = lonSpan * cosLat * scale;
     const usedH = latSpan * scale;
     const offsetX = (svgW - usedW) / 2;
-    const offsetY = (svgH - usedH) / 2;
+    const offsetY = (usableH - usedH) / 2;
 
     return (lon: number, lat: number): [number, number] => {
       const x = offsetX + (lon - minLon) * cosLat * scale;
@@ -683,9 +685,28 @@ export const StudyAtlasMap: React.FC<StudyAtlasMapProps> = ({
   };
 
   const handleWheel = (e: React.WheelEvent<SVGSVGElement>) => {
+    if (!e.ctrlKey && !e.metaKey) return;
     e.preventDefault();
     const factor = e.deltaY < 0 ? 1.18 : 0.85;
     setZoom((z) => Math.min(4, Math.max(1, Number((z * factor).toFixed(2)))));
+  };
+
+  const handleSvgKeyDown = (e: React.KeyboardEvent<SVGSVGElement>) => {
+    if ((e.target as HTMLElement).closest('[data-map-pin="true"]')) return;
+    const step = e.shiftKey ? 80 : 32;
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setPan((p) => ({ x: p.x + step, y: p.y }));
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setPan((p) => ({ x: p.x - step, y: p.y }));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setPan((p) => ({ x: p.x, y: p.y + step }));
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setPan((p) => ({ x: p.x, y: p.y - step }));
+    }
   };
 
   return (
@@ -732,14 +753,17 @@ export const StudyAtlasMap: React.FC<StudyAtlasMapProps> = ({
         <svg
           viewBox={`0 0 ${svgW} ${svgH}`}
           className={`atlas-svg ${dragging ? 'is-dragging' : ''}`}
-          role="img"
-          aria-label={`Interactive Biblical Study Map: ${config.era}`}
+          role="region"
+          tabIndex={0}
+          aria-label={`Interactive Biblical Study Map: ${config.era}. Use Arrow keys to pan, Ctrl+scroll or buttons to zoom.`}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerLeave={handlePointerUp}
           onWheel={handleWheel}
+          onKeyDown={handleSvgKeyDown}
         >
+          <title>{`Interactive Biblical Study Map: ${config.era}`}</title>
           <defs>
             <linearGradient id="atlas-land-grad" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stopColor="#F2EBDC" />
@@ -828,7 +852,7 @@ export const StudyAtlasMap: React.FC<StudyAtlasMapProps> = ({
                     y={ly}
                     textAnchor="middle"
                     fill="#3E4B42"
-                    fontSize={10.5 / Math.sqrt(zoom)}
+                    fontSize={11.5 / Math.sqrt(zoom)}
                     fontWeight={700}
                     letterSpacing="1.6"
                     style={{ fontFamily: 'var(--sans)', pointerEvents: 'none', opacity: 0.78 }}
@@ -890,7 +914,7 @@ export const StudyAtlasMap: React.FC<StudyAtlasMapProps> = ({
                   y={my}
                   textAnchor="middle"
                   fill="#4B748C"
-                  fontSize={12 / Math.sqrt(zoom)}
+                  fontSize={12.5 / Math.sqrt(zoom)}
                   fontStyle="italic"
                   style={{ fontFamily: 'var(--serif)', pointerEvents: 'none', opacity: 0.85 }}
                 >
@@ -912,9 +936,9 @@ export const StudyAtlasMap: React.FC<StudyAtlasMapProps> = ({
                   : isSelected
                     ? '#1A463B'
                     : '#22584B';
-                const radius = (pin.isVerseMatch ? 6.5 : pin.isMajor ? 5.2 : 4) * invZoom;
-                const fontSize = (pin.isMajor || isSelected ? 11.5 : 10) * invZoom;
-                const estW = Math.max(36, pin.name.length * fontSize * 0.6);
+                const radius = (pin.isVerseMatch ? 6.8 : pin.isMajor ? 5.6 : 4.4) * invZoom;
+                const fontSize = (pin.isMajor || isSelected ? 13 : 11.5) * invZoom;
+                const estW = Math.max(40, pin.name.length * fontSize * 0.62);
                 const estH = fontSize * 1.25;
 
                 // Try right, left, below-right, above-right to avoid overlapping earlier labels
@@ -925,14 +949,14 @@ export const StudyAtlasMap: React.FC<StudyAtlasMapProps> = ({
                   box: { x1: number; y1: number; x2: number; y2: number };
                 }[] = [
                   {
-                    dx: radius + 4 * invZoom,
-                    dy: 3.5 * invZoom,
+                    dx: radius + 4.5 * invZoom,
+                    dy: 4 * invZoom,
                     anchor: 'start',
                     box: { x1: x + radius + 3, y1: y - estH * 0.6, x2: x + radius + 3 + estW, y2: y + estH * 0.5 },
                   },
                   {
-                    dx: -(radius + 4 * invZoom),
-                    dy: 3.5 * invZoom,
+                    dx: -(radius + 4.5 * invZoom),
+                    dy: 4 * invZoom,
                     anchor: 'end',
                     box: { x1: x - radius - 3 - estW, y1: y - estH * 0.6, x2: x - radius - 3, y2: y + estH * 0.5 },
                   },
@@ -967,6 +991,7 @@ export const StudyAtlasMap: React.FC<StudyAtlasMapProps> = ({
                     onClick={() => setSelectedPinId(pin.id)}
                     role="button"
                     tabIndex={0}
+                    aria-pressed={isSelected}
                     aria-label={`Map site: ${pin.name}`}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
@@ -994,8 +1019,8 @@ export const StudyAtlasMap: React.FC<StudyAtlasMapProps> = ({
                       fontSize={fontSize}
                       fontWeight={pin.isVerseMatch || isSelected ? 700 : 600}
                       fill="#17201C"
-                      stroke="rgba(248, 246, 240, 0.92)"
-                      strokeWidth={2.6 * invZoom}
+                      stroke="rgba(248, 246, 240, 0.94)"
+                      strokeWidth={3 * invZoom}
                       paintOrder="stroke"
                       style={{ fontFamily: 'var(--sans)' }}
                     >
@@ -1031,6 +1056,27 @@ export const StudyAtlasMap: React.FC<StudyAtlasMapProps> = ({
               {item.label}
             </span>
           ))}
+        </div>
+      )}
+
+      {/* Clickable Site Chip List */}
+      {pins.length > 0 && (
+        <div className="chip-row no-print" style={{ gap: 6 }} role="group" aria-label="Map sites">
+          {pins.map((pin) => {
+            const isSelected = selectedPin?.id === pin.id;
+            return (
+              <button
+                key={pin.id}
+                type="button"
+                className={`chip ${isSelected ? 'active' : pin.isVerseMatch ? 'gold' : ''}`}
+                aria-pressed={isSelected}
+                style={{ padding: '4px 10px', fontSize: 12 }}
+                onClick={() => setSelectedPinId(pin.id)}
+              >
+                {pin.name}
+              </button>
+            );
+          })}
         </div>
       )}
 

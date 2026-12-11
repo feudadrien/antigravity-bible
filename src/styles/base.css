@@ -110,6 +110,30 @@ button:disabled {
   border: 0;
 }
 
+.skip-link {
+  position: fixed;
+  top: -120px;
+  left: 14px;
+  z-index: 300;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: var(--primary-ink);
+  border: 2px solid var(--surface);
+  box-shadow: var(--shadow-lg);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: top 0.14s ease;
+}
+
+.skip-link:focus-visible {
+  top: 12px;
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  text-decoration: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

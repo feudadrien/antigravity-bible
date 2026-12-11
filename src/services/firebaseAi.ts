@@ -9,7 +9,13 @@ import {
   type ImageConfig,
 } from 'firebase/ai';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
-import { fetchAndActivate, getRemoteConfig, getString } from 'firebase/remote-config';
+import {
+  activate,
+  fetchConfig,
+  getRemoteConfig,
+  getString,
+  type RemoteConfig,
+} from 'firebase/remote-config';
 import { formatSeconds } from '../data';
 import type { ChatMessage, ScriptureRefItem } from '../data/types';
 import { extractScripturesFromMarkdown } from './aiInlineParser';
@@ -685,6 +691,7 @@ interface FirebaseWebConfig {
 let cachedConfigPromise: Promise<FirebaseWebConfig | null> | null = null;
 let initializedApp: FirebaseApp | null = null;
 let appCheckInitialized = false;
+let lastAppCheckError: string | undefined = undefined;
 let resolvedModelName = DEFAULT_GEMINI_MODEL;
 let resolvedImageModelName = DEFAULT_IMAGE_MODEL;
 let resolvedImageGenEnabled = true;
@@ -693,7 +700,34 @@ let resolvedTtsModelName = DEFAULT_TTS_MODEL;
 let resolvedTtsDailyLimitMinutes = DEFAULT_TTS_DAILY_LIMIT_MINUTES;
 let resolvedBibleBrainApiKey = '';
 let resolvedSiteKey = DEFAULT_RECAPTCHA_SITE_KEY;
-let configLoaded = false;
+let rcFetchPromise: Promise<void> | null = null;
+
+function applyRemoteConfigValues(rc: RemoteConfig, defaultKey: string): void {
+  const rcModel = getString(rc, 'ai_model_name').trim();
+  const rcImageModel = getString(rc, 'image_model_name').trim();
+  const rcImageEnabled = getString(rc, 'image_gen_enabled').trim().toLowerCase();
+  const rcImageLimit = Number(getString(rc, 'image_daily_limit').trim());
+  const rcTtsModel = getString(rc, 'tts_model_name').trim();
+  const rcTtsLimit = Number(getString(rc, 'tts_daily_limit_minutes').trim());
+  const rcBibleBrainKey = getString(rc, 'bible_brain_api_key').trim();
+  const rcSiteKey = getString(rc, 'recaptcha_enterprise_site_key').trim();
+  if (rcModel) resolvedModelName = rcModel;
+  if (rcImageModel) resolvedImageModelName = rcImageModel;
+  if (rcImageEnabled === 'false' || rcImageEnabled === '0') {
+    resolvedImageGenEnabled = false;
+  } else if (rcImageEnabled === 'true' || rcImageEnabled === '1') {
+    resolvedImageGenEnabled = true;
+  }
+  if (Number.isFinite(rcImageLimit) && rcImageLimit > 0) {
+    resolvedImageDailyLimit = Math.floor(rcImageLimit);
+  }
+  if (rcTtsModel) resolvedTtsModelName = rcTtsModel;
+  if (Number.isFinite(rcTtsLimit) && rcTtsLimit > 0) {
+    resolvedTtsDailyLimitMinutes = Math.floor(rcTtsLimit);
+  }
+  if (rcBibleBrainKey) resolvedBibleBrainApiKey = rcBibleBrainKey;
+  resolvedSiteKey = rcSiteKey || defaultKey;
+}
 
 async function loadFirebaseWebConfig(): Promise<FirebaseWebConfig | null> {
   if (cachedConfigPromise) return cachedConfigPromise;
@@ -714,11 +748,18 @@ async function loadFirebaseWebConfig(): Promise<FirebaseWebConfig | null> {
     }
     try {
       const res = await fetch('/__/firebase/init.json');
-      if (!res.ok) return null;
+      if (!res.ok) {
+        cachedConfigPromise = null;
+        return null;
+      }
       const cfg = (await res.json()) as FirebaseWebConfig;
-      if (!cfg?.apiKey || !cfg?.projectId || !cfg?.appId) return null;
+      if (!cfg?.apiKey || !cfg?.projectId || !cfg?.appId) {
+        cachedConfigPromise = null;
+        return null;
+      }
       return cfg;
     } catch {
+      cachedConfigPromise = null;
       return null;
     }
   })();
@@ -735,6 +776,7 @@ export interface LiveAiStatus {
   ttsModel?: string;
   ttsDailyLimitMinutes?: number;
   bibleBrainApiKey?: string;
+  appCheckError?: string;
   reason: 'ready' | 'offline' | 'missing-firebase-config' | 'missing-app-check-key';
 }
 
@@ -753,6 +795,7 @@ export async function ensureFirebaseAiReady(): Promise<LiveAiStatus> {
       ttsModel: resolvedTtsModelName,
       ttsDailyLimitMinutes: resolvedTtsDailyLimitMinutes,
       bibleBrainApiKey: resolvedBibleBrainApiKey,
+      appCheckError: lastAppCheckError,
       reason: 'offline',
     };
   }
@@ -768,6 +811,7 @@ export async function ensureFirebaseAiReady(): Promise<LiveAiStatus> {
       ttsModel: resolvedTtsModelName,
       ttsDailyLimitMinutes: resolvedTtsDailyLimitMinutes,
       bibleBrainApiKey: resolvedBibleBrainApiKey,
+      appCheckError: lastAppCheckError,
       reason: 'missing-firebase-config',
     };
   }
@@ -779,50 +823,42 @@ export async function ensureFirebaseAiReady(): Promise<LiveAiStatus> {
   const defaultKey =
     (import.meta.env.VITE_RECAPTCHA_SITE_KEY as string | undefined) || DEFAULT_RECAPTCHA_SITE_KEY;
 
-  if (!configLoaded) {
-    configLoaded = true;
-    try {
-      const rc = getRemoteConfig(initializedApp);
-      rc.settings.minimumFetchIntervalMillis = 5 * 60 * 1000;
-      rc.defaultConfig = {
-        ai_model_name: DEFAULT_GEMINI_MODEL,
-        image_model_name: DEFAULT_IMAGE_MODEL,
-        image_gen_enabled: 'true',
-        image_daily_limit: String(DEFAULT_IMAGE_DAILY_LIMIT),
-        tts_model_name: DEFAULT_TTS_MODEL,
-        tts_daily_limit_minutes: String(DEFAULT_TTS_DAILY_LIMIT_MINUTES),
-        bible_brain_api_key: '',
-        recaptcha_enterprise_site_key: defaultKey,
-      };
-      await fetchAndActivate(rc);
-      const rcModel = getString(rc, 'ai_model_name').trim();
-      const rcImageModel = getString(rc, 'image_model_name').trim();
-      const rcImageEnabled = getString(rc, 'image_gen_enabled').trim().toLowerCase();
-      const rcImageLimit = Number(getString(rc, 'image_daily_limit').trim());
-      const rcTtsModel = getString(rc, 'tts_model_name').trim();
-      const rcTtsLimit = Number(getString(rc, 'tts_daily_limit_minutes').trim());
-      const rcBibleBrainKey = getString(rc, 'bible_brain_api_key').trim();
-      const rcSiteKey = getString(rc, 'recaptcha_enterprise_site_key').trim();
-      if (rcModel) resolvedModelName = rcModel;
-      if (rcImageModel) resolvedImageModelName = rcImageModel;
-      if (rcImageEnabled === 'false' || rcImageEnabled === '0') {
-        resolvedImageGenEnabled = false;
-      } else if (rcImageEnabled === 'true' || rcImageEnabled === '1') {
-        resolvedImageGenEnabled = true;
+  if (!rcFetchPromise) {
+    const appForRc = initializedApp;
+    rcFetchPromise = (async () => {
+      try {
+        const rc = getRemoteConfig(appForRc);
+        rc.settings.minimumFetchIntervalMillis = 5 * 60 * 1000;
+        rc.defaultConfig = {
+          ai_model_name: DEFAULT_GEMINI_MODEL,
+          image_model_name: DEFAULT_IMAGE_MODEL,
+          image_gen_enabled: 'true',
+          image_daily_limit: String(DEFAULT_IMAGE_DAILY_LIMIT),
+          tts_model_name: DEFAULT_TTS_MODEL,
+          tts_daily_limit_minutes: String(DEFAULT_TTS_DAILY_LIMIT_MINUTES),
+          bible_brain_api_key: '',
+          recaptcha_enterprise_site_key: defaultKey,
+        };
+        // Activate any cached Remote Config values immediately to avoid blocking cold start
+        await activate(rc).catch(() => {});
+        applyRemoteConfigValues(rc, defaultKey);
+
+        // Refresh Remote Config in the background without blocking startup latency
+        void fetchConfig(rc)
+          .then(() => activate(rc))
+          .then(() => {
+            applyRemoteConfigValues(rc, defaultKey);
+          })
+          .catch(() => {
+            rcFetchPromise = null;
+          });
+      } catch {
+        resolvedSiteKey = defaultKey;
+        rcFetchPromise = null;
       }
-      if (Number.isFinite(rcImageLimit) && rcImageLimit > 0) {
-        resolvedImageDailyLimit = Math.floor(rcImageLimit);
-      }
-      if (rcTtsModel) resolvedTtsModelName = rcTtsModel;
-      if (Number.isFinite(rcTtsLimit) && rcTtsLimit > 0) {
-        resolvedTtsDailyLimitMinutes = Math.floor(rcTtsLimit);
-      }
-      if (rcBibleBrainKey) resolvedBibleBrainApiKey = rcBibleBrainKey;
-      if (rcSiteKey) resolvedSiteKey = rcSiteKey;
-    } catch {
-      resolvedSiteKey = defaultKey;
-    }
+    })();
   }
+  await rcFetchPromise;
 
   if (!resolvedSiteKey) {
     resolvedSiteKey = defaultKey;
@@ -839,8 +875,9 @@ export async function ensureFirebaseAiReady(): Promise<LiveAiStatus> {
         isTokenAutoRefreshEnabled: true,
       });
       appCheckInitialized = true;
-    } catch {
-      // Non-fatal when App Check enforcement is not yet required (e.g. solo preview)
+      lastAppCheckError = undefined;
+    } catch (err) {
+      lastAppCheckError = extractRawErrorMessage(err);
     }
   }
 
@@ -853,6 +890,7 @@ export async function ensureFirebaseAiReady(): Promise<LiveAiStatus> {
     ttsModel: resolvedTtsModelName,
     ttsDailyLimitMinutes: resolvedTtsDailyLimitMinutes,
     bibleBrainApiKey: resolvedBibleBrainApiKey,
+    appCheckError: lastAppCheckError,
     reason: 'ready',
   };
 }
@@ -997,6 +1035,9 @@ export async function askTeachersWithHybridAi(
     (m, idx, arr) => Boolean(m) && arr.indexOf(m) === idx,
   );
 
+  let lastAccumulated = '';
+  let lastModelUsed = status.model;
+
   for (const modelName of candidateModels) {
     if (callbacks.signal?.aborted) break;
     try {
@@ -1016,6 +1057,8 @@ export async function askTeachersWithHybridAi(
         const delta = chunk.text();
         if (delta) {
           accumulated += delta;
+          lastAccumulated = accumulated;
+          lastModelUsed = modelName;
           callbacks.onChunk(accumulated);
         }
       }
@@ -1025,7 +1068,7 @@ export async function askTeachersWithHybridAi(
         return {
           text: accumulated,
           mode,
-          modeLabel,
+          modeLabel: callbacks.signal?.aborted ? `${modeLabel} (Stopped)` : modeLabel,
           source: 'live-ai',
           modelUsed: modelName,
           citedScriptures: mergeScriptureRefs(inlineRefs, fallback.citedScriptures),
@@ -1033,9 +1076,26 @@ export async function askTeachersWithHybridAi(
           followUps: fallback.followUps,
         };
       }
+      if (callbacks.signal?.aborted) break;
     } catch {
+      if (callbacks.signal?.aborted) break;
       // Try next Gemini model on transient 429 overload before falling back to Local RAG
     }
+  }
+
+  if (callbacks.signal?.aborted) {
+    const partial = lastAccumulated.trim();
+    const inlineRefs = partial ? extractScripturesFromMarkdown(partial) : [];
+    return {
+      text: partial || 'Generation stopped.',
+      mode,
+      modeLabel: `${modeLabel} (Stopped)`,
+      source: 'live-ai',
+      modelUsed: lastModelUsed,
+      citedScriptures: mergeScriptureRefs(inlineRefs, fallback.citedScriptures),
+      citedClips: alignedClips,
+      followUps: fallback.followUps,
+    };
   }
 
   return fallback;

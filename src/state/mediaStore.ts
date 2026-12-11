@@ -4,11 +4,24 @@
  * 5 MB quota, with a transparent in-memory Map fallback for private browsing or test runners.
  */
 
+import type { BibleAudioScript } from '../data/types';
+
 const DB_NAME = 'rcn_academy_media_v1';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const STORE_NAME = 'visual_blobs';
 const AUDIO_STORE_NAME = 'audio_blobs';
+const AUDIO_SCRIPTS_STORE_NAME = 'audio_scripts';
+const MAX_VISUAL_MEMORY_BYTES = 20 * 1024 * 1024; // 20 MB in-memory LRU cap
 const MAX_AUDIO_CACHE_BYTES = 80 * 1024 * 1024; // ~80 MB LRU budget
+const MAX_AUDIO_SCRIPTS_MEMORY = 40;
+const AUDIO_EVICT_WRITE_INTERVAL = 8;
+const LAZY_TOUCH_THRESHOLD_MS = 5 * 60 * 1000;
+
+interface VisualBlobEntry {
+  blob: Blob;
+  bytes: number;
+  touchedAt: number;
+}
 
 interface AudioBlobEntry {
   blob: Blob;
@@ -16,9 +29,11 @@ interface AudioBlobEntry {
   touchedAt: number;
 }
 
-const memoryFallback = new Map<string, Blob>();
+const memoryFallback = new Map<string, VisualBlobEntry>();
 const audioMemoryFallback = new Map<string, AudioBlobEntry>();
+const audioScriptsMemoryFallback = new Map<string, BibleAudioScript>();
 let dbPromise: Promise<IDBDatabase | null> | null = null;
+let audioWriteCount = 0;
 
 function openMediaDb(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === 'undefined') {
@@ -37,11 +52,35 @@ function openMediaDb(): Promise<IDBDatabase | null> {
         if (!db.objectStoreNames.contains(AUDIO_STORE_NAME)) {
           db.createObjectStore(AUDIO_STORE_NAME);
         }
+        if (!db.objectStoreNames.contains(AUDIO_SCRIPTS_STORE_NAME)) {
+          db.createObjectStore(AUDIO_SCRIPTS_STORE_NAME);
+        }
       };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => resolve(null);
-      req.onblocked = () => resolve(null);
+      req.onsuccess = () => {
+        const db = req.result;
+        db.onclose = () => {
+          dbPromise = null;
+        };
+        db.onversionchange = () => {
+          try {
+            db.close();
+          } catch {
+            // ignore
+          }
+          dbPromise = null;
+        };
+        resolve(db);
+      };
+      req.onerror = () => {
+        dbPromise = null;
+        resolve(null);
+      };
+      req.onblocked = () => {
+        dbPromise = null;
+        resolve(null);
+      };
     } catch {
+      dbPromise = null;
       resolve(null);
     }
   });
@@ -50,14 +89,18 @@ function openMediaDb(): Promise<IDBDatabase | null> {
 }
 
 export function base64ToBlob(base64: string, mimeType = 'image/png'): Blob {
-  const clean = base64.includes(',') ? base64.slice(base64.indexOf(',') + 1) : base64;
-  const binary = atob(clean);
-  const len = binary.length;
-  const bytes = new Uint8Array(len);
-  for (let i = 0; i < len; i += 1) {
-    bytes[i] = binary.charCodeAt(i);
+  try {
+    const clean = base64.includes(',') ? base64.slice(base64.indexOf(',') + 1) : base64;
+    const binary = atob(clean);
+    const len = binary.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: mimeType });
+  } catch {
+    return new Blob([], { type: mimeType });
   }
-  return new Blob([bytes], { type: mimeType });
 }
 
 export function blobToDataUrl(blob: Blob): Promise<string> {
@@ -69,8 +112,21 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+function evictMemoryVisualsIfNeeded(): void {
+  let total = 0;
+  for (const entry of memoryFallback.values()) total += entry.bytes;
+  if (total <= MAX_VISUAL_MEMORY_BYTES) return;
+  const sorted = [...memoryFallback.entries()].sort((a, b) => a[1].touchedAt - b[1].touchedAt);
+  for (const [k, entry] of sorted) {
+    memoryFallback.delete(k);
+    total -= entry.bytes;
+    if (total <= MAX_VISUAL_MEMORY_BYTES * 0.8) break;
+  }
+}
+
 export async function saveVisualBlob(key: string, blob: Blob): Promise<void> {
-  memoryFallback.set(key, blob);
+  memoryFallback.set(key, { blob, bytes: blob.size, touchedAt: Date.now() });
+  evictMemoryVisualsIfNeeded();
   const db = await openMediaDb();
   if (!db) return;
 
@@ -89,7 +145,10 @@ export async function saveVisualBlob(key: string, blob: Blob): Promise<void> {
 
 export async function loadVisualBlob(key: string): Promise<Blob | null> {
   const cached = memoryFallback.get(key);
-  if (cached) return cached;
+  if (cached) {
+    cached.touchedAt = Date.now();
+    return cached.blob;
+  }
 
   const db = await openMediaDb();
   if (!db) return null;
@@ -101,7 +160,8 @@ export async function loadVisualBlob(key: string): Promise<Blob | null> {
       req.onsuccess = () => {
         const result = req.result;
         if (result instanceof Blob) {
-          memoryFallback.set(key, result);
+          memoryFallback.set(key, { blob: result, bytes: result.size, touchedAt: Date.now() });
+          evictMemoryVisualsIfNeeded();
           resolve(result);
         } else {
           resolve(null);
@@ -178,7 +238,7 @@ function evictMemoryAudioIfNeeded(): void {
   }
 }
 
-async function evictDbAudioIfNeeded(db: IDBDatabase): Promise<void> {
+async function evictDbAudioIfNeeded(db: IDBDatabase, forceTrim = false): Promise<void> {
   await new Promise<void>((resolve) => {
     try {
       const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
@@ -197,13 +257,16 @@ async function evictDbAudioIfNeeded(db: IDBDatabase): Promise<void> {
           cursor.continue();
           return;
         }
-        if (total > MAX_AUDIO_CACHE_BYTES) {
+        const targetBytes = forceTrim
+          ? Math.min(total * 0.6, MAX_AUDIO_CACHE_BYTES * 0.6)
+          : MAX_AUDIO_CACHE_BYTES * 0.8;
+        if (forceTrim || total > MAX_AUDIO_CACHE_BYTES) {
           rows.sort((a, b) => a.touchedAt - b.touchedAt);
           for (const row of rows) {
             store.delete(row.key);
             audioMemoryFallback.delete(String(row.key));
             total -= row.bytes;
-            if (total <= MAX_AUDIO_CACHE_BYTES * 0.8) break;
+            if (total <= targetBytes) break;
           }
         }
       };
@@ -214,6 +277,44 @@ async function evictDbAudioIfNeeded(db: IDBDatabase): Promise<void> {
       resolve();
     }
   });
+}
+
+function putAudioEntry(
+  db: IDBDatabase,
+  key: string,
+  entry: AudioBlobEntry,
+): Promise<'ok' | 'quota' | 'error'> {
+  return new Promise<'ok' | 'quota' | 'error'>((resolve) => {
+    try {
+      const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
+      const req = tx.objectStore(AUDIO_STORE_NAME).put(entry, key);
+      let isQuota = false;
+      req.onerror = () => {
+        if (req.error?.name === 'QuotaExceededError') isQuota = true;
+      };
+      tx.oncomplete = () => resolve('ok');
+      tx.onerror = () => {
+        if (isQuota || tx.error?.name === 'QuotaExceededError') resolve('quota');
+        else resolve('error');
+      };
+      tx.onabort = () => {
+        if (isQuota || tx.error?.name === 'QuotaExceededError') resolve('quota');
+        else resolve('error');
+      };
+    } catch (err) {
+      if ((err as { name?: string })?.name === 'QuotaExceededError') resolve('quota');
+      else resolve('error');
+    }
+  });
+}
+
+function touchAudioEntryLazily(db: IDBDatabase, key: string, entry: AudioBlobEntry): void {
+  try {
+    const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
+    tx.objectStore(AUDIO_STORE_NAME).put(entry, key);
+  } catch {
+    // ignore background LRU refresh errors
+  }
 }
 
 export async function saveAudioBlob(key: string, blob: Blob): Promise<void> {
@@ -228,25 +329,34 @@ export async function saveAudioBlob(key: string, blob: Blob): Promise<void> {
   const db = await openMediaDb();
   if (!db || !db.objectStoreNames.contains(AUDIO_STORE_NAME)) return;
 
-  await new Promise<void>((resolve) => {
-    try {
-      const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
-      tx.objectStore(AUDIO_STORE_NAME).put(entry, key);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-      tx.onabort = () => resolve();
-    } catch {
-      resolve();
-    }
-  });
+  const status = await putAudioEntry(db, key, entry);
+  if (status === 'quota') {
+    await evictDbAudioIfNeeded(db, true);
+    await putAudioEntry(db, key, entry);
+    audioWriteCount = 0;
+    return;
+  }
 
-  await evictDbAudioIfNeeded(db);
+  audioWriteCount += 1;
+  if (audioWriteCount >= AUDIO_EVICT_WRITE_INTERVAL) {
+    audioWriteCount = 0;
+    await evictDbAudioIfNeeded(db);
+  }
 }
 
 export async function loadAudioBlob(key: string): Promise<Blob | null> {
+  const now = Date.now();
   const cached = audioMemoryFallback.get(key);
   if (cached) {
-    cached.touchedAt = Date.now();
+    const staleInDb = now - cached.touchedAt > LAZY_TOUCH_THRESHOLD_MS;
+    cached.touchedAt = now;
+    if (staleInDb) {
+      void openMediaDb().then((db) => {
+        if (db && db.objectStoreNames.contains(AUDIO_STORE_NAME)) {
+          touchAudioEntryLazily(db, key, { ...cached });
+        }
+      });
+    }
     return cached.blob;
   }
 
@@ -260,14 +370,23 @@ export async function loadAudioBlob(key: string): Promise<Blob | null> {
       req.onsuccess = () => {
         const result = req.result as AudioBlobEntry | Blob | undefined;
         if (result instanceof Blob) {
-          audioMemoryFallback.set(key, { blob: result, bytes: result.size, touchedAt: Date.now() });
+          const entry: AudioBlobEntry = { blob: result, bytes: result.size, touchedAt: now };
+          audioMemoryFallback.set(key, entry);
+          evictMemoryAudioIfNeeded();
+          touchAudioEntryLazily(db, key, entry);
           resolve(result);
         } else if (result && result.blob instanceof Blob) {
-          audioMemoryFallback.set(key, {
+          const prevTouched = Number(result.touchedAt || 0);
+          const entry: AudioBlobEntry = {
             blob: result.blob,
             bytes: result.bytes || result.blob.size,
-            touchedAt: Date.now(),
-          });
+            touchedAt: now,
+          };
+          audioMemoryFallback.set(key, entry);
+          evictMemoryAudioIfNeeded();
+          if (now - prevTouched > LAZY_TOUCH_THRESHOLD_MS) {
+            touchAudioEntryLazily(db, key, entry);
+          }
           resolve(result.blob);
         } else {
           resolve(null);
@@ -333,6 +452,7 @@ export async function getAudioCacheStats(): Promise<{ count: number; totalBytes:
 
 export async function clearAllAudioBlobs(): Promise<void> {
   audioMemoryFallback.clear();
+  audioWriteCount = 0;
   const db = await openMediaDb();
   if (!db || !db.objectStoreNames.contains(AUDIO_STORE_NAME)) return;
 
@@ -348,4 +468,86 @@ export async function clearAllAudioBlobs(): Promise<void> {
     }
   });
 }
+
+// --- Cached Audio Scripts Store (IndexedDB v3, keeps scripts out of localStorage) ---
+
+function rememberAudioScriptInMemory(chapterId: string, script: BibleAudioScript): void {
+  audioScriptsMemoryFallback.delete(chapterId);
+  audioScriptsMemoryFallback.set(chapterId, script);
+  while (audioScriptsMemoryFallback.size > MAX_AUDIO_SCRIPTS_MEMORY) {
+    const oldest = audioScriptsMemoryFallback.keys().next().value;
+    if (oldest === undefined) break;
+    audioScriptsMemoryFallback.delete(oldest);
+  }
+}
+
+export async function saveCachedAudioScript(
+  chapterId: string,
+  script: BibleAudioScript,
+): Promise<void> {
+  rememberAudioScriptInMemory(chapterId, script);
+  const db = await openMediaDb();
+  if (!db || !db.objectStoreNames.contains(AUDIO_SCRIPTS_STORE_NAME)) return;
+
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(AUDIO_SCRIPTS_STORE_NAME, 'readwrite');
+      tx.objectStore(AUDIO_SCRIPTS_STORE_NAME).put(script, chapterId);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+export async function loadCachedAudioScript(chapterId: string): Promise<BibleAudioScript | null> {
+  const cached = audioScriptsMemoryFallback.get(chapterId);
+  if (cached) {
+    rememberAudioScriptInMemory(chapterId, cached);
+    return cached;
+  }
+
+  const db = await openMediaDb();
+  if (!db || !db.objectStoreNames.contains(AUDIO_SCRIPTS_STORE_NAME)) return null;
+
+  return new Promise<BibleAudioScript | null>((resolve) => {
+    try {
+      const tx = db.transaction(AUDIO_SCRIPTS_STORE_NAME, 'readonly');
+      const req = tx.objectStore(AUDIO_SCRIPTS_STORE_NAME).get(chapterId);
+      req.onsuccess = () => {
+        const result = req.result as BibleAudioScript | undefined;
+        if (result && Array.isArray(result.turns)) {
+          rememberAudioScriptInMemory(chapterId, result);
+          resolve(result);
+        } else {
+          resolve(null);
+        }
+      };
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+export async function clearAllAudioScripts(): Promise<void> {
+  audioScriptsMemoryFallback.clear();
+  const db = await openMediaDb();
+  if (!db || !db.objectStoreNames.contains(AUDIO_SCRIPTS_STORE_NAME)) return;
+
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(AUDIO_SCRIPTS_STORE_NAME, 'readwrite');
+      tx.objectStore(AUDIO_SCRIPTS_STORE_NAME).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
 

@@ -411,9 +411,10 @@ export const StudyDiagramViewer: React.FC<StudyDiagramViewerProps> = ({
           <svg
             viewBox="0 0 1000 540"
             className="diagram-svg"
-            role="img"
+            role="region"
             aria-label={title}
           >
+            <title>{title}</title>
             <DiagramArtwork diagramKey={diagramKey} />
 
             {/* Interactive Numbered Hotspot Badges */}
@@ -426,6 +427,7 @@ export const StudyDiagramViewer: React.FC<StudyDiagramViewerProps> = ({
                   transform={`translate(${h.x}, ${h.y})`}
                   role="button"
                   tabIndex={0}
+                  aria-pressed={isSelected}
                   aria-label={`${h.num}. ${h.label}`}
                   onClick={() => setActiveId(h.id)}
                   onKeyDown={(e) => {
@@ -468,6 +470,7 @@ export const StudyDiagramViewer: React.FC<StudyDiagramViewerProps> = ({
             key={h.id}
             type="button"
             className={`chip ${active?.id === h.id ? 'active' : ''}`}
+            aria-pressed={active?.id === h.id}
             style={{ padding: '4px 10px', fontSize: 12 }}
             onClick={() => setActiveId(h.id)}
           >

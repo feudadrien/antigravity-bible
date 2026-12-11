@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Bookmark,
@@ -24,6 +24,7 @@ import type {
   StudyDiagramHotspot,
 } from '../data/types';
 import { getCategoryLabel, parseAnchorChapter } from '../data/resourcesLoader';
+import { useModalDialog } from '../hooks/useModalDialog';
 import {
   deleteSharedStudyPlate,
   ensureAnonymousAuthUid,
@@ -46,6 +47,15 @@ import { StudyProfileViewer } from './StudyProfileViewer';
 export type ActiveStudyResourceItem =
   | { kind: 'curated'; resource: CuratedStudyResource }
   | { kind: 'profile'; person: BiblicalPersonProfile };
+
+function isSafeDownloadImageUrl(url: string): boolean {
+  return (
+    url.startsWith('https://') ||
+    (url.startsWith('/') && !url.startsWith('//')) ||
+    url.startsWith('blob:') ||
+    /^data:image\/(webp|jpeg|png);base64,/i.test(url)
+  );
+}
 
 interface StudyResourceModalProps {
   item: ActiveStudyResourceItem | null;
@@ -93,15 +103,23 @@ export const StudyResourceModal: React.FC<StudyResourceModalProps> = ({
   const [refining, setRefining] = useState(false);
   const [refineProgress, setRefineProgress] = useState<StudyPlateProgress | null>(null);
   const [refineError, setRefineError] = useState<string | null>(null);
+  const refineAbortRef = useRef<AbortController | null>(null);
 
   const activeResource = item?.kind === 'curated' ? item.resource : null;
 
   useEffect(() => {
+    refineAbortRef.current?.abort();
+    refineAbortRef.current = null;
     setImgZoom(1);
     setRefineOpen(false);
     setRefineText('');
+    setRefining(false);
     setRefineError(null);
     setRefineProgress(null);
+    return () => {
+      refineAbortRef.current?.abort();
+      refineAbortRef.current = null;
+    };
   }, [item?.kind, activeResource?.id]);
 
   useEffect(() => {
@@ -157,14 +175,10 @@ export const StudyResourceModal: React.FC<StudyResourceModalProps> = ({
     activeResource?.updatedAt,
   ]);
 
-  useEffect(() => {
-    if (!item) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !refining) onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [item, refining, onClose]);
+  const titleId = useId();
+  const dialogRef = useModalDialog(Boolean(item), () => {
+    if (!refining) onClose();
+  });
 
   if (!item) return null;
 
@@ -178,7 +192,9 @@ export const StudyResourceModal: React.FC<StudyResourceModalProps> = ({
   const isCustomPlate = Boolean(activeResource?.isCustom);
   const canModifyCustom = Boolean(
     activeResource?.isCustom &&
-      (!activeResource.creatorUid || !currentUid || activeResource.creatorUid === currentUid),
+      currentUid &&
+      activeResource.creatorUid &&
+      activeResource.creatorUid === currentUid,
   );
 
   const anchorTarget = isProfile
@@ -206,7 +222,7 @@ export const StudyResourceModal: React.FC<StudyResourceModalProps> = ({
   };
 
   const handleDownloadPlate = () => {
-    if (!resolvedImgUrl) return;
+    if (!resolvedImgUrl || !isSafeDownloadImageUrl(resolvedImgUrl)) return;
     const a = document.createElement('a');
     a.href = resolvedImgUrl;
     a.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 48)}.webp`;
@@ -231,14 +247,24 @@ export const StudyResourceModal: React.FC<StudyResourceModalProps> = ({
 
   const handleRunRefinement = async () => {
     if (isProfile || !item.resource.isCustom) return;
+    refineAbortRef.current?.abort();
+    const controller = new AbortController();
+    refineAbortRef.current = controller;
+
     setRefineError(null);
     setRefining(true);
     try {
       const res = await refineStudyPlateResource(
         item.resource as CustomStudyResourceRecord,
         refineText,
-        { onProgress: setRefineProgress },
+        {
+          onProgress: (p) => {
+            if (!controller.signal.aborted) setRefineProgress(p);
+          },
+          signal: controller.signal,
+        },
       );
+      if (controller.signal.aborted) return;
       saveCustomStudyResource(res.record);
       onUpdateResource?.(res.record);
       setRefineOpen(false);
@@ -249,10 +275,14 @@ export const StudyResourceModal: React.FC<StudyResourceModalProps> = ({
           : 'Study Bible plate refined & saved locally',
       );
     } catch (err) {
+      if (controller.signal.aborted) return;
       setRefineError(err instanceof Error ? err.message : String(err));
     } finally {
-      setRefining(false);
-      setRefineProgress(null);
+      if (refineAbortRef.current === controller) {
+        refineAbortRef.current = null;
+        setRefining(false);
+        setRefineProgress(null);
+      }
     }
   };
 
@@ -271,14 +301,17 @@ export const StudyResourceModal: React.FC<StudyResourceModalProps> = ({
   return (
     <div
       className="modal-backdrop"
+      role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget && !refining) onClose();
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-labelledby={titleId}
         className="rcn-dialog-panel rcn-dialog-panel--wide"
         data-testid="study-resource-modal"
       >
@@ -314,7 +347,9 @@ export const StudyResourceModal: React.FC<StudyResourceModalProps> = ({
                   {anchorTarget.label}
                 </span>
               </div>
-              <h3 style={{ fontSize: 22, lineHeight: 1.2 }}>{title}</h3>
+              <h2 id={titleId} style={{ fontSize: 22, lineHeight: 1.2 }}>
+                {title}
+              </h2>
             </div>
           </div>
 
@@ -501,7 +536,7 @@ export const StudyResourceModal: React.FC<StudyResourceModalProps> = ({
                           className="btn secondary sm"
                           onClick={() => setRefineOpen(true)}
                         >
-                          <Sparkles size={13} /> Refine / Adjust Plate
+                          <Sparkles size={13} /> Refine Plate
                         </button>
                         {resolvedImgUrl && (
                           <button
@@ -525,7 +560,7 @@ export const StudyResourceModal: React.FC<StudyResourceModalProps> = ({
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                       <span className="eyebrow" style={{ color: 'var(--primary)' }}>
-                        One-Turn Plate Refinement (Nano Banana 3)
+                        One-Turn Plate Refinement
                       </span>
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                         <input

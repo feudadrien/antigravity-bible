@@ -12,16 +12,9 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import { formatSeconds } from '../data';
 import { getScoreBedMeta } from '../services/audioMixer';
-import { useAudioReader } from '../state/AudioReaderContext';
-
-function formatClock(sec: number): string {
-  if (!Number.isFinite(sec) || sec <= 0) return '0:00';
-  const total = Math.floor(sec);
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
-}
+import { useAudioClock, useAudioReader } from '../state/AudioReaderContext';
 
 export const AudioMiniPlayer: React.FC = () => {
   const {
@@ -35,6 +28,7 @@ export const AudioMiniPlayer: React.FC = () => {
     switchToClassicAndPlay,
     openActivePassageInBible,
   } = useAudioReader();
+  const clock = useAudioClock();
 
   if (session.status === 'idle' || !session.bookSlug) return null;
 
@@ -58,12 +52,26 @@ export const AudioMiniPlayer: React.FC = () => {
 
   const progressPct =
     session.activeEngine === 'classic-kjv'
-      ? session.durationSec > 0
-        ? Math.min(100, (session.currentTimeSec / session.durationSec) * 100)
+      ? clock.durationSec > 0
+        ? Math.min(100, (clock.currentTimeSec / clock.durationSec) * 100)
         : 0
       : session.totalTurns > 0
         ? Math.min(100, ((session.turnIndex + 1) / session.totalTurns) * 100)
         : 0;
+
+  const playButtonLabel = isBusy
+    ? 'Loading audio Bible'
+    : isPlaying
+      ? 'Pause audio Bible'
+      : 'Play audio Bible';
+
+  const liveStatusText = `${session.bookName} ${session.chapter}:${session.activeVerse}, ${session.activeSpeaker}${
+    session.sleepTimerPreset === 'chapter'
+      ? ', stopping at end of chapter'
+      : clock.sleepRemainingSec != null && clock.sleepRemainingSec % 60 === 0
+        ? `, sleep timer ${Math.ceil(clock.sleepRemainingSec / 60)} minutes remaining`
+        : ''
+  }`;
 
   return (
     <div
@@ -72,6 +80,10 @@ export const AudioMiniPlayer: React.FC = () => {
       aria-label="Audio Bible Player"
       data-testid="audio-mini-player"
     >
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {liveStatusText}
+      </div>
+
       <div className="audio-mini-progress" aria-hidden="true">
         <div className="audio-mini-progress-fill" style={{ width: `${progressPct}%` }} />
       </div>
@@ -81,14 +93,15 @@ export const AudioMiniPlayer: React.FC = () => {
           type="button"
           className="audio-mini-play"
           onClick={togglePlayPause}
-          aria-label={isPlaying ? 'Pause audio Bible' : 'Play audio Bible'}
+          aria-label={playButtonLabel}
+          aria-busy={isBusy || undefined}
         >
           {isBusy ? (
-            <Loader2 size={18} className="spin" />
+            <Loader2 size={18} className="spin" aria-hidden="true" />
           ) : isPlaying ? (
-            <Pause size={18} />
+            <Pause size={18} aria-hidden="true" />
           ) : (
-            <Play size={18} style={{ marginLeft: 1 }} />
+            <Play size={18} style={{ marginLeft: 1 }} aria-hidden="true" />
           )}
         </button>
 
@@ -120,14 +133,14 @@ export const AudioMiniPlayer: React.FC = () => {
             <span className="audio-mini-sub-text">
               {modeBadge} · {isMusicActive ? moodLabel : 'Music Muted'}
             </span>
-            {session.activeEngine === 'classic-kjv' && session.durationSec > 0 && (
+            {session.activeEngine === 'classic-kjv' && clock.durationSec > 0 && (
               <span className="audio-mini-clock mono">
-                · {formatClock(session.currentTimeSec)} / {formatClock(session.durationSec)}
+                · {formatSeconds(clock.currentTimeSec)} / {formatSeconds(clock.durationSec)}
               </span>
             )}
-            {session.sleepRemainingSec != null && (
+            {clock.sleepRemainingSec != null && (
               <span className="audio-mini-clock mono">
-                · Sleep {formatClock(session.sleepRemainingSec)}
+                · Sleep {formatSeconds(clock.sleepRemainingSec)}
               </span>
             )}
             {session.sleepTimerPreset === 'chapter' && (
@@ -144,7 +157,7 @@ export const AudioMiniPlayer: React.FC = () => {
             aria-label={session.activeEngine === 'classic-kjv' ? 'Back 15 seconds' : 'Previous turn'}
             title={session.activeEngine === 'classic-kjv' ? 'Back 15s' : 'Previous verse turn'}
           >
-            <SkipBack size={15} />
+            <SkipBack size={15} aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -153,16 +166,17 @@ export const AudioMiniPlayer: React.FC = () => {
             aria-label={session.activeEngine === 'classic-kjv' ? 'Forward 15 seconds' : 'Next turn'}
             title={session.activeEngine === 'classic-kjv' ? 'Forward 15s' : 'Next verse turn'}
           >
-            <SkipForward size={15} />
+            <SkipForward size={15} aria-hidden="true" />
           </button>
           <button
             type="button"
             className={`icon-btn audio-mini-btn ${isMusicActive ? 'active' : ''}`}
             onClick={toggleQuickMusicMute}
             aria-label={isMusicActive ? 'Mute background music' : 'Unmute background music'}
+            aria-pressed={isMusicActive}
             title={isMusicActive ? `Mute music (${moodLabel})` : 'Turn background music on'}
           >
-            {isMusicActive ? <Music size={15} /> : <VolumeX size={15} />}
+            {isMusicActive ? <Music size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />}
           </button>
           <button
             type="button"
@@ -172,9 +186,10 @@ export const AudioMiniPlayer: React.FC = () => {
             aria-expanded={session.drawerOpen}
             title="Audio Studio (Voice cast, Music mixer, Speed, Sleep timer)"
           >
-            <SlidersHorizontal size={15} />
+            <SlidersHorizontal size={15} aria-hidden="true" />
             <ChevronUp
               size={13}
+              aria-hidden="true"
               style={{
                 transform: session.drawerOpen ? 'rotate(180deg)' : undefined,
                 transition: 'transform 160ms ease',
@@ -188,7 +203,7 @@ export const AudioMiniPlayer: React.FC = () => {
             aria-label="Close audio player"
             title="Stop and close"
           >
-            <X size={15} />
+            <X size={15} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -203,7 +218,7 @@ export const AudioMiniPlayer: React.FC = () => {
               onClick={switchToClassicAndPlay}
               style={{ flexShrink: 0 }}
             >
-              <Headphones size={13} /> Play Classic KJV
+              <Headphones size={13} aria-hidden="true" /> Play Classic KJV
             </button>
           )}
         </div>

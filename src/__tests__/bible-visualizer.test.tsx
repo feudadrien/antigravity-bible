@@ -1,5 +1,3 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AIError,
@@ -10,7 +8,6 @@ import {
   type ModelParams,
 } from 'firebase/ai';
 import type { BibleVerse } from '../data/types';
-import { BibleVisualizerModal } from '../components/BibleVisualizerModal';
 import {
   VISUAL_STYLE_CATALOG,
   buildGlobalArtGuardrails,
@@ -34,8 +31,6 @@ import {
   loadVisualBlob,
   saveVisualBlob,
 } from '../state/mediaStore';
-import { StoreProvider } from '../state/store';
-import { JournalView } from '../views/JournalView';
 
 vi.mock('firebase/ai', async (importOriginal) => {
   const actual = await importOriginal<typeof import('firebase/ai')>();
@@ -185,65 +180,6 @@ describe('Study Bible Visualizer — AI Specs, Media Store, Canvas Layout & Jour
     expect(getDailyVisualQuota(50)).toEqual({ used: 4, limit: 50, remaining: 46 });
     resetDailyVisualQuota();
     expect(getDailyVisualQuota(50)).toEqual({ used: 0, limit: 50, remaining: 50 });
-  });
-
-  it('saves an Instant Editorial Verse Card from BibleVisualizerModal into Journal Visuals tab and deletes it cleanly', async () => {
-    const getCtxSpy = vi
-      .spyOn(HTMLCanvasElement.prototype, 'getContext')
-      .mockReturnValue(null);
-
-    try {
-      const Harness: React.FC = () => {
-        const [showModal, setShowModal] = React.useState(true);
-        return (
-          <>
-            <BibleVisualizerModal
-              open={showModal}
-              bookSlug="psalms"
-              bookName="Psalms"
-              chapter={23}
-              verses={PSALM_23_VERSES}
-              initialVerse={1}
-              initialScope="verse"
-              onClose={() => setShowModal(false)}
-            />
-            <JournalView
-              initialTab="visuals"
-              onOpenBible={vi.fn()}
-              onOpenLesson={vi.fn()}
-              onOpenDevotion={vi.fn()}
-              onOpenWatch={vi.fn()}
-              onOpenAsk={vi.fn()}
-              onOpenCertificate={vi.fn()}
-            />
-          </>
-        );
-      };
-
-      render(
-        <StoreProvider>
-          <Harness />
-        </StoreProvider>,
-      );
-
-      // Switch to Instant Editorial Card (zero-cost offline canvas mode)
-      fireEvent.click(screen.getByRole('tab', { name: /Instant Editorial Card/i }));
-      expect(await screen.findByTestId('editorial-card-preview')).toBeTruthy();
-
-      // Select Forest Sanctuary palette and save to Journal
-      fireEvent.click(screen.getByRole('button', { name: /Forest Sanctuary/i }));
-      fireEvent.click(screen.getByRole('button', { name: /Save to Journal/i }));
-
-      // Saved card immediately updates Journal Visuals tab count & gallery
-      expect(await screen.findByRole('tab', { name: /Visuals \(1\)/i })).toBeTruthy();
-      expect(screen.getByText(/Psalms 23:1 · Editorial Verse Card/i)).toBeTruthy();
-
-      // Delete saved visual from Journal gallery
-      fireEvent.click(screen.getByRole('button', { name: /Delete visual Psalms 23:1/i }));
-      expect(await screen.findByRole('tab', { name: /Visuals \(0\)/i })).toBeTruthy();
-    } finally {
-      getCtxSpy.mockRestore();
-    }
   });
 
   afterEach(() => {

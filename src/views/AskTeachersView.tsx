@@ -3,8 +3,6 @@ import {
   BookmarkPlus,
   Copy,
   Edit3,
-  ExternalLink,
-  MonitorUp,
   NotebookPen,
   Play,
   Plus,
@@ -16,14 +14,12 @@ import {
 } from 'lucide-react';
 import {
   ALL_TEACHERS,
-  buildYoutubeWatchUrl,
   formatSeconds,
   getLessonById,
 } from '../data';
 import type { ActiveVideoState, ChatMessage } from '../data/types';
 import { type CitedClipRef, stripAiTokensForPlainText } from '../services/aiInlineParser';
 import {
-  DEFAULT_GEMINI_MODEL,
   type LiveAiStatus,
   askTeachersWithHybridAi,
   ensureFirebaseAiReady,
@@ -77,14 +73,31 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
   const [renameDraft, setRenameDraft] = useState('');
   const [expandedClipsMsgIds, setExpandedClipsMsgIds] = useState<Set<string>>(() => new Set());
   const [hoveredScripture, setHoveredScripture] = useState<ScriptureHoverTarget | null>(null);
+  const [streamingDraft, setStreamingDraft] = useState<{
+    sessionId: string;
+    messageId: string;
+    text: string;
+    modeLabel?: string;
+    source?: ChatMessage['source'];
+    citedClips?: ChatMessage['citedClips'];
+    citedScriptures?: ChatMessage['citedScriptures'];
+  } | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
+  const streamedTextRef = useRef('');
   const lastHandledPendingRef = useRef<string | null>(null);
   const hoverTimerRef = useRef<number | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     ensureFirebaseAiReady().then(setAiStatus).catch(() => {});
   }, [state.liveAiEnabled]);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     const clearHover = () => {
@@ -152,12 +165,16 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
     showToast(`Playing ${formatSeconds(clip.seconds)} · ${clip.title}`);
   };
 
-  const handleSubmitQuestion = async (rawQuestion: string, explicitMode?: AskModeId) => {
+  const handleSubmitQuestion = async (
+    rawQuestion: string,
+    explicitMode?: AskModeId,
+    overrideSessionId?: string,
+  ) => {
     const q = rawQuestion.trim();
     if (!q || generating) return;
 
     const targetSessionId =
-      activeSession?.id ?? createChatSession(teacherScope, q.slice(0, 52));
+      overrideSessionId ?? activeSession?.id ?? createChatSession(teacherScope, q.slice(0, 52));
     if (targetSessionId !== threadId) {
       onSelectThread(targetSessionId);
     }
@@ -177,10 +194,25 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
       createdAt: now,
     };
 
-    const existingHistory = activeSession?.messages || [];
+    const existingHistory = overrideSessionId ? [] : (activeSession?.messages || []);
     appendChatMessages(targetSessionId, [userMsg, placeholderAssistant], q, teacherScope);
     setComposer('');
     setGenerating(true);
+    streamedTextRef.current = '';
+    setStreamingDraft({
+      sessionId: targetSessionId,
+      messageId: placeholderAssistant.id,
+      text: placeholderAssistant.text,
+      modeLabel: placeholderAssistant.modeLabel,
+    });
+
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(() => {
+        if (typeof messagesEndRef.current?.scrollIntoView === 'function') {
+          messagesEndRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        }
+      });
+    }
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -197,24 +229,48 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
         {
           signal: controller.signal,
           onStart: ({ citedClips, citedScriptures }) => {
-            updateLastAssistantMessage(targetSessionId, {
-              citedClips,
-              citedScriptures,
-            });
+            setStreamingDraft((prev) =>
+              prev && prev.messageId === placeholderAssistant.id
+                ? { ...prev, citedClips, citedScriptures }
+                : prev,
+            );
           },
           onChunk: (streamedText) => {
-            updateLastAssistantMessage(targetSessionId, {
-              text: streamedText,
-              modeLabel: `Streaming · ${aiStatus?.model || DEFAULT_GEMINI_MODEL}`,
-              source: 'live-ai',
-            });
+            streamedTextRef.current = streamedText;
+            setStreamingDraft((prev) =>
+              prev && prev.messageId === placeholderAssistant.id
+                ? {
+                    ...prev,
+                    text: streamedText,
+                    modeLabel: 'Streaming…',
+                    source: 'live-ai',
+                  }
+                : prev,
+            );
           },
         },
       );
 
       updateLastAssistantMessage(targetSessionId, reply);
+    } catch (err) {
+      if (controller.signal.aborted) {
+        updateLastAssistantMessage(targetSessionId, {
+          text: streamedTextRef.current.trim() || 'Generation stopped.',
+          modeLabel: 'Stopped',
+          source: state.liveAiEnabled ? 'live-ai' : 'local-rag',
+        });
+      } else {
+        const detail =
+          err instanceof Error && err.message ? err.message : 'Unable to reach AI service.';
+        updateLastAssistantMessage(targetSessionId, {
+          text: `Something went wrong while generating an answer (${detail}). Please try asking again or switch to Offline Study Index.`,
+          modeLabel: 'Error',
+          source: 'local-rag',
+        });
+      }
     } finally {
       abortRef.current = null;
+      setStreamingDraft(null);
       setGenerating(false);
     }
   };
@@ -226,16 +282,13 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
     onClearPendingPrompt();
     const newId = createChatSession(teacherScope, pendingPrompt.slice(0, 52));
     onSelectThread(newId);
-    handleSubmitQuestion(pendingPrompt);
+    void handleSubmitQuestion(pendingPrompt, undefined, newId);
   }, [pendingPrompt]);
 
-  const statusBadgeText = !state.liveAiEnabled
-    ? 'Offline Local RAG Only'
-    : aiStatus?.ready
-      ? `Hybrid AI · Live (${aiStatus.model})`
-      : aiStatus?.reason === 'missing-app-check-key'
-        ? `Hybrid AI (${DEFAULT_GEMINI_MODEL} + Local RAG · App Check Pending)`
-        : `Hybrid AI (${DEFAULT_GEMINI_MODEL} + Local RAG)`;
+  const statusBadgeText =
+    !state.liveAiEnabled || (aiStatus !== null && !aiStatus.ready)
+      ? 'Offline Study Index'
+      : 'Online AI';
 
   return (
     <div>
@@ -459,14 +512,28 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
                   );
                 }
 
-                const showAllClips = expandedClipsMsgIds.has(msg.id);
-                const clips = msg.citedClips || [];
+                const displayMsg =
+                  streamingDraft &&
+                  streamingDraft.sessionId === activeSession.id &&
+                  streamingDraft.messageId === msg.id
+                    ? {
+                        ...msg,
+                        text: streamingDraft.text,
+                        modeLabel: streamingDraft.modeLabel ?? msg.modeLabel,
+                        source: streamingDraft.source ?? msg.source,
+                        citedClips: streamingDraft.citedClips ?? msg.citedClips,
+                        citedScriptures: streamingDraft.citedScriptures ?? msg.citedScriptures,
+                      }
+                    : msg;
+
+                const showAllClips = expandedClipsMsgIds.has(displayMsg.id);
+                const clips = displayMsg.citedClips || [];
                 const inlineClips = showAllClips ? clips : clips.slice(0, 2);
                 const primaryLessonId = clips.find((c) => c.lessonId)?.lessonId;
                 const primaryLesson = primaryLessonId ? getLessonById(primaryLessonId) : undefined;
 
                 return (
-                  <article key={msg.id} className="card" style={{ padding: 22 }}>
+                  <article key={displayMsg.id} className="card" style={{ padding: 22 }}>
                     <div
                       style={{
                         display: 'flex',
@@ -478,11 +545,11 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
                     >
                       <div className="chip-row">
                         <span className="pill-badge pill-badge--primary">
-                          {msg.modeLabel || 'Grounded Q&A'}
+                          {displayMsg.modeLabel || 'Grounded Q&A'}
                         </span>
                         <span className="pill-badge">
-                          {msg.source === 'live-ai'
-                            ? `Live AI · ${msg.modelUsed || DEFAULT_GEMINI_MODEL}`
+                          {displayMsg.source === 'live-ai'
+                            ? 'Online AI'
                             : 'Local RAG · Grounded Offline'}
                         </span>
                       </div>
@@ -492,7 +559,7 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
                           type="button"
                           className="btn secondary sm"
                           onClick={() => {
-                            const clean = stripAiTokensForPlainText(msg.text, clips);
+                            const clean = stripAiTokensForPlainText(displayMsg.text, clips);
                             navigator.clipboard?.writeText(clean).catch(() => {});
                             showToast('Answer copied to clipboard');
                           }}
@@ -503,11 +570,11 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
                           type="button"
                           className="btn secondary sm"
                           onClick={() => {
-                            const clean = stripAiTokensForPlainText(msg.text, clips);
+                            const clean = stripAiTokensForPlainText(displayMsg.text, clips);
                             addJournalNote({
                               type: 'ai-save',
                               title: activeSession.title,
-                              subtitle: `Ask Teachers · ${msg.modeLabel || 'Study Answer'}`,
+                              subtitle: `Ask Teachers · ${displayMsg.modeLabel || 'Study Answer'}`,
                               body: clean,
                             });
                             showToast('Saved answer to Study Journal');
@@ -519,7 +586,7 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
                     </div>
 
                     <MarkdownBlock
-                      text={msg.text}
+                      text={displayMsg.text}
                       citedClips={clips}
                       onOpenScripture={onOpenScripture}
                       onHoverScripture={handleHoverScripture}
@@ -527,11 +594,11 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
                       onOpenClip={handleDockClipFromAi}
                     />
 
-                    {msg.citedScriptures && msg.citedScriptures.length > 0 && (
+                    {displayMsg.citedScriptures && displayMsg.citedScriptures.length > 0 && (
                       <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
                         <span className="eyebrow">Cited KJV Scriptures (Hover or click to preview)</span>
                         <div className="chip-row" style={{ marginTop: 8 }}>
-                          {msg.citedScriptures.map((s) => (
+                          {displayMsg.citedScriptures.map((s) => (
                             <button
                               key={s.ref}
                               type="button"
@@ -575,8 +642,8 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
                               onClick={() =>
                                 setExpandedClipsMsgIds((prev) => {
                                   const next = new Set(prev);
-                                  if (next.has(msg.id)) next.delete(msg.id);
-                                  else next.add(msg.id);
+                                  if (next.has(displayMsg.id)) next.delete(displayMsg.id);
+                                  else next.add(displayMsg.id);
                                   return next;
                                 })
                               }
@@ -587,7 +654,7 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
                         </div>
 
                         {inlineClips.map((c, cIdx) => (
-                          <div key={`${c.videoId}-${c.seconds}-${cIdx}`}>
+                          <div key={`${c.videoId}-${c.seconds}-${cIdx}`} style={{ marginBottom: 10 }}>
                             <VideoPlayer
                               videoId={c.videoId}
                               startSeconds={c.seconds}
@@ -599,35 +666,6 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
                                 onOpenWatch(c.videoId, c.seconds, activeSession.id)
                               }
                             />
-                            <div className="chip-row" style={{ marginBottom: 10 }}>
-                              <button
-                                type="button"
-                                className="link-btn"
-                                style={{ fontSize: 12.5 }}
-                                onClick={() =>
-                                  onOpenWatch(c.videoId, c.seconds, activeSession.id)
-                                }
-                              >
-                                <Play size={11} /> Watch in Studio ({formatSeconds(c.seconds)}) ›
-                              </button>
-                              <button
-                                type="button"
-                                className="link-btn"
-                                style={{ fontSize: 12.5 }}
-                                onClick={() => handleDockClipFromAi(c)}
-                              >
-                                <MonitorUp size={11} /> Play docked
-                              </button>
-                              <a
-                                href={buildYoutubeWatchUrl(c.videoId, c.seconds)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="link-btn"
-                                style={{ fontSize: 12, color: 'var(--muted)' }}
-                              >
-                                YouTube <ExternalLink size={11} />
-                              </a>
-                            </div>
                           </div>
                         ))}
 
@@ -660,11 +698,11 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
                       </div>
                     )}
 
-                    {msg.followUps && msg.followUps.length > 0 && (
+                    {displayMsg.followUps && displayMsg.followUps.length > 0 && (
                       <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
                         <span className="eyebrow">Continue Studying</span>
                         <div className="chip-row" style={{ marginTop: 8 }}>
-                          {msg.followUps.map((f) => (
+                          {displayMsg.followUps.map((f) => (
                             <button
                               key={f}
                               type="button"
@@ -680,6 +718,7 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
                   </article>
                 );
               })}
+              <div ref={messagesEndRef} />
             </div>
           )}
 
@@ -702,6 +741,12 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
               placeholder="Ask about the teaching, request a small-group outline, or connect two scriptures..."
               value={composer}
               onChange={(e) => setComposer(e.target.value)}
+              onKeyDown={(e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                  e.preventDefault();
+                  handleSubmitQuestion(composer);
+                }
+              }}
             />
             <div
               style={{

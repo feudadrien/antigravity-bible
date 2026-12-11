@@ -165,12 +165,16 @@ export function resolveEffectiveMusicMood(
   bookSlug: string,
   chapter: number,
   scriptRecommended?: AudioScoreMood,
+  classicDramatized?: boolean,
 ): AudioScoreMood | 'silence' {
   if (preference === 'silence') return 'silence';
+  if (preference === 'auto' && classicDramatized) return 'silence';
   if (preference !== 'auto') return preference;
   if (scriptRecommended && SCORE_BY_ID.has(scriptRecommended)) return scriptRecommended;
   return resolveDefaultMusicMoodForChapter(bookSlug, chapter);
 }
+
+const MAX_CACHED_SCORE_MOODS = 2;
 
 /**
  * Web Audio API Studio Mixer:
@@ -201,9 +205,28 @@ export class BibleAudioStudioMixer {
   private autoDuckEnabled = true;
   private isSpeakingNow = false;
   private musicPlaying = false;
+  private musicReqId = 0;
   private fadeTimer: number | null = null;
 
   private mediaElementNodes = new WeakMap<HTMLAudioElement, MediaElementAudioSourceNode>();
+
+  private clearFadeTimer(): void {
+    if (this.fadeTimer != null) {
+      window.clearTimeout(this.fadeTimer);
+      this.fadeTimer = null;
+    }
+  }
+
+  private async resumeContextIfNeeded(ctx: AudioContext): Promise<void> {
+    const state = ctx.state as AudioContextState | 'interrupted';
+    if (state === 'suspended' || state === 'interrupted') {
+      try {
+        await ctx.resume();
+      } catch {
+        // Autoplay restriction before gesture
+      }
+    }
+  }
 
   public ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -249,7 +272,8 @@ export class BibleAudioStudioMixer {
       this.musicMasterGain.connect(this.masterGain);
     }
 
-    if (this.ctx.state === 'suspended') {
+    const state = this.ctx.state as AudioContextState | 'interrupted';
+    if (state === 'suspended' || state === 'interrupted') {
       void this.ctx.resume().catch(() => {
         // Autoplay restriction before gesture
       });
@@ -296,7 +320,12 @@ export class BibleAudioStudioMixer {
 
   private async loadScoreBuffer(mood: AudioScoreMood): Promise<AudioBuffer | null> {
     const cached = this.scoreBufferCache.get(mood);
-    if (cached) return cached;
+    if (cached) {
+      // Refresh LRU position
+      this.scoreBufferCache.delete(mood);
+      this.scoreBufferCache.set(mood, cached);
+      return cached;
+    }
     const inflight = this.scoreFetchInflight.get(mood);
     if (inflight) return inflight;
 
@@ -309,8 +338,14 @@ export class BibleAudioStudioMixer {
         const res = await fetch(meta.assetUrl);
         if (!res.ok) return null;
         const arr = await res.arrayBuffer();
-        const decoded = await ctx.decodeAudioData(arr.slice(0));
+        const decoded = await ctx.decodeAudioData(arr);
+        this.scoreBufferCache.delete(mood);
         this.scoreBufferCache.set(mood, decoded);
+        while (this.scoreBufferCache.size > MAX_CACHED_SCORE_MOODS) {
+          const oldest = this.scoreBufferCache.keys().next().value;
+          if (oldest === undefined) break;
+          this.scoreBufferCache.delete(oldest);
+        }
         return decoded;
       } catch {
         return null;
@@ -324,10 +359,7 @@ export class BibleAudioStudioMixer {
   }
 
   public async startMusicBed(mood: AudioScoreMood | 'silence'): Promise<void> {
-    if (this.fadeTimer != null) {
-      window.clearTimeout(this.fadeTimer);
-      this.fadeTimer = null;
-    }
+    this.clearFadeTimer();
 
     if (mood === 'silence' || this.musicVolume <= 0.001) {
       this.stopMusicBed(0.8);
@@ -346,11 +378,16 @@ export class BibleAudioStudioMixer {
     this.musicMasterGain.gain.setTargetAtTime(this.musicVolume, now, 0.08);
 
     if (this.musicPlaying && this.activeMusicMood === mood && this.activeMusicSource) {
+      await this.resumeContextIfNeeded(ctx);
       return;
     }
 
+    const reqId = ++this.musicReqId;
     const buffer = await this.loadScoreBuffer(mood);
-    if (!buffer || !this.ctx || !this.musicDuckGain) return;
+    if (reqId !== this.musicReqId || !buffer || !this.ctx || !this.musicDuckGain) return;
+
+    await this.resumeContextIfNeeded(this.ctx);
+    if (reqId !== this.musicReqId || !this.ctx || !this.musicDuckGain) return;
 
     const prevSource = this.activeMusicSource;
     const prevGain = this.activeMusicBedGain;
@@ -373,20 +410,35 @@ export class BibleAudioStudioMixer {
     this.musicPlaying = true;
     this.applyDuckLevel(this.isSpeakingNow);
 
-    // Smoothly crossfade out previous mood bed
+    // Smoothly crossfade out previous mood bed and disconnect its GainNode on completion
     if (prevSource && prevGain) {
+      prevSource.onended = () => {
+        try {
+          prevSource.disconnect();
+          prevGain.disconnect();
+        } catch {
+          // ignore
+        }
+      };
       try {
         prevGain.gain.cancelScheduledValues(t0);
         prevGain.gain.setValueAtTime(Math.max(0.001, prevGain.gain.value), t0);
         prevGain.gain.linearRampToValueAtTime(0.0001, t0 + 1.2);
         prevSource.stop(t0 + 1.25);
       } catch {
-        // ignore if already stopped
+        try {
+          prevSource.disconnect();
+          prevGain.disconnect();
+        } catch {
+          // ignore
+        }
       }
     }
   }
 
   public stopMusicBed(fadeSeconds = 0.65): void {
+    this.clearFadeTimer();
+    this.musicReqId += 1;
     this.musicPlaying = false;
     const src = this.activeMusicSource;
     const gain = this.activeMusicBedGain;
@@ -395,13 +447,26 @@ export class BibleAudioStudioMixer {
 
     if (!src || !gain || !this.ctx) return;
     const now = this.ctx.currentTime;
+    src.onended = () => {
+      try {
+        src.disconnect();
+        gain.disconnect();
+      } catch {
+        // ignore
+      }
+    };
     try {
       gain.gain.cancelScheduledValues(now);
       gain.gain.setValueAtTime(Math.max(0.001, gain.gain.value), now);
       gain.gain.linearRampToValueAtTime(0.0001, now + fadeSeconds);
       src.stop(now + fadeSeconds + 0.05);
     } catch {
-      // ignore already-stopped buffer
+      try {
+        src.disconnect();
+        gain.disconnect();
+      } catch {
+        // ignore already-stopped buffer
+      }
     }
   }
 
@@ -410,7 +475,7 @@ export class BibleAudioStudioMixer {
     if (!ctx) return null;
     try {
       const arr = await blob.arrayBuffer();
-      return await ctx.decodeAudioData(arr.slice(0));
+      return await ctx.decodeAudioData(arr);
     } catch {
       return null;
     }
@@ -444,24 +509,45 @@ export class BibleAudioStudioMixer {
     this.setSpeechActive(true);
 
     let finished = false;
+    let started = false;
     const finish = (fireCallback: boolean) => {
       if (finished) return;
       finished = true;
       if (this.activeVoiceBufferSource === src) {
         this.activeVoiceBufferSource = null;
       }
+      try {
+        src.disconnect();
+      } catch {
+        // ignore
+      }
       this.setSpeechActive(false);
       if (fireCallback) onEnded();
     };
 
     src.onended = () => finish(true);
-    src.start(now);
+
+    const state = ctx.state as AudioContextState | 'interrupted';
+    if (state === 'suspended' || state === 'interrupted') {
+      void this.resumeContextIfNeeded(ctx).then(() => {
+        if (finished || this.activeVoiceBufferSource !== src) return;
+        try {
+          started = true;
+          src.start(ctx.currentTime);
+        } catch {
+          finish(true);
+        }
+      });
+    } else {
+      started = true;
+      src.start(now);
+    }
 
     return {
       stop: () => {
         try {
           src.onended = null;
-          src.stop();
+          if (started) src.stop();
         } catch {
           // ignore
         }
@@ -478,10 +564,12 @@ export class BibleAudioStudioMixer {
   }
 
   public stopActiveVoiceBuffer(): void {
+    this.clearFadeTimer();
     if (!this.activeVoiceBufferSource) return;
     try {
       this.activeVoiceBufferSource.onended = null;
       this.activeVoiceBufferSource.stop();
+      this.activeVoiceBufferSource.disconnect();
     } catch {
       // ignore
     }

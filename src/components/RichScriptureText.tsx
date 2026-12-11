@@ -54,6 +54,48 @@ export interface MarkdownBlockProps {
   onHoverScripture?: (ref: string, anchorRect: DOMRect) => void;
   onLeaveScripture?: () => void;
   onOpenClip?: (clip: CitedClipRef) => void;
+  activePopoverId?: string;
+  activePopoverRef?: string | null;
+}
+
+type MarkdownChunk =
+  | { kind: 'heading'; text: string; key: number }
+  | { kind: 'paragraph'; text: string; key: number }
+  | { kind: 'ul'; items: { text: string; key: number }[]; key: number }
+  | { kind: 'ol'; items: { text: string; key: number }[]; key: number };
+
+function groupMarkdownLines(lines: string[]): MarkdownChunk[] {
+  const chunks: MarkdownChunk[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    if (line.startsWith('### ')) {
+      chunks.push({ kind: 'heading', text: line.slice(4), key: i });
+      continue;
+    }
+    if (line.startsWith('- ') || line.startsWith('* ') || line.startsWith('• ')) {
+      const itemText = line.slice(2);
+      const prev = chunks[chunks.length - 1];
+      if (prev && prev.kind === 'ul') {
+        prev.items.push({ text: itemText, key: i });
+      } else {
+        chunks.push({ kind: 'ul', items: [{ text: itemText, key: i }], key: i });
+      }
+      continue;
+    }
+    const numMatch = line.match(/^\d+\.\s+(.*)$/);
+    if (numMatch) {
+      const prev = chunks[chunks.length - 1];
+      if (prev && prev.kind === 'ol') {
+        prev.items.push({ text: numMatch[1], key: i });
+      } else {
+        chunks.push({ kind: 'ol', items: [{ text: numMatch[1], key: i }], key: i });
+      }
+      continue;
+    }
+    chunks.push({ kind: 'paragraph', text: line, key: i });
+  }
+  return chunks;
 }
 
 export const MarkdownBlock: React.FC<MarkdownBlockProps> = ({
@@ -63,8 +105,11 @@ export const MarkdownBlock: React.FC<MarkdownBlockProps> = ({
   onHoverScripture,
   onLeaveScripture,
   onOpenClip,
+  activePopoverId,
+  activePopoverRef,
 }) => {
   const lines = String(text || '').split('\n');
+  const chunks = groupMarkdownLines(lines);
 
   const renderTokens = (tokens: InlineAiToken[], prefix: string): React.ReactNode[] =>
     tokens.map((tok, idx) => {
@@ -82,12 +127,15 @@ export const MarkdownBlock: React.FC<MarkdownBlockProps> = ({
         if (!onOpenScripture) {
           return <React.Fragment key={key}>{tok.display}</React.Fragment>;
         }
+        const describedBy =
+          activePopoverId && activePopoverRef === tok.ref ? activePopoverId : undefined;
         return (
           <button
             key={key}
             type="button"
             className="sref"
-            title={`Preview ${tok.ref} (KJV)`}
+            title={onHoverScripture ? undefined : `Preview ${tok.ref} (KJV)`}
+            aria-describedby={describedBy}
             onClick={() => {
               onLeaveScripture?.();
               onOpenScripture(tok.ref);
@@ -132,46 +180,60 @@ export const MarkdownBlock: React.FC<MarkdownBlockProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      {lines.map((raw, i) => {
-        const line = raw.trim();
-        if (!line) return null;
-        if (line.startsWith('### ')) {
+      {chunks.map((chunk, idx) => {
+        if (chunk.kind === 'heading') {
           return (
             <h4
-              key={i}
+              key={chunk.key}
               style={{
                 fontFamily: 'var(--serif)',
                 fontSize: 19,
-                marginTop: i === 0 ? 0 : 8,
+                marginTop: idx === 0 ? 0 : 8,
                 marginBottom: 2,
               }}
             >
-              {renderInline(line.slice(4), `h-${i}`)}
+              {renderInline(chunk.text, `h-${chunk.key}`)}
             </h4>
           );
         }
-        if (line.startsWith('- ') || line.startsWith('• ')) {
+        if (chunk.kind === 'ul') {
           return (
-            <div key={i} style={{ display: 'flex', gap: 8, paddingLeft: 4 }}>
-              <span style={{ color: 'var(--primary)', fontWeight: 700 }}>•</span>
-              <span>{renderInline(line.slice(2), `ul-${i}`)}</span>
-            </div>
+            <ul
+              key={chunk.key}
+              style={{
+                margin: 0,
+                paddingLeft: 20,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+                listStyleType: 'disc',
+              }}
+            >
+              {chunk.items.map((item) => (
+                <li key={item.key}>{renderInline(item.text, `ul-${item.key}`)}</li>
+              ))}
+            </ul>
           );
         }
-        if (/^\d+\.\s/.test(line)) {
-          const numMatch = line.match(/^(\d+\.)\s+(.*)$/);
-          if (numMatch) {
-            return (
-              <div key={i} style={{ display: 'flex', gap: 8, paddingLeft: 4 }}>
-                <span className="mono" style={{ color: 'var(--primary)', fontWeight: 600 }}>
-                  {numMatch[1]}
-                </span>
-                <span>{renderInline(numMatch[2], `ol-${i}`)}</span>
-              </div>
-            );
-          }
+        if (chunk.kind === 'ol') {
+          return (
+            <ol
+              key={chunk.key}
+              style={{
+                margin: 0,
+                paddingLeft: 22,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+              }}
+            >
+              {chunk.items.map((item) => (
+                <li key={item.key}>{renderInline(item.text, `ol-${item.key}`)}</li>
+              ))}
+            </ol>
+          );
         }
-        return <p key={i}>{renderInline(line, `p-${i}`)}</p>;
+        return <p key={chunk.key}>{renderInline(chunk.text, `p-${chunk.key}`)}</p>;
       })}
     </div>
   );

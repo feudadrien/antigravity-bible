@@ -36,7 +36,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .day-circle:hover {
@@ -52,7 +52,7 @@
 .day-circle.done {
   background: var(--gold);
   border-color: var(--gold);
-  color: #FFFFFF;
+  color: var(--primary-ink);
 }
 
 .devotion-quote {
@@ -308,7 +308,7 @@
   gap: 12px;
   padding: 12px 14px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   background: var(--surface-elevated);
   text-align: left;
   transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -336,7 +336,7 @@
   height: 26px;
   border-radius: 7px;
   background: var(--sunk);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   font-family: var(--mono);
   font-size: 12px;
   font-weight: 600;
@@ -348,13 +348,13 @@
 
 .quiz-opt.right .quiz-letter {
   background: var(--good);
-  color: #FFFFFF;
+  color: var(--primary-ink);
   border-color: var(--good);
 }
 
 .quiz-opt.wrong .quiz-letter {
   background: var(--bad);
-  color: #FFFFFF;
+  color: var(--primary-ink);
   border-color: var(--bad);
 }
 
@@ -396,34 +396,42 @@
 }
 
 .bb-verse {
-  padding: 8px 10px;
+  padding: 8px 12px;
+  border-left: 3px solid transparent;
   border-radius: var(--radius-sm);
   margin-bottom: 4px;
-  transition: background-color 0.14s ease;
+  scroll-margin-top: calc(var(--header-h) + 20px);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 48px;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
 .bb-verse.selected {
   background: var(--sunk);
 }
 
+.bb-verse.selected .bb-vnum {
+  color: var(--ink-2);
+}
+
 .bb-verse.hl-promises {
   background: var(--hl-promises-bg);
-  border-left: 3px solid var(--hl-promises-line);
+  border-left-color: var(--hl-promises-line);
 }
 
 .bb-verse.hl-life {
   background: var(--hl-life-bg);
-  border-left: 3px solid var(--hl-life-line);
+  border-left-color: var(--hl-life-line);
 }
 
 .bb-verse.hl-warning {
   background: var(--hl-warning-bg);
-  border-left: 3px solid var(--hl-warning-line);
+  border-left-color: var(--hl-warning-line);
 }
 
 .bb-verse.hl-study {
   background: var(--hl-study-bg);
-  border-left: 3px solid var(--hl-study-line);
+  border-left-color: var(--hl-study-line);
 }
 
 .bb-vnum {
@@ -434,11 +442,21 @@
   user-select: none;
 }
 
+.bb-vnum--taught {
+  color: var(--gold);
+  font-weight: 700;
+  background: var(--gold-soft);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
 .bb-taught-line {
-  text-decoration: underline;
-  text-decoration-color: var(--gold);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
+  text-decoration: none;
+}
+
+.bb-verse:has(.bb-taught-line),
+.bb-verse.is-taught {
+  border-left-color: color-mix(in srgb, var(--gold) 55%, transparent);
 }
 
 .bb-word {
@@ -551,6 +569,48 @@
   background: var(--primary-soft);
 }
 
+/* Flex-Wrap & Horizontal Tab Strip Utilities */
+.quiz-nav,
+.explore-search-row,
+.som-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.tab-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.tab-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.tab-strip > * {
+  flex-shrink: 0;
+}
+
+/* Mobile Verse Inspector Bottom Sheet & Study FAB */
+.bb-mobile-sheet-backdrop,
+.bb-mobile-study-fab {
+  display: none;
+}
+
+@media (min-width: 961px) {
+  .bb-layout .sticky-aside {
+    max-height: calc(100vh - var(--header-h) - 36px);
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+}
+
 @media (max-width: 960px) {
   .hero-grid,
   .som-spotlight,
@@ -566,6 +626,16 @@
     position: static;
   }
 
+  .lesson-layout .sticky-aside,
+  .ask-layout .sticky-aside {
+    order: 2;
+  }
+
+  .moments-list {
+    max-height: none;
+    overflow-y: visible;
+  }
+
   .metrics-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -578,6 +648,92 @@
 
   .bb-books-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bb-mobile-sheet-backdrop {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal);
+    background: rgba(15, 21, 19, 0.56);
+    backdrop-filter: blur(3px);
+    padding: 0;
+  }
+
+  .bb-mobile-sheet {
+    width: 100%;
+    max-height: 78vh;
+    background: var(--surface);
+    color: var(--ink);
+    border-top: 1px solid var(--line);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .bb-mobile-sheet-handle {
+    width: 40px;
+    height: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--line-control);
+    margin: 10px auto 6px;
+    flex-shrink: 0;
+  }
+
+  .bb-mobile-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 16px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .bb-mobile-sheet-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px 18px;
+  }
+
+  .bb-mobile-study-fab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    position: fixed;
+    right: 16px;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    z-index: var(--z-mobile-nav);
+    padding: 11px 16px;
+    min-height: 44px;
+    border-radius: var(--radius-pill);
+    background: var(--primary);
+    color: var(--primary-ink);
+    border: 1px solid var(--primary);
+    box-shadow: var(--shadow-lg);
+    font-size: 13.5px;
+    font-weight: 600;
+    transition: background-color 0.15s ease, transform 0.12s ease;
+  }
+
+  .bb-mobile-study-fab:hover {
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
+  }
+
+  .app-shell.has-audio-mini .bb-mobile-study-fab {
+    bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .day-circle {
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 

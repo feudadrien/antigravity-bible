@@ -23,13 +23,19 @@ import {
   type BibleSearchHit,
   type BibleSearchResponse,
   runBibleSearchSync,
-} from '../workers/search.worker';
+} from '../workers/bibleSearchCore';
 
 export type { BibleSearchHit };
 
 let workerInstance: Worker | null = null;
 let reqCounter = 1;
-const pending = new Map<number, (res: { hits: BibleSearchHit[]; totalMatches: number }) => void>();
+const pending = new Map<
+  number,
+  {
+    resolve: (res: { hits: BibleSearchHit[]; totalMatches: number }) => void;
+    reject: (err: unknown) => void;
+  }
+>();
 
 function getWorker(): Worker | null {
   if (typeof window === 'undefined' || typeof Worker === 'undefined') return null;
@@ -40,13 +46,23 @@ function getWorker(): Worker | null {
       });
       workerInstance.onmessage = (event: MessageEvent<BibleSearchResponse>) => {
         const msg = event.data;
-        const cb = pending.get(msg.id);
-        if (cb) {
+        const entry = pending.get(msg.id);
+        if (entry) {
           pending.delete(msg.id);
-          cb({ hits: msg.hits, totalMatches: msg.totalMatches });
+          entry.resolve({ hits: msg.hits, totalMatches: msg.totalMatches });
         }
       };
+      workerInstance.onerror = (event: ErrorEvent) => {
+        const err = new Error(event?.message || 'Bible search worker failed');
+        for (const entry of pending.values()) {
+          entry.reject(err);
+        }
+        pending.clear();
+        workerInstance?.terminate();
+        workerInstance = null;
+      };
     } catch {
+      workerInstance = null;
       return null;
     }
   }
@@ -60,11 +76,17 @@ export async function searchBibleVerses(
 ): Promise<{ hits: BibleSearchHit[]; totalMatches: number }> {
   const worker = getWorker();
   if (worker) {
-    const id = reqCounter++;
-    return new Promise((resolve) => {
-      pending.set(id, resolve);
-      worker.postMessage({ id, type: 'bible-search', query, scope, limit });
-    });
+    try {
+      const id = reqCounter++;
+      return await new Promise<{ hits: BibleSearchHit[]; totalMatches: number }>(
+        (resolve, reject) => {
+          pending.set(id, { resolve, reject });
+          worker.postMessage({ id, type: 'bible-search', query, scope, limit });
+        },
+      );
+    } catch {
+      // Fall back seamlessly to synchronous in-thread search on worker failure
+    }
   }
   const index = await loadBibleSearchIndex();
   return runBibleSearchSync(index, query, scope, limit);

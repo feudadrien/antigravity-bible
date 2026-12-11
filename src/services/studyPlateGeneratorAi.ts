@@ -41,11 +41,12 @@ import {
 } from './firebaseAi';
 import {
   buildCanonicalPlateId,
+  compressBlobForCloud,
   fetchSharedStudyPlateById,
-  loadStudyPlateImageUrl,
   mediaKeyForPlate,
   publishSharedStudyPlate,
   updateSharedStudyPlate,
+  warmStudyPlateMediaCache,
 } from './sharedStudyPlateStore';
 
 export interface StudyPlateFormatMeta {
@@ -334,44 +335,6 @@ function clampCoord(n: number, fallback: number): number {
   return Math.max(85, Math.min(915, Math.round(n)));
 }
 
-async function compressToWebp(rawBlob: Blob): Promise<Blob> {
-  if (
-    typeof document === 'undefined' ||
-    typeof Image === 'undefined' ||
-    typeof URL === 'undefined' ||
-    typeof URL.createObjectURL !== 'function'
-  ) {
-    return rawBlob;
-  }
-  const objectUrl = URL.createObjectURL(rawBlob);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('Image decode failed'));
-      el.src = objectUrl;
-    });
-    const maxDim = 1024;
-    const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
-    const w = Math.max(1, Math.round(img.naturalWidth * scale));
-    const h = Math.max(1, Math.round(img.naturalHeight * scale));
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return rawBlob;
-    ctx.drawImage(img, 0, 0, w, h);
-    const out = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob((b) => resolve(b), 'image/webp', 0.84),
-    );
-    return out && out.size > 0 ? out : rawBlob;
-  } catch {
-    return rawBlob;
-  } finally {
-    URL.revokeObjectURL(objectUrl);
-  }
-}
-
 async function locateHotspotsWithVision(
   aiApp: NonNullable<Awaited<ReturnType<typeof getFirebaseAiRuntime>>['app']>,
   textModelName: string,
@@ -495,8 +458,8 @@ export async function generateStudyPlateResource(
     const existingShared = await fetchSharedStudyPlateById(canonicalId);
     if (existingShared) {
       if (existingShared.hasImage) {
-        // Pre-warm local IndexedDB cache immediately
-        await loadStudyPlateImageUrl(existingShared);
+        // Pre-warm local IndexedDB cache immediately without leaking a blob: URL
+        await warmStudyPlateMediaCache(existingShared);
       }
       return {
         record: existingShared,
@@ -592,8 +555,29 @@ export async function generateStudyPlateResource(
     .filter(Boolean)
     .join('\n');
 
+  interface DirectorParsedBrief {
+    title?: string;
+    subtitle?: string;
+    summary?: string;
+    dimensions?: string;
+    materialNote?: string;
+    tags?: string[];
+    relatedRefs?: string[];
+    artPrompt?: string;
+    hotspots?: { label?: string; summary?: string; refs?: string[]; visualCue?: string }[];
+    chartLayout?: string;
+    chartColumns?: string[];
+    chartRows?: {
+      period?: string;
+      title?: string;
+      detail?: string;
+      refs?: string[];
+      badge?: string;
+    }[];
+  }
+
   let textModelName = textCandidates[0];
-  let dirResText = '';
+  let parsed: DirectorParsedBrief | null = null;
   const textAttempts: string[] = [];
   for (const candidate of textCandidates) {
     try {
@@ -606,7 +590,12 @@ export async function generateStudyPlateResource(
         },
       });
       const dirRes = await directorModel.generateContent(directorPrompt);
-      dirResText = dirRes.response.text();
+      const dirResText = dirRes.response.text();
+      const candidateParsed = JSON.parse(dirResText) as DirectorParsedBrief;
+      if (!candidateParsed || typeof candidateParsed !== 'object') {
+        throw new Error('Structured director response was not a JSON object.');
+      }
+      parsed = candidateParsed;
       textModelName = candidate;
       break;
     } catch (err) {
@@ -629,32 +618,11 @@ export async function generateStudyPlateResource(
       textAttempts.push(`${candidate}: ${info.summary}`);
     }
   }
-  if (!dirResText) {
+  if (!parsed) {
     throw new Error(
       `Could not draft scholarly Study Bible brief: ${textAttempts.join(' | ') || 'Unknown AI error'}`,
     );
   }
-
-  const parsed = JSON.parse(dirResText) as {
-    title?: string;
-    subtitle?: string;
-    summary?: string;
-    dimensions?: string;
-    materialNote?: string;
-    tags?: string[];
-    relatedRefs?: string[];
-    artPrompt?: string;
-    hotspots?: { label?: string; summary?: string; refs?: string[]; visualCue?: string }[];
-    chartLayout?: string;
-    chartColumns?: string[];
-    chartRows?: {
-      period?: string;
-      title?: string;
-      detail?: string;
-      refs?: string[];
-      badge?: string;
-    }[];
-  };
 
   if (options?.signal?.aborted) throw new Error('Generation cancelled.');
 
@@ -814,7 +782,7 @@ export async function generateStudyPlateResource(
   if (options?.signal?.aborted) throw new Error('Generation cancelled.');
 
   const rawBlob = base64ToBlob(imgData.data, imgData.mimeType);
-  const webpBlob = await compressToWebp(rawBlob);
+  const webpBlob = await compressBlobForCloud(rawBlob);
 
   // Stage C: Vision Grounding for Annotated Study Diagrams
   let hotspots: StudyDiagramHotspot[] | undefined;
@@ -927,8 +895,8 @@ export async function refineStudyPlateResource(
     message: `Refining Study Bible plate with your adjustment…`,
   });
 
-  // Load existing WebP from IndexedDB (hydrating from Firestore if needed)
-  await loadStudyPlateImageUrl(existing);
+  // Load existing WebP from IndexedDB (hydrating from Firestore if needed, without leaking a blob: URL)
+  await warmStudyPlateMediaCache(existing);
   const key = existing.mediaKey || mediaKeyForPlate(existing.id);
   const currentBlob = await loadVisualBlob(key);
 
@@ -1018,7 +986,7 @@ export async function refineStudyPlateResource(
   if (options?.signal?.aborted) throw new Error('Refinement cancelled.');
 
   const rawBlob = base64ToBlob(refinedImg.data, refinedImg.mimeType);
-  const webpBlob = await compressToWebp(rawBlob);
+  const webpBlob = await compressBlobForCloud(rawBlob);
 
   let hotspots = existing.hotspots;
   if (existing.plateFormat === 'annotated-diagram' && existing.hotspots && existing.hotspots.length > 0) {

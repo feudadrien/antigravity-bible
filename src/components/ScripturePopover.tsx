@@ -18,9 +18,19 @@ export interface ScriptureHoverTarget {
 
 interface ScripturePopoverProps {
   target: ScriptureHoverTarget | null;
+  popoverId?: string;
+  onMouseEnter?: () => void;
+  onMouseLeave?: () => void;
+  onDismiss?: () => void;
 }
 
-export const ScripturePopover: React.FC<ScripturePopoverProps> = ({ target }) => {
+export const ScripturePopover: React.FC<ScripturePopoverProps> = ({
+  target,
+  popoverId,
+  onMouseEnter,
+  onMouseLeave,
+  onDismiss,
+}) => {
   const [verses, setVerses] = useState<BibleVerse[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -29,7 +39,12 @@ export const ScripturePopover: React.FC<ScripturePopoverProps> = ({ target }) =>
   const primary = parsedList[0] ?? null;
 
   useEffect(() => {
-    if (!primary) return;
+    setVerses([]);
+    setTotalCount(0);
+    if (!primary) {
+      setLoading(false);
+      return;
+    }
     let active = true;
     setLoading(true);
     loadBibleBook(primary.bookSlug)
@@ -65,6 +80,21 @@ export const ScripturePopover: React.FC<ScripturePopoverProps> = ({ target }) =>
     };
   }, [target?.ref]);
 
+  useEffect(() => {
+    if (!target) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (onDismiss) {
+          onDismiss();
+        } else {
+          onMouseLeave?.();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [target, onDismiss, onMouseLeave]);
+
   if (!target || !primary || typeof window === 'undefined') return null;
 
   const width = Math.min(370, Math.max(260, window.innerWidth - 24));
@@ -97,10 +127,13 @@ export const ScripturePopover: React.FC<ScripturePopoverProps> = ({ target }) =>
 
   return (
     <div
+      id={popoverId}
       className="scripture-popover"
       role="tooltip"
       aria-label={`${target.ref} KJV preview`}
       style={style}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
     >
       <div className="scripture-popover-head">
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

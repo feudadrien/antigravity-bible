@@ -45,6 +45,20 @@ export const StudyAnnotatedImageViewer: React.FC<StudyAnnotatedImageViewerProps>
     setLocalHotspots((prev) => prev.map((h) => (h.id === pinId ? { ...h, x, y } : h)));
   };
 
+  const nudgePin = (pinId: string, dx: number, dy: number) => {
+    setLocalHotspots((prev) =>
+      prev.map((h) =>
+        h.id === pinId
+          ? {
+              ...h,
+              x: Math.max(45, Math.min(955, h.x + dx)),
+              y: Math.max(45, Math.min(955, h.y + dy)),
+            }
+          : h,
+      ),
+    );
+  };
+
   const handleToggleEdit = () => {
     if (editMode) {
       setEditMode(false);
@@ -61,7 +75,7 @@ export const StudyAnnotatedImageViewer: React.FC<StudyAnnotatedImageViewerProps>
       <div className="atlas-toolbar no-print">
         <span className="eyebrow" style={{ color: 'var(--gold)' }}>
           {editMode
-            ? 'Drag any numbered pin onto its exact feature, then click Done'
+            ? 'Drag or use Arrow keys (Shift for larger steps) to adjust pins, then click Done'
             : 'Annotated Study Diagram · Click Numbered Pins to Inspect'}
         </span>
         <div className="chip-row" style={{ gap: 6 }}>
@@ -69,6 +83,7 @@ export const StudyAnnotatedImageViewer: React.FC<StudyAnnotatedImageViewerProps>
             <button
               type="button"
               className={`chip ${editMode ? 'active' : ''}`}
+              aria-pressed={editMode}
               style={{ padding: '4px 10px', fontSize: 11.5 }}
               onClick={handleToggleEdit}
             >
@@ -147,7 +162,12 @@ export const StudyAnnotatedImageViewer: React.FC<StudyAnnotatedImageViewerProps>
                   left: `${(h.x / 10).toFixed(2)}%`,
                   top: `${(h.y / 10).toFixed(2)}%`,
                 }}
-                aria-label={`${h.num}. ${h.label}`}
+                aria-pressed={isSelected}
+                aria-label={
+                  editMode
+                    ? `${h.num}. ${h.label} — use Arrow keys to reposition`
+                    : `${h.num}. ${h.label}`
+                }
                 title={`${h.num}. ${h.label}`}
                 onClick={() => setActiveId(h.id)}
                 onPointerDown={(e) => {
@@ -155,6 +175,27 @@ export const StudyAnnotatedImageViewer: React.FC<StudyAnnotatedImageViewerProps>
                   if (editMode) {
                     e.preventDefault();
                     setDraggingId(h.id);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (!editMode) return;
+                  const step = e.shiftKey ? 25 : 8;
+                  if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    setActiveId(h.id);
+                    nudgePin(h.id, -step, 0);
+                  } else if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    setActiveId(h.id);
+                    nudgePin(h.id, step, 0);
+                  } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    setActiveId(h.id);
+                    nudgePin(h.id, 0, -step);
+                  } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    setActiveId(h.id);
+                    nudgePin(h.id, 0, step);
                   }
                 }}
               >
@@ -173,6 +214,7 @@ export const StudyAnnotatedImageViewer: React.FC<StudyAnnotatedImageViewerProps>
               key={h.id}
               type="button"
               className={`chip ${active?.id === h.id ? 'active' : ''}`}
+              aria-pressed={active?.id === h.id}
               style={{ padding: '4px 10px', fontSize: 12 }}
               onClick={() => setActiveId(h.id)}
             >

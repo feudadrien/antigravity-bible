@@ -6,17 +6,19 @@ rules_version = '2';
 //
 // This security rules file assumes a local-first + shared-cache Study Bible
 // application using silent Firebase Anonymous Auth (`signInAnonymously`) with
-// zero PII stored in Firestore. Shared Study Bible plates and their compressed
-// artwork are intentionally public-readable so every reader clicking a verse
-// sees the exact same canonical Study Bible plate consistently.
+// zero PII stored in Firestore and zero Cloud Storage. Shared Study Bible plates,
+// their compressed artwork, and dramatic audio scripts are intentionally
+// public-readable so every reader clicking a verse sees the exact same canonical
+// Study Bible content consistently.
 //
 // Collection: /studyPlates/{plateId}
 // Document ID: Canonical deterministic ID matching
-//   ^[a-z0-9-]+_[0-9]+(-[0-9]+)?__(artifact|annotated-diagram|historical-scene|study-chart)$
+//   ^[a-z0-9-]+-([1-9]|[1-9][0-9]|1[0-4][0-9]|150)_[0-9]+(-[0-9]+)?__(artifact|annotated-diagram|historical-scene|study-chart)$
 //   (e.g., `daniel-2_31-35__annotated-diagram`, `john-3_16__artifact`), 8..100 chars.
 // Read Access: Public (`allow read: if true;`) - zero PII.
-// Write Access: Authenticated users (`request.auth != null`); creator-owned
-//   updates and deletes (`resource.data.creatorUid == request.auth.uid`).
+// Write Access: Authenticated users (`request.auth != null`) may create;
+//   creator-owned (`resource.data.creatorUid == request.auth.uid`) or admin custom
+//   claim (`request.auth.token.admin == true`) updates and deletes.
 // Fields (strict `hasOnly`, 27 allowed: 19 required + 8 optional):
 //   - id: string (required, immutable, == plateId, 8..100 chars, canonical format)
 //   - category: string (required, immutable, in ['illustration', 'diagram', 'chart'])
@@ -25,21 +27,21 @@ rules_version = '2';
 //   - title: string (required, 3..140 chars)
 //   - subtitle: string (required, 0..180 chars)
 //   - summary: string (required, 10..2000 chars)
-//   - chapterId: string (required, immutable, 3..40 chars, lowercase slug + chapter)
-//   - bookSlug: string (required, immutable, 2..30 chars, matches chapterId prefix)
+//   - chapterId: string (required, immutable, 3..40 chars, `<bookSlug>-<1..150>`)
+//   - bookSlug: string (required, immutable, one of 66 canonical KJV book slugs)
 //   - verseStart: int (required, immutable, 1..176)
 //   - verseEnd: int (required, immutable, verseStart..176)
 //   - anchorLabel: string (required, 3..60 chars)
-//   - relatedAnchors: list<StudyResourceAnchor> (required, size <= 8, schema-validated)
-//   - tags: list<string> (required, size <= 16, element type & length validated)
+//   - relatedAnchors: list<StudyResourceAnchor> (required, size <= 8, first/last validated)
+//   - tags: list<string> (required, size <= 16, first/last element type & length validated)
 //   - dimensions: string (optional, <= 200 chars)
 //   - materialNote: string (optional, <= 240 chars)
 //   - hasImage: bool (required)
-//   - imageUrl: string (optional, <= 600 chars, starts with `https://` if non-empty)
-//   - hotspots: list<StudyDiagramHotspot> (optional, size <= 8, schema-validated)
+//   - imageUrl: string|null (optional, empty or local `/assets/study-plates/<slug>.webp` only)
+//   - hotspots: list<StudyDiagramHotspot> (optional, size <= 8, first/last & refs validated)
 //   - chartLayout: string (optional, in ['timeline', 'table', 'grid'])
-//   - chartColumns: list<string> (optional, size <= 4, element type & length validated)
-//   - chartRows: list<StudyChartRow> (optional, size <= 40, schema-validated)
+//   - chartColumns: list<string> (optional, size <= 4, first/last validated)
+//   - chartRows: list<StudyChartRow> (optional, size <= 40, first/last & refs validated)
 //   - artPrompt: string (optional, <= 3500 chars)
 //   - generatedModel: string (required, 2..80 chars)
 //   - creatorUid: string (required, immutable, == request.auth.uid on create)
@@ -49,41 +51,40 @@ rules_version = '2';
 // Collection: /studyPlateMedia/{plateId}
 // Document ID: Same canonical `plateId` as `/studyPlates/{plateId}` (8..100 chars).
 //   Separated from metadata so listing `studyPlates` never pulls image bytes.
-// Read Access: Public (`allow read: if true;`) - zero PII.
-// Write Access: Authenticated users (`request.auth != null`); creator-owned
-//   updates and deletes (`resource.data.creatorUid == request.auth.uid`).
+// Read Access: Public `get` only (`allow get: if true; allow list: if false;`) -
+//   prevents unauthenticated bulk scraping of ~450 KB blobs. Zero PII.
+// Write Access:
+//   - create: Authenticated users only, AND parent `/studyPlates/{plateId}` MUST exist
+//     after the write (`existsAfter`/`getAfter`, supporting atomic `writeBatch`) and be
+//     owned by `request.auth.uid` (blocks pre-squatting and media hijacking).
+//   - update/delete: Original creator (with parent plate ownership verification if parent
+//     exists) OR admin custom claim (`request.auth.token.admin == true`).
 // Fields (strict `hasOnly`, all 6 required):
 //   - plateId: string (required, immutable, == plateId)
 //   - creatorUid: string (required, immutable, == request.auth.uid on create)
 //   - mimeType: string (required, in ['image/webp', 'image/jpeg', 'image/png'])
-//   - dataUrl: string (required, 24..450000 chars, base64 data URI matching mimeType)
-//   - byteSize: int (required, 1..350000)
+//   - dataUrl: string (required, 24..450000 chars, base64 data URI matching mimeType,
+//       mathematically bound to `byteSize`)
+//   - byteSize: int (required, 1..350000, bound to `dataUrl.size()`)
 //   - updatedAt: timestamp (required, == request.time on create & update)
 //
 // Collection: /bibleAudioScripts/{scriptId}
 // Document ID: Canonical deterministic ID matching ^[a-z0-9-]+-[0-9]+__v1$
 //   (e.g., `john-16__v1`, `psalms-23__v1`, `1-corinthians-13__v1`, `song-of-solomon-2__v1`),
-//   6..60 chars. Canonical shared KJV dramatic reading scripts (~3-10 KB JSON/chapter)
-//   so every device/reader gets consistent character voice casting, speaking turns,
-//   and music mood.
+//   6..60 chars. Canonical shared KJV dramatic reading scripts (~3-10 KB JSON/chapter).
 // Read Access: Public (`allow read: if true;`) - zero PII.
-// Write Access: Authenticated users (`request.auth != null`); creator-owned
-//   updates and deletes (`resource.data.creatorUid == request.auth.uid`).
+// Write Access: Authenticated users (`request.auth != null`) may create;
+//   creator-owned or admin custom claim (`request.auth.token.admin == true`) updates & deletes.
 // Fields (strict `hasOnly`, exactly 11 required):
 //   - id: string (required, immutable, == scriptId, 6..60 chars, canonical format)
-//   - chapterId: string (required, immutable, 3..40 chars, ^[a-z0-9-]+-[0-9]+$,
+//   - chapterId: string (required, immutable, 3..40 chars, `<bookSlug>-<chapter>`,
 //       scriptId == chapterId + '__v1')
-//   - bookSlug: string (required, immutable, 2..30 chars, ^[a-z0-9-]+$,
-//       chapterId == bookSlug + '-' + string(chapter))
+//   - bookSlug: string (required, immutable, one of 66 canonical KJV book slugs)
 //   - chapter: int (required, immutable, 1..150)
 //   - recommendedMood: string (required, in ['psalms-harp', 'gospels-levantine',
 //       'prophecy-cinematic', 'epistles-piano', 'sanctuary-strings'])
-//   - cast: list<AudioCastMember> (required, size 1..12; first & last elements validated:
-//       hasOnly(['speaker', 'role', 'voice']), speaker 1..48, role in allowed roles, voice 2..40)
-//   - turns: list<AudioTurn> (required, size 1..260; first & last elements validated:
-//       hasOnly(['id', 'verseNum', 'speaker', 'role', 'style', 'text', 'pauseAfterMs']),
-//       id 1..32, verseNum int 1..176, speaker 1..48, role in allowed roles, style 0..120,
-//       text 1..1600, optional pauseAfterMs null or int 0..2000)
+//   - cast: list<AudioCastMember> (required, size 1..12; first & last elements validated)
+//   - turns: list<AudioTurn> (required, size 1..260; first & last elements validated)
 //   - generatedModel: string (required, 2..80 chars)
 //   - creatorUid: string (required, immutable, == request.auth.uid on create)
 //   - createdAt: timestamp (required, immutable, == request.time on create)
@@ -104,9 +105,9 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Check if the authenticated user matches a given userId
-    function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
+    // Check if the caller holds a server-minted admin custom claim for moderation recovery
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.admin == true;
     }
 
     // Check if the authenticated user owns the existing document via creatorUid
@@ -127,29 +128,23 @@ service cloud.firestore {
     }
 
     // ===============================================================
-    // Generic Schema & Constraint Helper Functions
-    // ===============================================================
-
-    function areImmutableFieldsUnchanged(fields) {
-      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
-    }
-
-    function isValidHttpsUrl(url) {
-      return url is string && url.matches('^https://.+');
-    }
-
-    // ===============================================================
-    // Study Bible Domain Helper Functions
+    // Canonical KJV Domain Helper Functions
     // (Calibrated to stay well below Firestore's 1,000-expression runtime limit)
     // ===============================================================
 
-    // Canonical deterministic plate ID:
+    // Exact 66 canonical KJV book slugs (regex uses 4 CEL expressions vs ~72 for a 66-item list)
+    function isValidBookSlug(slug) {
+      return slug is string &&
+             slug.matches('^(genesis|exodus|leviticus|numbers|deuteronomy|joshua|judges|ruth|1-samuel|2-samuel|1-kings|2-kings|1-chronicles|2-chronicles|ezra|nehemiah|esther|job|psalms|proverbs|ecclesiastes|song-of-solomon|isaiah|jeremiah|lamentations|ezekiel|daniel|hosea|joel|amos|obadiah|jonah|micah|nahum|habakkuk|zephaniah|haggai|zechariah|malachi|matthew|mark|luke|john|acts|romans|1-corinthians|2-corinthians|galatians|ephesians|philippians|colossians|1-thessalonians|2-thessalonians|1-timothy|2-timothy|titus|philemon|hebrews|james|1-peter|2-peter|1-john|2-john|3-john|jude|revelation)$');
+    }
+
+    // Canonical deterministic plate ID with chapter bounded to 1..150:
     // e.g. `daniel-2_31-35__annotated-diagram` or `john-3_16__artifact`
     function isValidPlateId(plateId) {
       return plateId is string &&
              plateId.size() >= 8 &&
              plateId.size() <= 100 &&
-             plateId.matches('^[a-z0-9-]+_[0-9]+(-[0-9]+)?__(artifact|annotated-diagram|historical-scene|study-chart)$');
+             plateId.matches('^[a-z0-9-]+-([1-9]|[1-9][0-9]|1[0-4][0-9]|150)_[0-9]+(-[0-9]+)?__(artifact|annotated-diagram|historical-scene|study-chart)$');
     }
 
     // Enforce consistent mapping between plateFormat and category
@@ -166,28 +161,37 @@ service cloud.firestore {
               plateId == data.chapterId + '_' + string(data.verseStart) + '__' + data.plateFormat);
     }
 
-    // Validate `tags` list (up to 16 strings, 1..60 chars)
+    // Validate `refs` list (up to 8 strings; inspect first element)
+    function isValidRefList(refs) {
+      return refs is list &&
+             refs.size() <= 8 &&
+             (refs.size() == 0 || (refs[0] is string && refs[0].size() <= 80));
+    }
+
+    // Validate `tags` list (up to 16 strings; inspect first & last elements)
     function isValidTagList(tags) {
       return tags is list &&
              tags.size() <= 16 &&
-             (tags.size() == 0 || (tags[0] is string && tags[0].size() >= 1 && tags[0].size() <= 60));
+             (tags.size() == 0 || (tags[0] is string && tags[0].size() <= 60)) &&
+             (tags.size() <= 1 || (tags[tags.size() - 1] is string && tags[tags.size() - 1].size() <= 60));
     }
 
     // Validate individual StudyResourceAnchor map in `relatedAnchors`
     function isValidRelatedAnchor(anc) {
       return anc is map &&
              anc.keys().hasOnly(['chapterId', 'verseStart', 'verseEnd', 'label']) &&
-             anc.chapterId is string && anc.chapterId.size() >= 3 && anc.chapterId.size() <= 40 &&
-             anc.label is string && anc.label.size() >= 1 && anc.label.size() <= 80 &&
-             (!('verseStart' in anc) || anc.verseStart == null || (anc.verseStart is int && anc.verseStart >= 1 && anc.verseStart <= 176)) &&
-             (!('verseEnd' in anc) || anc.verseEnd == null || (anc.verseEnd is int && anc.verseEnd >= 1 && anc.verseEnd <= 176));
+             anc.chapterId is string && anc.chapterId.size() <= 40 &&
+             anc.label is string && anc.label.size() <= 80 &&
+             (!('verseStart' in anc) || (anc.verseStart is int && anc.verseStart >= 1 && anc.verseStart <= 176)) &&
+             (!('verseEnd' in anc) || (anc.verseEnd is int && anc.verseEnd >= 1 && anc.verseEnd <= 176));
     }
 
-    // Validate `relatedAnchors` list (up to 8 elements)
+    // Validate `relatedAnchors` list (up to 8 elements; inspect first & last elements)
     function isValidRelatedAnchorList(anchors) {
       return anchors is list &&
              anchors.size() <= 8 &&
-             (anchors.size() == 0 || isValidRelatedAnchor(anchors[0]));
+             (anchors.size() == 0 || isValidRelatedAnchor(anchors[0])) &&
+             (anchors.size() <= 1 || isValidRelatedAnchor(anchors[anchors.size() - 1]));
     }
 
     // Validate individual StudyDiagramHotspot map in `hotspots`
@@ -195,45 +199,48 @@ service cloud.firestore {
     function isValidHotspot(h) {
       return h is map &&
              h.size() == 7 &&
-             h.id is string && h.id.size() >= 1 && h.id.size() <= 60 &&
+             h.id is string && h.id.size() <= 60 &&
              h.num is int && h.num >= 1 && h.num <= 20 &&
-             h.label is string && h.label.size() >= 1 && h.label.size() <= 120 &&
-             h.x is number && h.x >= 0 && h.x <= 1000 &&
-             h.y is number && h.y >= 0 && h.y <= 1000 &&
+             h.label is string && h.label.size() <= 120 &&
+             h.x >= 0 && h.x <= 1000 &&
+             h.y >= 0 && h.y <= 1000 &&
              h.summary is string && h.summary.size() <= 600 &&
-             h.refs is list && h.refs.size() <= 8;
+             isValidRefList(h.refs);
     }
 
-    // Validate `hotspots` list (up to 8 elements)
+    // Validate `hotspots` list (up to 8 elements; inspect first & last elements)
     function isValidHotspotList(hotspots) {
       return hotspots is list &&
              hotspots.size() <= 8 &&
-             (hotspots.size() == 0 || isValidHotspot(hotspots[0]));
+             (hotspots.size() == 0 || isValidHotspot(hotspots[0])) &&
+             (hotspots.size() <= 1 || isValidHotspot(hotspots[hotspots.size() - 1]));
     }
 
-    // Validate `chartColumns` list (up to 4 strings, 1..80 chars)
+    // Validate `chartColumns` list (up to 4 strings; inspect first & last elements)
     function isValidChartColumns(cols) {
       return cols is list &&
              cols.size() <= 4 &&
-             (cols.size() == 0 || (cols[0] is string && cols[0].size() >= 1 && cols[0].size() <= 80));
+             (cols.size() == 0 || (cols[0] is string && cols[0].size() <= 80)) &&
+             (cols.size() <= 1 || (cols[cols.size() - 1] is string && cols[cols.size() - 1].size() <= 80));
     }
 
     // Validate individual StudyChartRow map in `chartRows`
     function isValidChartRow(row) {
       return row is map &&
              row.keys().hasOnly(['period', 'title', 'detail', 'refs', 'badge']) &&
-             row.title is string && row.title.size() >= 1 && row.title.size() <= 160 &&
+             row.title is string && row.title.size() <= 160 &&
              row.detail is string && row.detail.size() <= 600 &&
-             row.refs is list && row.refs.size() <= 8 &&
-             (!('period' in row) || row.period == null || (row.period is string && row.period.size() <= 60)) &&
-             (!('badge' in row) || row.badge == null || (row.badge is string && row.badge.size() <= 40));
+             isValidRefList(row.refs) &&
+             (!('period' in row) || (row.period is string && row.period.size() <= 60)) &&
+             (!('badge' in row) || (row.badge is string && row.badge.size() <= 40));
     }
 
-    // Validate `chartRows` list (up to 40 elements)
+    // Validate `chartRows` list (up to 40 elements; inspect first & last elements)
     function isValidChartRows(rows) {
       return rows is list &&
              rows.size() <= 40 &&
-             (rows.size() == 0 || isValidChartRow(rows[0]));
+             (rows.size() == 0 || isValidChartRow(rows[0])) &&
+             (rows.size() <= 1 || isValidChartRow(rows[rows.size() - 1]));
     }
 
     // Validate base64 image data URI strictly matches allowed raster mimeType (blocks SVG/HTML XSS)
@@ -314,7 +321,8 @@ service cloud.firestore {
     // Domain Validators (Used in BOTH create and update rules)
     // ===============================================================
 
-    function isValidStudyPlate(plateId, data) {
+    // Shared schema & mutable-field validator called on BOTH create and update
+    function isValidStudyPlateMutable(data) {
       return data.keys().hasOnly([
                'id',
                'category',
@@ -344,19 +352,10 @@ service cloud.firestore {
                'createdAt',
                'updatedAt'
              ]) &&
-             data.id == plateId &&
-             isConsistentCategoryAndFormat(data.category, data.plateFormat) &&
              data.plateFinish in ['museum-white', 'editorial-wash', 'historical-oil', 'archival-plate'] &&
              data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
              data.subtitle is string && data.subtitle.size() <= 180 &&
              data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 2000 &&
-             data.bookSlug is string && data.bookSlug.size() >= 2 && data.bookSlug.size() <= 30 &&
-             data.bookSlug.matches('^[a-z0-9-]+$') &&
-             data.chapterId is string && data.chapterId.size() >= 3 && data.chapterId.size() <= 40 &&
-             data.chapterId.matches('^' + data.bookSlug + '-[0-9]+$') &&
-             data.verseStart is int && data.verseStart >= 1 && data.verseStart <= 176 &&
-             data.verseEnd is int && data.verseEnd >= data.verseStart && data.verseEnd <= 176 &&
-             plateIdMatchesAnchorAndFormat(plateId, data) &&
              data.anchorLabel is string && data.anchorLabel.size() >= 3 && data.anchorLabel.size() <= 60 &&
              isValidRelatedAnchorList(data.relatedAnchors) &&
              isValidTagList(data.tags) &&
@@ -364,18 +363,32 @@ service cloud.firestore {
              (!('materialNote' in data) || (data.materialNote is string && data.materialNote.size() <= 240)) &&
              data.hasImage is bool &&
              (!('imageUrl' in data) ||
+               data.imageUrl == null ||
                (data.imageUrl is string &&
-                data.imageUrl.size() <= 600 &&
-                (data.imageUrl.size() == 0 || isValidHttpsUrl(data.imageUrl)))) &&
+                data.imageUrl.size() <= 200 &&
+                (data.imageUrl == '' ||
+                 data.imageUrl.matches('^/assets/study-plates/[a-z0-9-]+\\.webp(\\?v=[0-9]+)?$')))) &&
              (!('hotspots' in data) || isValidHotspotList(data.hotspots)) &&
              (!('chartLayout' in data) || data.chartLayout in ['timeline', 'table', 'grid']) &&
              (!('chartColumns' in data) || isValidChartColumns(data.chartColumns)) &&
              (!('chartRows' in data) || isValidChartRows(data.chartRows)) &&
              (!('artPrompt' in data) || (data.artPrompt is string && data.artPrompt.size() <= 3500)) &&
              data.generatedModel is string && data.generatedModel.size() >= 2 && data.generatedModel.size() <= 80 &&
-             data.creatorUid == request.auth.uid &&
-             data.createdAt is timestamp &&
              data.updatedAt == request.time;
+    }
+
+    function isValidStudyPlate(plateId, data) {
+      return isValidPlateId(plateId) &&
+             data.id == plateId &&
+             isConsistentCategoryAndFormat(data.category, data.plateFormat) &&
+             isValidBookSlug(data.bookSlug) &&
+             data.chapterId is string &&
+             data.chapterId.matches('^' + data.bookSlug + '-([1-9]|[1-9][0-9]|1[0-4][0-9]|150)$') &&
+             data.verseStart is int && data.verseStart >= 1 && data.verseStart <= 176 &&
+             data.verseEnd is int && data.verseEnd >= data.verseStart && data.verseEnd <= 176 &&
+             plateIdMatchesAnchorAndFormat(plateId, data) &&
+             data.createdAt is timestamp &&
+             isValidStudyPlateMutable(data);
     }
 
     function immutableStudyPlateFieldsUnchanged(data) {
@@ -391,8 +404,9 @@ service cloud.firestore {
     }
 
     function isValidStudyPlateUpdate(plateId) {
-      return isValidStudyPlate(plateId, request.resource.data) &&
-             immutableStudyPlateFieldsUnchanged(request.resource.data);
+      return plateId == resource.data.id &&
+             immutableStudyPlateFieldsUnchanged(request.resource.data) &&
+             isValidStudyPlateMutable(request.resource.data);
     }
 
     function isValidStudyPlateMedia(plateId, data) {
@@ -400,10 +414,12 @@ service cloud.firestore {
       return data.size() == 6 &&
              isValidPlateId(plateId) &&
              data.plateId == plateId &&
-             data.creatorUid == request.auth.uid &&
+             data.creatorUid is string && data.creatorUid.size() >= 1 && data.creatorUid.size() <= 128 &&
              data.mimeType in ['image/webp', 'image/jpeg', 'image/png'] &&
              isValidImageDataUrl(data.dataUrl, data.mimeType) &&
              data.byteSize is int && data.byteSize > 0 && data.byteSize <= 350000 &&
+             data.dataUrl.size() >= data.byteSize &&
+             data.dataUrl.size() <= (data.byteSize * 4) / 3 + 64 &&
              data.updatedAt == request.time;
     }
 
@@ -430,8 +446,7 @@ service cloud.firestore {
              ]) &&
              data.size() == 11 &&
              data.id is string && data.id == scriptId &&
-             data.bookSlug is string && data.bookSlug.size() >= 2 && data.bookSlug.size() <= 30 &&
-             data.bookSlug.matches('^[a-z0-9-]+$') &&
+             isValidBookSlug(data.bookSlug) &&
              data.chapter is int && data.chapter >= 1 && data.chapter <= 150 &&
              data.chapterId is string && data.chapterId.size() >= 3 && data.chapterId.size() <= 40 &&
              data.chapterId.matches('^[a-z0-9-]+-[0-9]+$') &&
@@ -448,7 +463,7 @@ service cloud.firestore {
              isValidAudioCastList(data.cast) &&
              isValidAudioTurnList(data.turns) &&
              data.generatedModel is string && data.generatedModel.size() >= 2 && data.generatedModel.size() <= 80 &&
-             data.creatorUid is string && data.creatorUid == request.auth.uid &&
+             data.creatorUid is string && data.creatorUid.size() >= 1 && data.creatorUid.size() <= 128 &&
              data.createdAt is timestamp &&
              data.updatedAt == request.time;
     }
@@ -482,30 +497,42 @@ service cloud.firestore {
                        isValidStudyPlate(plateId, request.resource.data) &&
                        request.resource.data.createdAt == request.time;
 
-      // Only the original creator may refine mutable fields or adjust hotspot pins
-      allow update: if isDocOwner() &&
+      // Original creator or admin may refine mutable fields or adjust hotspot pins
+      allow update: if (isDocOwner() || isAdmin()) &&
                        isValidStudyPlateUpdate(plateId);
 
-      // Only the original creator may delete their plate
-      allow delete: if isDocOwner();
+      // Original creator or admin may delete the plate
+      allow delete: if isDocOwner() || isAdmin();
     }
 
     // Shared Study Bible Plate Artwork (compressed base64 WebP/JPEG/PNG payloads)
     match /studyPlateMedia/{plateId} {
-      // Intentionally public-readable shared artwork cache (contains zero PII)
-      allow read: if true;
+      // Public `get` by known plateId only; `list` denied to block bulk blob scraping
+      allow get: if true;
+      allow list: if false;
 
-      // Authenticated readers may upload compressed plate artwork matching canonical plateId
+      // Authenticated readers may upload artwork ONLY when parent plate exists (or is
+      // atomically created in the same writeBatch) and is owned by the caller
       allow create: if isAuthenticated() &&
                        uidUnchanged() &&
-                       isValidStudyPlateMedia(plateId, request.resource.data);
+                       isValidStudyPlateMedia(plateId, request.resource.data) &&
+                       existsAfter(/databases/$(database)/documents/studyPlates/$(plateId)) &&
+                       getAfter(/databases/$(database)/documents/studyPlates/$(plateId)).data.creatorUid == request.auth.uid;
 
-      // Only the original creator may replace artwork for their plate
-      allow update: if isDocOwner() &&
+      // Original creator (who also owns parent plate if present) or admin may replace artwork
+      allow update: if (
+                         (isDocOwner() &&
+                          (!exists(/databases/$(database)/documents/studyPlates/$(plateId)) ||
+                           get(/databases/$(database)/documents/studyPlates/$(plateId)).data.creatorUid == request.auth.uid)) ||
+                         isAdmin()
+                       ) &&
                        isValidStudyPlateMediaUpdate(plateId);
 
-      // Only the original creator may delete their plate artwork
-      allow delete: if isDocOwner();
+      // Original creator (who also owns parent plate if present) or admin may delete artwork
+      allow delete: if (isDocOwner() &&
+                        (!exists(/databases/$(database)/documents/studyPlates/$(plateId)) ||
+                         get(/databases/$(database)/documents/studyPlates/$(plateId)).data.creatorUid == request.auth.uid)) ||
+                       isAdmin();
     }
 
     // Shared KJV Dramatic Audio Reading Scripts (voice cast, speaking turns, music mood)
@@ -519,12 +546,12 @@ service cloud.firestore {
                        isValidBibleAudioScript(scriptId, request.resource.data) &&
                        request.resource.data.createdAt == request.time;
 
-      // Only the original creator may refine mutable fields (mood, cast, turns, model)
-      allow update: if isDocOwner() &&
+      // Original creator or admin may refine mutable fields (mood, cast, turns, model)
+      allow update: if (isDocOwner() || isAdmin()) &&
                        isValidBibleAudioScriptUpdate(scriptId);
 
-      // Only the original creator may delete their chapter script
-      allow delete: if isDocOwner();
+      // Original creator or admin may delete the chapter script
+      allow delete: if isDocOwner() || isAdmin();
     }
 
     // ===============================================================

@@ -424,27 +424,6 @@ function buildAllSermons(): SermonEntry[] {
 
 const SERMON_MAP = new Map<string, SermonEntry>();
 export const ALL_SERMONS: SermonEntry[] = (() => {
-  const mapTemp = new Map<string, SermonEntry>();
-  for (const path of LEARNING_PATHS) {
-    for (const sup of path.supplements) {
-      mapTemp.set(sup.videoId, {
-        id: sup.id,
-        kind: 'Path Supplement',
-        teacher: sup.teacher,
-        teacherFull: sup.teacherFull,
-        title: sup.title,
-        videoId: sup.videoId,
-        duration: sup.duration,
-        scripture: sup.scripture,
-        lessonId: sup.lessonId ?? null,
-        summary: sup.summary,
-        groupLabel: `Path ${path.number} · ${path.title}`,
-        pathId: path.id,
-        startSeconds: 0,
-        momentsCount: 0,
-      });
-    }
-  }
   for (const s of buildAllSermons()) {
     SERMON_MAP.set(s.videoId, s);
   }

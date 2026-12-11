@@ -64,7 +64,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const {
     state,
     toggleGuidedLocks,
-    setPlayerMode,
     dismissMissedQuestion,
   } = useStore();
   const [tierFilter, setTierFilter] = useState<'All' | PathTier>('All');
@@ -124,7 +123,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
   ].filter((x): x is NonNullable<typeof x> => Boolean(x));
 
   const scrollToPaths = () => {
-    document.getElementById('learning-paths-section')?.scrollIntoView({ behavior: 'smooth' });
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    document
+      .getElementById('learning-paths-section')
+      ?.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
   };
 
   const countLabel = (n: number, singular: string, plural: string) =>
@@ -132,62 +136,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   return (
     <div>
-      {/* 1. Today's Word Daily Devotion Card */}
-      <section className="devotion-banner" aria-label="Today's Word">
-        <div className="devotion-top">
-          <span className="eyebrow" style={{ color: 'var(--gold)' }}>
-            TODAY&apos;S WORD · {todayDay.label.toUpperCase()}
-          </span>
-
-          <div className="day-strip" role="group" aria-label="Past 7 days devotion history">
-            {rollingDays.map((day) => {
-              const isDone = Boolean(state.completedDevotions[day.isoDate]);
-              return (
-                <button
-                  key={day.isoDate}
-                  type="button"
-                  className={`day-circle ${day.isToday ? 'today' : ''} ${isDone ? 'done' : ''}`}
-                  aria-label={`${day.label}${isDone ? ', done' : ''}`}
-                  title={day.label}
-                  onClick={() => onOpenDevotion(day.isoDate)}
-                >
-                  {day.shortDay}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <blockquote className="devotion-quote">
-          &ldquo;{todayDevotion.verseText}&rdquo;
-        </blockquote>
-        <p className="mono" style={{ fontSize: 12.5, color: 'var(--muted)' }}>
-          {todayDevotion.scriptureRef} · KJV
-        </p>
-
-        <div className="devotion-bottom">
-          <div>
-            <h2 style={{ fontSize: 22, marginBottom: 4 }}>{todayDevotion.title}</h2>
-            <p style={{ color: 'var(--muted)', fontSize: 14.5 }}>{todayDevotion.hook}</p>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {todayDone && (
-              <span className="pill-badge pill-badge--good">
-                <CheckCircle2 size={13} /> Done today
-              </span>
-            )}
-            <button
-              type="button"
-              className="btn"
-              onClick={() => onOpenDevotion(todayDay.isoDate)}
-            >
-              {todayDone ? 'Read again' : "Read today's devotion · 3 min"}
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Guided Learning Hero & Start Here Card */}
+      {/* 1. Guided Learning Hero & Start Here Card (H1 first for strict heading hierarchy) */}
       <section className="hero-grid" aria-label="Guided Learning Overview">
         <div>
           <span className="eyebrow">Guided Learning · RCN Academy Expanded</span>
@@ -263,6 +212,63 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       </section>
 
+      {/* 2. Today's Word Daily Devotion Card */}
+      <section className="devotion-banner" aria-label="Today's Word">
+        <div className="devotion-top">
+          <span className="eyebrow" style={{ color: 'var(--gold)' }}>
+            TODAY&apos;S WORD · {todayDay.label.toUpperCase()}
+          </span>
+
+          <div className="day-strip" role="group" aria-label="Past 7 days devotion history">
+            {rollingDays.map((day) => {
+              const isDone = Boolean(state.completedDevotions[day.isoDate]);
+              return (
+                <button
+                  key={day.isoDate}
+                  type="button"
+                  className={`day-circle ${day.isToday ? 'today' : ''} ${isDone ? 'done' : ''}`}
+                  aria-current={day.isToday ? 'date' : undefined}
+                  aria-pressed={isDone}
+                  aria-label={`${day.label}${day.isToday ? ', today' : ''}${isDone ? ', done' : ''}`}
+                  title={day.label}
+                  onClick={() => onOpenDevotion(day.isoDate)}
+                >
+                  {day.shortDay}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <blockquote className="devotion-quote">
+          &ldquo;{todayDevotion.verseText}&rdquo;
+        </blockquote>
+        <p className="mono" style={{ fontSize: 12.5, color: 'var(--muted)' }}>
+          {todayDevotion.scriptureRef} · KJV
+        </p>
+
+        <div className="devotion-bottom">
+          <div>
+            <h2 style={{ fontSize: 22, marginBottom: 4 }}>{todayDevotion.title}</h2>
+            <p style={{ color: 'var(--muted)', fontSize: 14.5 }}>{todayDevotion.hook}</p>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            {todayDone && (
+              <span className="pill-badge pill-badge--good">
+                <CheckCircle2 size={13} /> Done today
+              </span>
+            )}
+            <button
+              type="button"
+              className="btn"
+              onClick={() => onOpenDevotion(todayDay.isoDate)}
+            >
+              {todayDone ? 'Read again' : "Read today's devotion · 3 min"}
+            </button>
+          </div>
+        </div>
+      </section>
+
       {/* 3. Progress Metrics Strip */}
       <section className="metrics-strip" aria-label="Your progress">
         <div className="card metric-box">
@@ -308,10 +314,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <span className="eyebrow" style={{ color: 'var(--gold)' }}>
                 Spaced-Repetition Review
               </span>
-              <h3 style={{ fontSize: 20, marginTop: 2 }}>
+              <h2 style={{ fontSize: 20, marginTop: 2 }}>
                 {state.missedQuestions.length} concept
                 {state.missedQuestions.length === 1 ? '' : 's'} to reinforce
-              </h3>
+              </h2>
             </div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -567,38 +573,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* 6. How Every Lesson Works */}
       <section style={{ marginTop: 42 }} aria-label="How every lesson works">
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-          }}
-        >
-          <div>
-            <span className="eyebrow">3-Step Study Loop</span>
-            <h2 style={{ fontSize: 26, marginTop: 4 }}>How every lesson works</h2>
-          </div>
-          <div className="chip-row">
-            <span className="eyebrow">Video Player:</span>
-            <button
-              type="button"
-              className={`chip ${state.playerMode === 'inline' ? 'active' : ''}`}
-              aria-pressed={state.playerMode === 'inline'}
-              onClick={() => setPlayerMode('inline')}
-            >
-              Inline
-            </button>
-            <button
-              type="button"
-              className={`chip ${state.playerMode === 'top' ? 'active' : ''}`}
-              aria-pressed={state.playerMode === 'top'}
-              onClick={() => setPlayerMode('top')}
-            >
-              Top Drawer
-            </button>
-          </div>
+        <div>
+          <span className="eyebrow">3-Step Study Loop</span>
+          <h2 style={{ fontSize: 26, marginTop: 4 }}>How every lesson works</h2>
         </div>
 
         <div className="how-grid">

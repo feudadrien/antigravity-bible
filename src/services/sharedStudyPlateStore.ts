@@ -1,4 +1,4 @@
-import { getAuth, signInAnonymously } from 'firebase/auth';
+import { getAuth, onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import {
   collection,
   deleteDoc,
@@ -10,11 +10,11 @@ import {
   orderBy,
   query,
   serverTimestamp,
-  setDoc,
   Timestamp,
-  updateDoc,
   where,
-} from 'firebase/firestore';
+  writeBatch,
+} from 'firebase/firestore/lite';
+import { mediaKeyForPlate } from '../data/mediaKeys';
 import type {
   CuratedStudyResource,
   CustomStudyResourceRecord,
@@ -28,10 +28,13 @@ import {
   base64ToBlob,
   blobToDataUrl,
   deleteVisualBlob,
+  loadVisualBlob,
   loadVisualBlobUrl,
   saveVisualBlob,
 } from '../state/mediaStore';
 import { DEFAULT_IMAGE_MODEL, getFirebaseAiRuntime } from './firebaseAi';
+
+export { mediaKeyForPlate };
 
 export const SHARED_PLATES_COLLECTION = 'studyPlates';
 export const SHARED_MEDIA_COLLECTION = 'studyPlateMedia';
@@ -41,8 +44,23 @@ export const MAX_MEDIA_BYTES = 330_000;
 export const MAX_FIRESTORE_MEDIA_BYTES = 350_000;
 export const MAX_DATA_URL_CHARS = 450_000;
 
+const ALL_PLATES_CACHE_TTL_MS = 5 * 60 * 1000;
+
 let cachedAnonUid: string | null = null;
 let authInitPromise: Promise<string | null> | null = null;
+const authSubscribedApps = new WeakSet<object>();
+
+let allPlatesCache: {
+  maxItems: number;
+  fetchedAt: number;
+  records: CustomStudyResourceRecord[];
+} | null = null;
+const allPlatesInFlight = new Map<number, Promise<CustomStudyResourceRecord[]>>();
+const chapterPlatesInFlight = new Map<string, Promise<CustomStudyResourceRecord[]>>();
+
+function invalidateSharedPlatesCache(): void {
+  allPlatesCache = null;
+}
 
 export function buildCanonicalPlateId(
   chapterId: string,
@@ -60,10 +78,6 @@ export function buildCanonicalPlateId(
   return `${safeChapter}_${versePart}__${format}`;
 }
 
-export function mediaKeyForPlate(plateId: string): string {
-  return `study-plate-${plateId}`;
-}
-
 export function getCachedAnonymousUid(): string | null {
   return cachedAnonUid;
 }
@@ -76,7 +90,18 @@ export async function ensureAnonymousAuthUid(): Promise<string | null> {
   if (!authInitPromise) {
     authInitPromise = (async () => {
       try {
-        const auth = getAuth(runtime.app!);
+        const app = runtime.app!;
+        const auth = getAuth(app);
+        if (!authSubscribedApps.has(app) && typeof onAuthStateChanged === 'function') {
+          authSubscribedApps.add(app);
+          try {
+            onAuthStateChanged(auth, (user) => {
+              cachedAnonUid = user?.uid ?? null;
+            });
+          } catch {
+            // Ignore in mocked test environments where auth is a partial stub
+          }
+        }
         if (auth.currentUser?.uid) {
           cachedAnonUid = auth.currentUser.uid;
           return cachedAnonUid;
@@ -111,6 +136,25 @@ function formatToCategory(format: StudyPlateFormat): 'illustration' | 'diagram' 
   return 'illustration';
 }
 
+function sanitizePlateImageUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  // Only permit local bundled study-plate assets; cloud artwork hydrates via studyPlateMedia.
+  if (trimmed.startsWith('/assets/study-plates/') && !trimmed.includes('..')) {
+    return trimmed;
+  }
+  return undefined;
+}
+
+function isPermissionDeniedError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const code = (err as { code?: unknown }).code;
+  if (typeof code === 'string' && /permission-denied/i.test(code)) return true;
+  const msg = (err as { message?: unknown }).message;
+  return typeof msg === 'string' && /permission[-_\s]denied/i.test(msg);
+}
+
 function docDataToRecord(id: string, data: Record<string, unknown>): CustomStudyResourceRecord {
   const plateFormat = (
     ['artifact', 'annotated-diagram', 'historical-scene', 'study-chart'].includes(
@@ -131,7 +175,76 @@ function docDataToRecord(id: string, data: Record<string, unknown>): CustomStudy
   const verseEnd = Math.max(verseStart, Number(data.verseEnd) || verseStart);
   const anchorLabel = String(data.anchorLabel || `${chapterId}:${verseStart}`);
   const hasImage = Boolean(data.hasImage);
-  const imageUrl = typeof data.imageUrl === 'string' && data.imageUrl ? data.imageUrl : undefined;
+  const imageUrl = sanitizePlateImageUrl(data.imageUrl);
+
+  const relatedAnchors: StudyResourceAnchor[] = Array.isArray(data.relatedAnchors)
+    ? data.relatedAnchors
+        .filter(
+          (a): a is Record<string, unknown> =>
+            Boolean(a) &&
+            typeof a === 'object' &&
+            typeof (a as Record<string, unknown>).chapterId === 'string' &&
+            Boolean((a as Record<string, unknown>).chapterId) &&
+            typeof (a as Record<string, unknown>).label === 'string' &&
+            Boolean((a as Record<string, unknown>).label),
+        )
+        .slice(0, 8)
+        .map((a) => ({
+          chapterId: String(a.chapterId),
+          label: String(a.label),
+          ...(typeof a.verseStart === 'number' && Number.isFinite(a.verseStart)
+            ? { verseStart: Math.max(1, Math.min(176, Math.floor(a.verseStart))) }
+            : {}),
+          ...(typeof a.verseEnd === 'number' && Number.isFinite(a.verseEnd)
+            ? { verseEnd: Math.max(1, Math.min(176, Math.floor(a.verseEnd))) }
+            : {}),
+        }))
+    : [];
+
+  const hotspots: StudyDiagramHotspot[] | undefined = Array.isArray(data.hotspots)
+    ? data.hotspots
+        .filter((h): h is Record<string, unknown> => Boolean(h) && typeof h === 'object')
+        .slice(0, 8)
+        .map((h, i) => ({
+          id: typeof h.id === 'string' && h.id ? h.id : `hs-${i + 1}`,
+          num:
+            typeof h.num === 'number' && Number.isFinite(h.num)
+              ? Math.max(1, Math.min(20, Math.floor(h.num)))
+              : i + 1,
+          label: typeof h.label === 'string' && h.label ? h.label : `Point ${i + 1}`,
+          x:
+            typeof h.x === 'number' && Number.isFinite(h.x)
+              ? Math.max(0, Math.min(1000, h.x))
+              : 500,
+          y:
+            typeof h.y === 'number' && Number.isFinite(h.y)
+              ? Math.max(0, Math.min(1000, h.y))
+              : 500,
+          summary: typeof h.summary === 'string' ? h.summary : '',
+          refs: Array.isArray(h.refs)
+            ? h.refs
+                .filter((r): r is string => typeof r === 'string' && r.trim().length > 0)
+                .slice(0, 8)
+            : [],
+        }))
+    : undefined;
+
+  const chartRows: StudyChartRow[] | undefined = Array.isArray(data.chartRows)
+    ? data.chartRows
+        .filter((r): r is Record<string, unknown> => Boolean(r) && typeof r === 'object')
+        .slice(0, 40)
+        .map((r, i) => ({
+          title: typeof r.title === 'string' && r.title ? r.title : `Item ${i + 1}`,
+          detail: typeof r.detail === 'string' ? r.detail : '',
+          refs: Array.isArray(r.refs)
+            ? r.refs
+                .filter((ref): ref is string => typeof ref === 'string' && ref.trim().length > 0)
+                .slice(0, 8)
+            : [],
+          ...(typeof r.period === 'string' && r.period ? { period: r.period } : {}),
+          ...(typeof r.badge === 'string' && r.badge ? { badge: r.badge } : {}),
+        }))
+    : undefined;
 
   return {
     id,
@@ -145,22 +258,20 @@ function docDataToRecord(id: string, data: Record<string, unknown>): CustomStudy
       verseEnd,
       label: anchorLabel,
     },
-    relatedAnchors: Array.isArray(data.relatedAnchors)
-      ? (data.relatedAnchors as StudyResourceAnchor[])
-      : [],
+    relatedAnchors,
     tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
     dimensions:
       typeof data.dimensions === 'string' && data.dimensions ? data.dimensions : undefined,
     materialNote:
       typeof data.materialNote === 'string' && data.materialNote ? data.materialNote : undefined,
     imageSrc: imageUrl,
-    hotspots: Array.isArray(data.hotspots) ? (data.hotspots as StudyDiagramHotspot[]) : undefined,
+    hotspots,
     chartLayout:
       data.chartLayout === 'timeline' || data.chartLayout === 'table' || data.chartLayout === 'grid'
         ? data.chartLayout
         : undefined,
     chartColumns: Array.isArray(data.chartColumns) ? data.chartColumns.map(String) : undefined,
-    chartRows: Array.isArray(data.chartRows) ? (data.chartRows as StudyChartRow[]) : undefined,
+    chartRows,
     isCustom: true,
     isSharedCloud: true,
     plateFormat,
@@ -302,7 +413,7 @@ async function prepareCloudMediaPayload(blob: Blob): Promise<PreparedCloudMedia 
   return { mimeType, dataUrl, byteSize };
 }
 
-async function compressBlobForCloud(blob: Blob): Promise<Blob> {
+export async function compressBlobForCloud(blob: Blob): Promise<Blob> {
   if (blob.size <= MAX_MEDIA_BYTES && (blob.type === 'image/webp' || blob.type === 'image/jpeg')) {
     return blob;
   }
@@ -388,40 +499,113 @@ export async function fetchSharedStudyPlateById(
 export async function fetchSharedStudyPlatesForChapter(
   chapterId: string,
 ): Promise<CustomStudyResourceRecord[]> {
-  const runtime = await getFirebaseAiRuntime();
-  if (!runtime.app || !runtime.ready) return [];
+  const existing = chapterPlatesInFlight.get(chapterId);
+  if (existing) return existing;
 
+  const task = (async (): Promise<CustomStudyResourceRecord[]> => {
+    const runtime = await getFirebaseAiRuntime();
+    if (!runtime.app || !runtime.ready) return [];
+
+    try {
+      const db = getFirestore(runtime.app);
+      const q = query(
+        collection(db, SHARED_PLATES_COLLECTION),
+        where('chapterId', '==', chapterId),
+        limit(30),
+      );
+      const snap = await getDocs(q);
+      return snap.docs.map((d) => docDataToRecord(d.id, d.data() as Record<string, unknown>));
+    } catch {
+      return [];
+    }
+  })();
+
+  chapterPlatesInFlight.set(chapterId, task);
   try {
-    const db = getFirestore(runtime.app);
-    const q = query(
-      collection(db, SHARED_PLATES_COLLECTION),
-      where('chapterId', '==', chapterId),
-      limit(30),
-    );
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => docDataToRecord(d.id, d.data() as Record<string, unknown>));
-  } catch {
-    return [];
+    return await task;
+  } finally {
+    chapterPlatesInFlight.delete(chapterId);
   }
 }
 
 export async function fetchAllSharedStudyPlates(
   maxItems = 120,
 ): Promise<CustomStudyResourceRecord[]> {
+  if (
+    allPlatesCache &&
+    allPlatesCache.maxItems >= maxItems &&
+    Date.now() - allPlatesCache.fetchedAt < ALL_PLATES_CACHE_TTL_MS
+  ) {
+    return allPlatesCache.records.slice(0, maxItems);
+  }
+
+  const inFlight = allPlatesInFlight.get(maxItems);
+  if (inFlight) return inFlight;
+
+  const task = (async (): Promise<CustomStudyResourceRecord[]> => {
+    const runtime = await getFirebaseAiRuntime();
+    if (!runtime.app || !runtime.ready) return [];
+
+    try {
+      const db = getFirestore(runtime.app);
+      const q = query(
+        collection(db, SHARED_PLATES_COLLECTION),
+        orderBy('createdAt', 'desc'),
+        limit(maxItems),
+      );
+      const snap = await getDocs(q);
+      const records = snap.docs.map((d) =>
+        docDataToRecord(d.id, d.data() as Record<string, unknown>),
+      );
+      allPlatesCache = {
+        maxItems,
+        fetchedAt: Date.now(),
+        records,
+      };
+      return records;
+    } catch {
+      return [];
+    }
+  })();
+
+  allPlatesInFlight.set(maxItems, task);
+  try {
+    return await task;
+  } finally {
+    allPlatesInFlight.delete(maxItems);
+  }
+}
+
+/**
+ * Fetches and populates IndexedDB media cache for a study plate WITHOUT calling
+ * `URL.createObjectURL`, preventing leaked `blob:` object URLs during pre-warming.
+ */
+export async function warmStudyPlateMediaCache(
+  resource: Pick<CuratedStudyResource, 'id' | 'imageSrc' | 'mediaKey' | 'hasImage'>,
+): Promise<boolean> {
+  if (resource.imageSrc) return true;
+  const key = resource.mediaKey || (resource.hasImage ? mediaKeyForPlate(resource.id) : null);
+  if (!key) return false;
+
+  const existingBlob = await loadVisualBlob(key);
+  if (existingBlob) return true;
+
   const runtime = await getFirebaseAiRuntime();
-  if (!runtime.app || !runtime.ready) return [];
+  if (!runtime.app || !runtime.ready) return false;
 
   try {
     const db = getFirestore(runtime.app);
-    const q = query(
-      collection(db, SHARED_PLATES_COLLECTION),
-      orderBy('createdAt', 'desc'),
-      limit(maxItems),
-    );
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => docDataToRecord(d.id, d.data() as Record<string, unknown>));
+    const mediaSnap = await getDoc(doc(db, SHARED_MEDIA_COLLECTION, resource.id));
+    if (!mediaSnap.exists()) return false;
+    const data = mediaSnap.data() as { dataUrl?: string; mimeType?: string };
+    if (!data?.dataUrl || !extractSupportedMimeFromDataUrl(data.dataUrl)) return false;
+
+    const blob = base64ToBlob(data.dataUrl, data.mimeType || 'image/webp');
+    if (blob.size === 0) return false;
+    await saveVisualBlob(key, blob);
+    return true;
   } catch {
-    return [];
+    return false;
   }
 }
 
@@ -443,22 +627,9 @@ export async function loadStudyPlateImageUrl(
   if (localUrl) return localUrl;
 
   // 2. Fetch shared media payload from Cloud Firestore and mirror into IndexedDB
-  const runtime = await getFirebaseAiRuntime();
-  if (!runtime.app || !runtime.ready) return null;
-
-  try {
-    const db = getFirestore(runtime.app);
-    const mediaSnap = await getDoc(doc(db, SHARED_MEDIA_COLLECTION, resource.id));
-    if (!mediaSnap.exists()) return null;
-    const data = mediaSnap.data() as { dataUrl?: string; mimeType?: string };
-    if (!data?.dataUrl || !data.dataUrl.startsWith('data:image/')) return null;
-
-    const blob = base64ToBlob(data.dataUrl, data.mimeType || 'image/webp');
-    await saveVisualBlob(key, blob);
-    return (await loadVisualBlobUrl(key)) || data.dataUrl;
-  } catch {
-    return null;
-  }
+  const warmed = await warmStudyPlateMediaCache(resource);
+  if (!warmed) return null;
+  return loadVisualBlobUrl(key);
 }
 
 export interface PublishPlateResult {
@@ -467,9 +638,9 @@ export interface PublishPlateResult {
 }
 
 /**
- * Persists a newly generated Study Bible Plate to local IndexedDB immediately, and
- * publishes it to the shared Firestore library so any reader clicking the same verse
- * sees the exact same consistent Study Bible plate.
+ * Persists a newly generated Study Bible Plate to the shared Firestore library atomically
+ * (`studyPlates` + `studyPlateMedia` in a single `writeBatch`) and caches it in IndexedDB,
+ * honoring canonical first-writer consistency if another reader already published the plate.
  */
 export async function publishSharedStudyPlate(
   record: CustomStudyResourceRecord,
@@ -480,11 +651,11 @@ export async function publishSharedStudyPlate(
 
   if (cloudBlob && key) {
     cloudBlob = await compressBlobForCloud(cloudBlob);
-    await saveVisualBlob(key, cloudBlob);
   }
 
   const runtime = await getFirebaseAiRuntime();
   if (!runtime.app || !runtime.ready) {
+    if (cloudBlob && key) await saveVisualBlob(key, cloudBlob);
     return {
       record: { ...record, mediaKey: key, isSharedCloud: false },
       syncedToCloud: false,
@@ -493,21 +664,26 @@ export async function publishSharedStudyPlate(
 
   const uid = await ensureAnonymousAuthUid();
   if (!uid) {
+    if (cloudBlob && key) await saveVisualBlob(key, cloudBlob);
     return {
       record: { ...record, mediaKey: key, isSharedCloud: false },
       syncedToCloud: false,
     };
   }
 
+  const db = getFirestore(runtime.app);
+  const plateRef = doc(db, SHARED_PLATES_COLLECTION, record.id);
+  const mediaRef = doc(db, SHARED_MEDIA_COLLECTION, record.id);
+
   try {
-    const db = getFirestore(runtime.app);
-    const plateRef = doc(db, SHARED_PLATES_COLLECTION, record.id);
+    // Check canonical doc BEFORE writing local IDB blob so we never overwrite a canonical plate's cache.
     const existing = await getDoc(plateRef);
 
     // If another reader already published this exact canonical plate, honor shared consistency!
     if (existing.exists()) {
       const existingData = existing.data() as Record<string, unknown>;
       if (existingData.creatorUid && existingData.creatorUid !== uid) {
+        if (key) await deleteVisualBlob(key);
         const canonical = docDataToRecord(existing.id, existingData);
         return { record: canonical, syncedToCloud: true };
       }
@@ -517,6 +693,7 @@ export async function publishSharedStudyPlate(
     if (cloudBlob) {
       preparedMedia = await prepareCloudMediaPayload(cloudBlob);
       if (!preparedMedia) {
+        if (key) await saveVisualBlob(key, cloudBlob);
         return {
           record: { ...record, mediaKey: key, isSharedCloud: false },
           syncedToCloud: false,
@@ -524,6 +701,7 @@ export async function publishSharedStudyPlate(
       }
     }
 
+    const batch = writeBatch(db);
     const payload = buildFirestorePlatePayload(record, uid, !existing.exists());
     if (existing.exists()) {
       // Remove immutable keys on update
@@ -538,13 +716,13 @@ export async function publishSharedStudyPlate(
         category: _cat,
         ...mutableFields
       } = payload;
-      await updateDoc(plateRef, mutableFields);
+      batch.update(plateRef, mutableFields);
     } else {
-      await setDoc(plateRef, payload);
+      batch.set(plateRef, payload);
     }
 
     if (preparedMedia) {
-      await setDoc(doc(db, SHARED_MEDIA_COLLECTION, record.id), {
+      batch.set(mediaRef, {
         plateId: record.id,
         creatorUid: uid,
         mimeType: preparedMedia.mimeType,
@@ -553,6 +731,10 @@ export async function publishSharedStudyPlate(
         updatedAt: serverTimestamp(),
       });
     }
+
+    await batch.commit();
+    if (cloudBlob && key) await saveVisualBlob(key, cloudBlob);
+    invalidateSharedPlatesCache();
 
     return {
       record: {
@@ -563,7 +745,25 @@ export async function publishSharedStudyPlate(
       },
       syncedToCloud: true,
     };
-  } catch {
+  } catch (err) {
+    // Concurrent first-writer race: another creator won the canonical plateId.
+    if (isPermissionDeniedError(err)) {
+      try {
+        const winner = await getDoc(plateRef);
+        if (winner.exists()) {
+          if (key) await deleteVisualBlob(key);
+          invalidateSharedPlatesCache();
+          return {
+            record: docDataToRecord(winner.id, winner.data() as Record<string, unknown>),
+            syncedToCloud: true,
+          };
+        }
+      } catch {
+        // Fall through to local fallback below
+      }
+    }
+
+    if (cloudBlob && key) await saveVisualBlob(key, cloudBlob);
     return {
       record: { ...record, mediaKey: key, isSharedCloud: false },
       syncedToCloud: false,
@@ -573,7 +773,7 @@ export async function publishSharedStudyPlate(
 
 /**
  * Updates hotspot pin positions or refined plate metadata/artwork locally and in Firestore
- * (only when the current anonymous session owns `creatorUid`).
+ * atomically (only when the current anonymous session owns `creatorUid`).
  */
 export async function updateSharedStudyPlate(
   record: CustomStudyResourceRecord,
@@ -612,10 +812,11 @@ export async function updateSharedStudyPlate(
       ...mutableFields
     } = full;
 
-    await updateDoc(doc(db, SHARED_PLATES_COLLECTION, record.id), mutableFields);
+    const batch = writeBatch(db);
+    batch.update(doc(db, SHARED_PLATES_COLLECTION, record.id), mutableFields);
 
     if (preparedMedia) {
-      await setDoc(doc(db, SHARED_MEDIA_COLLECTION, record.id), {
+      batch.set(doc(db, SHARED_MEDIA_COLLECTION, record.id), {
         plateId: record.id,
         creatorUid: uid,
         mimeType: preparedMedia.mimeType,
@@ -624,6 +825,9 @@ export async function updateSharedStudyPlate(
         updatedAt: serverTimestamp(),
       });
     }
+
+    await batch.commit();
+    invalidateSharedPlatesCache();
     return true;
   } catch {
     return false;
@@ -649,6 +853,7 @@ export async function deleteSharedStudyPlate(
       deleteDoc(doc(db, SHARED_PLATES_COLLECTION, plateId)),
       deleteDoc(doc(db, SHARED_MEDIA_COLLECTION, plateId)).catch(() => undefined),
     ]);
+    invalidateSharedPlatesCache();
     return true;
   } catch {
     return false;

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   BarChart3,
@@ -30,6 +30,7 @@ import type {
   CustomStudyResourceRecord,
   StudyResourceCategory,
 } from '../data/types';
+import { useModalDialog } from '../hooks/useModalDialog';
 import { StudyPlateThumb } from './StudyPlateThumb';
 import type { ActiveStudyResourceItem } from './StudyResourceModal';
 
@@ -54,53 +55,59 @@ interface StudyResourcesDrawerProps {
 }
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const PROFILES_PAGE_SIZE = 60;
 
 const CATEGORY_META: {
   id: StudyResourceCategory;
   label: string;
   subtitle: string;
   color: string;
+  bg: string;
   icon: React.FC<{ size?: number; color?: string }>;
 }[] = [
   {
     id: 'illustration',
     label: 'Illustrations',
     subtitle: 'Isolated museum plates of Tabernacle furnishings, garments, armor & biblical artifacts',
-    color: '#7B4EA3',
+    color: 'var(--tint-plum)',
+    bg: 'var(--tint-plum-soft)',
     icon: Frame,
   },
   {
     id: 'map',
     label: 'Maps',
     subtitle: 'Interactive biblical geography atlas across 1,277 OpenBible.info places & 10 flagship maps',
-    color: '#1F7A6E',
+    color: 'var(--tint-teal)',
+    bg: 'var(--tint-teal-soft)',
     icon: Compass,
   },
   {
     id: 'diagram',
     label: 'Diagrams',
     subtitle: 'Interactive zoomable architectural floor plans, temple layouts & labeled study schematics',
-    color: '#C27A1E',
+    color: 'var(--tint-gold)',
+    bg: 'var(--tint-gold-soft)',
     icon: Layers,
   },
   {
     id: 'chart',
     label: 'Charts & Timelines',
     subtitle: 'Chronologies, harmonies, covenants, feasts & book timelines across Scripture',
-    color: '#B86A28',
+    color: 'var(--tint-clay)',
+    bg: 'var(--tint-clay-soft)',
     icon: BarChart3,
   },
   {
     id: 'profile',
     label: 'Profiles',
     subtitle: 'A–Z directory of 3,067 biblical people with biographies, lineage & anchor verses',
-    color: '#9B487B',
+    color: 'var(--tint-rose)',
+    bg: 'var(--tint-rose-soft)',
     icon: Users,
   },
 ];
 
-export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
-  open,
+const StudyResourcesDrawerInner: React.FC<StudyResourcesDrawerProps> = ({
   initialCategory = null,
   currentBookSlug,
   currentBookName,
@@ -116,30 +123,32 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
   onRequestIllustrate,
   onClose,
 }) => {
+  const titleId = useId();
+  const dialogRef = useModalDialog(true, onClose);
   const [activeCategory, setActiveCategory] = useState<StudyResourceCategory | null>(
     initialCategory,
   );
-  const [query, setQuery] = useState('');
+  const [queryInput, setQueryInput] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [profileLetter, setProfileLetter] = useState<string>('ALL');
+  const [profileLimit, setProfileLimit] = useState<number>(PROFILES_PAGE_SIZE);
 
   const chapterId = `${currentBookSlug}-${currentChapter}`;
 
   useEffect(() => {
-    if (open) {
-      setActiveCategory(initialCategory);
-      setQuery('');
-      setProfileLetter('ALL');
-    }
-  }, [open, initialCategory]);
+    setActiveCategory(initialCategory);
+  }, [initialCategory]);
 
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(queryInput);
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [queryInput]);
+
+  useEffect(() => {
+    setProfileLimit(PROFILES_PAGE_SIZE);
+  }, [profileLetter, debouncedQuery]);
 
   const dynamicChapterMap = useMemo(
     () =>
@@ -180,7 +189,7 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
   const isRelevantToCurrentBook = (res: CuratedStudyResource): boolean =>
     getRelevanceScore(res) > 0;
 
-  const qLower = query.trim().toLowerCase();
+  const qLower = debouncedQuery.trim().toLowerCase();
 
   // Cross-category search results when user types in Search resources
   const globalSearchResults = useMemo(() => {
@@ -208,8 +217,8 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
     return { curatedHits, peopleHits };
   }, [qLower, allCuratedWithDynamic, peopleIndex]);
 
-  // Filtered People Profiles A–Z list
-  const visibleProfiles = useMemo(() => {
+  // Filtered People Profiles A–Z list with full count + pagination slice
+  const filteredProfiles = useMemo(() => {
     if (!peopleIndex) return [];
     const out: BiblicalPersonProfile[] = [];
     for (const id of peopleIndex.order) {
@@ -220,12 +229,14 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
         continue;
       }
       out.push(p);
-      if (out.length >= 120) break;
     }
     return out;
   }, [peopleIndex, profileLetter, qLower]);
 
-  if (!open) return null;
+  const visibleProfiles = useMemo(
+    () => filteredProfiles.slice(0, profileLimit),
+    [filteredProfiles, profileLimit],
+  );
 
   const getCountForCategory = (cat: StudyResourceCategory): string => {
     if (cat === 'profile') {
@@ -256,9 +267,11 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label="Study Bible Resources"
+        aria-labelledby={titleId}
         className="sres-drawer-panel"
         data-testid="study-resources-drawer"
       >
@@ -278,9 +291,9 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
               <span className="eyebrow" style={{ color: 'var(--gold)' }}>
                 Study Bible Atlas &amp; Reference
               </span>
-              <h3 style={{ fontSize: 21 }}>
+              <h2 id={titleId} style={{ fontSize: 21 }}>
                 {activeCategory && !qLower ? getCategoryLabel(activeCategory) : 'Study Resources'}
-              </h3>
+              </h2>
             </div>
           </div>
           <button
@@ -298,6 +311,7 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
           <div style={{ position: 'relative' }}>
             <Search
               size={15}
+              aria-hidden="true"
               style={{
                 position: 'absolute',
                 left: 12,
@@ -310,11 +324,24 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
               className="input"
               style={{ paddingLeft: 36 }}
               aria-label="Search study resources"
-              placeholder="Search maps, diagrams, illustrations, timelines, or biblical profiles..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search maps, diagrams, or profiles..."
+              value={queryInput}
+              onChange={(e) => setQueryInput(e.target.value)}
             />
           </div>
+          {globalSearchResults && (
+            <div
+              aria-live="polite"
+              className="mono"
+              style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 6 }}
+            >
+              {globalSearchResults.curatedHits.length + globalSearchResults.peopleHits.length}{' '}
+              {globalSearchResults.curatedHits.length + globalSearchResults.peopleHits.length === 1
+                ? 'result'
+                : 'results'}{' '}
+              for &ldquo;{debouncedQuery.trim()}&rdquo;
+            </div>
+          )}
         </div>
 
         <div className="sres-drawer-body">
@@ -325,19 +352,19 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
               globalSearchResults.peopleHits.length === 0 ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '8px 4px' }}>
                   <p style={{ color: 'var(--muted)', fontSize: 14 }}>
-                    No pre-built Study Bible resource matched &ldquo;{query}&rdquo; yet.
+                    No pre-built Study Bible resource matched &ldquo;{debouncedQuery.trim()}&rdquo; yet.
                   </p>
                   {onRequestIllustrate && (
                     <button
                       type="button"
                       className="btn sm"
                       onClick={() => {
-                        const hint = query.trim();
+                        const hint = debouncedQuery.trim();
                         onClose();
                         onRequestIllustrate(hint);
                       }}
                     >
-                      <Sparkles size={14} /> Illustrate &ldquo;{query.trim()}&rdquo; for{' '}
+                      <Sparkles size={14} /> Illustrate &ldquo;{debouncedQuery.trim()}&rdquo; for{' '}
                       {currentBookName} {currentChapter}:{currentVerse}
                     </button>
                   )}
@@ -357,7 +384,7 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
                             className="sres-row"
                             onClick={() => onSelectResource({ kind: 'curated', resource: res }, true)}
                           >
-                            <div>
+                            <div style={{ minWidth: 0, flex: 1 }}>
                               <div className="chip-row" style={{ gap: 5, marginBottom: 4 }}>
                                 <span className="pill-badge pill-badge--gold">
                                   {getCategoryLabel(res.category)}
@@ -369,7 +396,7 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
                               <div className="sres-row-title">{res.title}</div>
                               <div className="sres-row-sub mono">{res.anchor.label}</div>
                             </div>
-                            <ChevronRight size={15} color="var(--muted)" />
+                            <ChevronRight size={15} color="var(--muted)" aria-hidden="true" />
                           </button>
                         ))}
                       </div>
@@ -389,14 +416,14 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
                             className="sres-row"
                             onClick={() => onSelectResource({ kind: 'profile', person: p }, true)}
                           >
-                            <div>
+                            <div style={{ minWidth: 0, flex: 1 }}>
                               <div className="sres-row-title">{p.name}</div>
                               <div className="sres-row-sub mono">
                                 {p.anchorRef}
                                 {p.era ? ` · ${p.era}` : ''}
                               </div>
                             </div>
-                            <ChevronRight size={15} color="var(--muted)" />
+                            <ChevronRight size={15} color="var(--muted)" aria-hidden="true" />
                           </button>
                         ))}
                       </div>
@@ -441,14 +468,14 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
                           className="sres-row sres-row--compact"
                           onClick={() => onSelectResource({ kind: 'curated', resource: res }, true)}
                         >
-                          <div style={{ minWidth: 0 }}>
+                          <div style={{ minWidth: 0, flex: 1 }}>
                             <div className="sres-row-title">{res.title}</div>
                             <div className="sres-row-sub mono">
                               {getCategoryLabel(res.category)} · {res.anchor.label}
                               {res.isCustom ? ' · AI Plate' : ''}
                             </div>
                           </div>
-                          <ChevronRight size={14} color="var(--gold)" />
+                          <ChevronRight size={14} color="var(--gold)" aria-hidden="true" />
                         </button>
                       ))}
                     </div>
@@ -469,20 +496,31 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
                     >
                       <span
                         className="sres-cat-icon"
-                        style={{ background: `${cat.color}18`, color: cat.color }}
+                        style={{ background: cat.bg, color: cat.color }}
+                        aria-hidden="true"
                       >
                         <Icon size={18} />
                       </span>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 6,
+                          }}
+                        >
                           <strong style={{ fontSize: 15.5, color: 'var(--ink)' }}>{cat.label}</strong>
-                          <span className="pill-badge mono">{getCountForCategory(cat.id)}</span>
+                          <span className="pill-badge mono" style={{ flexShrink: 0 }}>
+                            {getCountForCategory(cat.id)}
+                          </span>
                         </div>
                         <p style={{ fontSize: 12.5, color: 'var(--muted)', marginTop: 3, lineHeight: 1.4 }}>
                           {cat.subtitle}
                         </p>
                       </div>
-                      <ChevronRight size={16} color="var(--muted)" />
+                      <ChevronRight size={16} color="var(--muted)" aria-hidden="true" style={{ flexShrink: 0 }} />
                     </button>
                   );
                 })}
@@ -503,7 +541,7 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
               )}
             </div>
           ) : activeCategory === 'profile' ? (
-            /* Mode 3: A–Z Biblical People Profiles (Matching image_4.png) */
+            /* Mode 3: A–Z Biblical People Profiles */
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               {chapterPeople.length > 0 && profileLetter === 'ALL' && (
                 <div>
@@ -527,10 +565,11 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
               )}
 
               {/* A–Z Filter Bar */}
-              <div className="sres-alpha-bar" aria-label="Filter profiles by initial letter">
+              <div className="sres-alpha-bar" role="group" aria-label="Filter profiles by initial letter">
                 <button
                   type="button"
                   className={`sres-alpha-btn ${profileLetter === 'ALL' ? 'active' : ''}`}
+                  aria-pressed={profileLetter === 'ALL'}
                   onClick={() => setProfileLetter('ALL')}
                 >
                   All
@@ -540,6 +579,7 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
                     key={ltr}
                     type="button"
                     className={`sres-alpha-btn ${profileLetter === ltr ? 'active' : ''}`}
+                    aria-pressed={profileLetter === ltr}
                     onClick={() => setProfileLetter(ltr)}
                   >
                     {ltr}
@@ -551,26 +591,61 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
                 <p style={{ color: 'var(--muted)', fontSize: 13.5 }}>
                   Loading 3,067 Biblical Profiles…
                 </p>
-              ) : (
-                <div className="sres-list">
-                  {visibleProfiles.map((person) => (
-                    <button
-                      key={person.id}
-                      type="button"
-                      className="sres-row"
-                      onClick={() => onSelectResource({ kind: 'profile', person }, true)}
-                    >
-                      <div>
-                        <div className="sres-row-title">{person.name}</div>
-                        <div className="sres-row-sub mono">
-                          {person.anchorRef}
-                          {person.verseCount > 1 ? ` · ${person.verseCount} refs` : ''}
-                        </div>
-                      </div>
-                      <ChevronRight size={15} color="var(--muted)" />
-                    </button>
-                  ))}
+              ) : filteredProfiles.length === 0 ? (
+                <div className="card" style={{ padding: 16, textAlign: 'center' }}>
+                  <p style={{ color: 'var(--muted)', fontSize: 13.5, marginBottom: 10 }}>
+                    No biblical profiles start with &ldquo;{profileLetter}&rdquo;.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn secondary sm"
+                    onClick={() => setProfileLetter('ALL')}
+                  >
+                    Show all profiles
+                  </button>
                 </div>
+              ) : (
+                <>
+                  <div
+                    aria-live="polite"
+                    className="mono"
+                    style={{ fontSize: 11.5, color: 'var(--muted)' }}
+                  >
+                    Showing {visibleProfiles.length.toLocaleString()} of{' '}
+                    {filteredProfiles.length.toLocaleString()} profiles
+                    {profileLetter !== 'ALL' ? ` starting with ${profileLetter}` : ''}
+                  </div>
+                  <div className="sres-list">
+                    {visibleProfiles.map((person) => (
+                      <button
+                        key={person.id}
+                        type="button"
+                        className="sres-row"
+                        onClick={() => onSelectResource({ kind: 'profile', person }, true)}
+                      >
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div className="sres-row-title">{person.name}</div>
+                          <div className="sres-row-sub mono">
+                            {person.anchorRef}
+                            {person.verseCount > 1 ? ` · ${person.verseCount} refs` : ''}
+                          </div>
+                        </div>
+                        <ChevronRight size={15} color="var(--muted)" aria-hidden="true" />
+                      </button>
+                    ))}
+                  </div>
+                  {visibleProfiles.length < filteredProfiles.length && (
+                    <button
+                      type="button"
+                      className="btn secondary sm"
+                      style={{ width: '100%' }}
+                      onClick={() => setProfileLimit((n) => n + PROFILES_PAGE_SIZE)}
+                    >
+                      Showing {visibleProfiles.length.toLocaleString()} of{' '}
+                      {filteredProfiles.length.toLocaleString()} — Load more
+                    </button>
+                  )}
+                </>
               )}
             </div>
           ) : (
@@ -606,7 +681,7 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
                         {res.subtitle ? ` · ${res.subtitle}` : ''}
                       </div>
                     </div>
-                    <ChevronRight size={15} color="var(--muted)" />
+                    <ChevronRight size={15} color="var(--muted)" aria-hidden="true" />
                   </button>
                 );
               })}
@@ -624,4 +699,9 @@ export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = ({
       </div>
     </div>
   );
+};
+
+export const StudyResourcesDrawer: React.FC<StudyResourcesDrawerProps> = (props) => {
+  if (!props.open) return null;
+  return <StudyResourcesDrawerInner {...props} />;
 };
