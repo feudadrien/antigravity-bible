@@ -1,9 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import {
   Award,
+  Brain,
+  Calendar,
   CheckCircle2,
   GraduationCap,
   Headphones,
+  Heart,
   Lock,
   LockOpen,
   Pause,
@@ -18,6 +21,7 @@ import {
   getLessonById,
   isPathUnlocked,
 } from '../data';
+import { getReadingPlanById } from '../data/readingPlans';
 import type { ActiveVideoState, CertificateRecord, PathTier } from '../data/types';
 import { buildDevotionAudioSource } from '../services/spokenPassageBuilder';
 import { useOptionalAudioReader } from '../state/AudioReaderContext';
@@ -29,6 +33,7 @@ interface HomeViewProps {
   onOpenLesson: (pathId: string, lessonId: string) => void;
   onOpenSom: (dayNum?: number) => void;
   onOpenCertificate: (cert: CertificateRecord) => void;
+  onOpenPlans?: (tab?: 'plans' | 'memory' | 'prayer') => void;
 }
 
 export function getRollingSevenDays(anchor = new Date()): {
@@ -64,6 +69,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenLesson,
   onOpenSom,
   onOpenCertificate,
+  onOpenPlans,
 }) => {
   const {
     state,
@@ -78,6 +84,26 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const todayDevotion =
     DEVOTIONS.find((d) => d.dayIndex === todayDay.dayOfWeek) || DEVOTIONS[0];
   const todayDone = Boolean(state.completedDevotions[todayDay.isoDate]);
+
+  const activePlanSummary = useMemo(() => {
+    if (!state.activeReadingPlan) return null;
+    const plan = getReadingPlanById(
+      state.activeReadingPlan.planId,
+      state.activeReadingPlan.customPlan,
+    );
+    if (!plan) return null;
+    const completed = (state.completedPlanDays[plan.id] ?? []).length;
+    return {
+      title: plan.title,
+      completed,
+      durationDays: plan.durationDays,
+    };
+  }, [state.activeReadingPlan, state.completedPlanDays]);
+
+  const memoryDueCount = useMemo(
+    () => state.memoryVerses.filter((v) => v.nextReviewIso <= todayDay.isoDate).length,
+    [state.memoryVerses, todayDay.isoDate],
+  );
   const todayDevotionAudioSource = useMemo(
     () => buildDevotionAudioSource(todayDevotion, todayDay.isoDate),
     [todayDevotion, todayDay.isoDate],
@@ -319,6 +345,70 @@ export const HomeView: React.FC<HomeViewProps> = ({
               {todayDone ? 'Read again' : "Read today's devotion · 3 min"}
             </button>
           </div>
+        </div>
+      </section>
+
+      {/* 2b. Daily Practice Strip (Reading Plans, Memory Drill, Guided Prayer) */}
+      <section
+        className="card daily-practice-strip"
+        aria-label="Daily Practice"
+        data-testid="home-daily-practice-card"
+        style={{
+          padding: '18px 20px',
+          marginBottom: 28,
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 16,
+        }}
+      >
+        <div style={{ minWidth: 220, flex: '1 1 280px' }}>
+          <span className="eyebrow" style={{ color: 'var(--primary)' }}>
+            DAILY PRACTICE · PLANS, MEMORY &amp; PRAYER
+          </span>
+          <h2 style={{ fontSize: 19, marginTop: 4, marginBottom: 4 }}>
+            {activePlanSummary
+              ? `${activePlanSummary.title} (${activePlanSummary.completed}/${activePlanSummary.durationDays} days)`
+              : 'Start a Bible Reading Plan'}
+          </h2>
+          <p className="mono" style={{ fontSize: 12.5, color: 'var(--muted)', margin: 0 }}>
+            Memory Deck: {state.memoryVerses.length}{' '}
+            {state.memoryVerses.length === 1 ? 'verse' : 'verses'} · {memoryDueCount} due
+          </p>
+        </div>
+
+        <div className="chip-row" style={{ gap: 8 }}>
+          <button
+            type="button"
+            className="btn sm"
+            style={{ minHeight: 44 }}
+            data-testid="home-open-plans-btn"
+            onClick={() => onOpenPlans?.('plans')}
+          >
+            <Calendar size={14} aria-hidden="true" />
+            <span>Reading Plans</span>
+          </button>
+          <button
+            type="button"
+            className="btn secondary sm"
+            style={{ minHeight: 44 }}
+            data-testid="home-open-memory-btn"
+            onClick={() => onOpenPlans?.('memory')}
+          >
+            <Brain size={14} aria-hidden="true" />
+            <span>Memory Drill</span>
+          </button>
+          <button
+            type="button"
+            className="btn secondary sm"
+            style={{ minHeight: 44 }}
+            data-testid="home-open-prayer-btn"
+            onClick={() => onOpenPlans?.('prayer')}
+          >
+            <Heart size={14} aria-hidden="true" />
+            <span>Guided Prayer</span>
+          </button>
         </div>
       </section>
 
