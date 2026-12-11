@@ -19,6 +19,7 @@ import type {
   BibleAudioScript,
   BibleAudioTurn,
   BibleVerse,
+  ReadingPlanChapterRef,
   SpokenPassageAudioSource,
 } from '../data/types';
 import type { ClassicVerseTimestamp } from '../services/classicKjvAudio';
@@ -201,6 +202,10 @@ export interface AudioReaderContextValue {
     startVerse?: number,
     overrideEngine?: AudioReaderEngine,
   ) => Promise<void>;
+  playChapterQueue: (
+    chapters: ReadingPlanChapterRef[],
+    onQueueComplete?: () => void,
+  ) => Promise<void>;
   playSpokenPassage: (
     source: SpokenPassageAudioSource,
     startSectionKey?: string,
@@ -308,6 +313,9 @@ export const AudioReaderProvider: React.FC<{
   const lastUnmutedMusicVolRef = useRef<number>(preferences.musicVolume > 0 ? preferences.musicVolume : 0.32);
   const sleepIntervalRef = useRef<number | null>(null);
   const sleepStopAtEndOfChapterRef = useRef(false);
+  const chapterQueueRef = useRef<ReadingPlanChapterRef[]>([]);
+  const hasActiveQueueRef = useRef(false);
+  const onQueueCompleteRef = useRef<(() => void) | null>(null);
 
   // Keep Web Audio mixer synced with persisted audio preferences
   useEffect(() => {
@@ -426,6 +434,9 @@ export const AudioReaderProvider: React.FC<{
     activeClassicElRef.current = null;
     spokenSourceRef.current = null;
     scriptRef.current = null;
+    chapterQueueRef.current = [];
+    hasActiveQueueRef.current = false;
+    onQueueCompleteRef.current = null;
     browserFallbackToastedRef.current = false;
     setClock(INITIAL_CLOCK);
     setSession(() => ({
@@ -524,6 +535,22 @@ export const AudioReaderProvider: React.FC<{
           finishSleep();
         }
         showToast('Sleep timer paused at end of chapter.');
+        return;
+      }
+
+      if (chapterQueueRef.current.length > 0) {
+        const nextQueued = chapterQueueRef.current.shift()!;
+        void playBibleChapterRef.current(nextQueued.bookSlug, nextQueued.chapter, 1, cur.activeEngine);
+        return;
+      }
+
+      if (hasActiveQueueRef.current) {
+        hasActiveQueueRef.current = false;
+        const doneCb = onQueueCompleteRef.current;
+        onQueueCompleteRef.current = null;
+        doneCb?.();
+        audioMixerModCache?.audioMixer.stopMusicBed(1.2);
+        setSession((prev) => ({ ...prev, status: 'paused' }));
         return;
       }
 
@@ -1164,6 +1191,18 @@ export const AudioReaderProvider: React.FC<{
 
   playBibleChapterRef.current = playBibleChapter;
 
+  const playChapterQueue = useCallback(
+    async (chapters: ReadingPlanChapterRef[], onQueueComplete?: () => void) => {
+      if (!chapters || chapters.length === 0) return;
+      const [first, ...rest] = chapters;
+      chapterQueueRef.current = [...rest];
+      hasActiveQueueRef.current = true;
+      onQueueCompleteRef.current = onQueueComplete ?? null;
+      await playBibleChapter(first.bookSlug, first.chapter, 1);
+    },
+    [playBibleChapter],
+  );
+
   const playSpokenPassage = useCallback(
     async (source: SpokenPassageAudioSource, startSectionKey?: string) => {
       if (!source.turns || source.turns.length === 0) return;
@@ -1178,6 +1217,9 @@ export const AudioReaderProvider: React.FC<{
       const myRun = runIdRef.current;
       clearTurnTimersAndVoice();
       prefetchMapRef.current.clear();
+      chapterQueueRef.current = [];
+      hasActiveQueueRef.current = false;
+      onQueueCompleteRef.current = null;
       spokenSourceRef.current = source;
       browserFallbackToastedRef.current = false;
 
@@ -1730,6 +1772,7 @@ export const AudioReaderProvider: React.FC<{
       session: combinedSession,
       preferences,
       playBibleChapter,
+      playChapterQueue,
       playSpokenPassage,
       jumpToSpokenSection,
       togglePlayPause,
@@ -1751,6 +1794,7 @@ export const AudioReaderProvider: React.FC<{
       combinedSession,
       preferences,
       playBibleChapter,
+      playChapterQueue,
       playSpokenPassage,
       jumpToSpokenSection,
       togglePlayPause,

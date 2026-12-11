@@ -37,6 +37,9 @@ const LessonView = lazy(() =>
 const PathDetailView = lazy(() =>
   import('./views/PathDetailView').then((m) => ({ default: m.PathDetailView })),
 );
+const ReadingPlansView = lazy(() =>
+  import('./views/ReadingPlansView').then((m) => ({ default: m.ReadingPlansView })),
+);
 const SchoolOfMinistryView = lazy(() =>
   import('./views/SchoolOfMinistryView').then((m) => ({ default: m.SchoolOfMinistryView })),
 );
@@ -102,6 +105,8 @@ function getRouteSectionLabel(route: AppRoute): string {
       return 'Ask Teachers';
     case 'journal':
       return 'Study Journal';
+    case 'plans':
+      return 'Daily Practice';
     case 'not-found':
       return 'Page Not Found';
   }
@@ -144,6 +149,8 @@ function getDocumentDescription(route: AppRoute): string {
       return 'Ask Teachers study companion grounded in recorded RCN sermons, transcripts, and KJV Scripture.';
     case 'journal':
       return 'Your local study journal, verse highlights, saved teachings, and study plates on RCN Academy.';
+    case 'plans':
+      return 'Guided KJV Bible reading plans, progressive Scripture memory drills, and ambient guided prayer sessions on RCN Academy.';
     case 'not-found':
       return 'The requested page could not be found in RCN Academy.';
   }
@@ -364,6 +371,7 @@ const AppContent: React.FC = () => {
                 }
                 onOpenSom={(dayNum) => navigate({ name: 'som', dayNum })}
                 onOpenCertificate={(cert) => setCertificateModal(cert)}
+                onOpenPlans={(tab) => navigate({ name: 'plans', tab })}
               />
             )}
 
@@ -446,6 +454,7 @@ const AppContent: React.FC = () => {
                 onOpenWatch={(vid, sec) => handleOpenWatch(vid, sec, { from: 'bible' })}
                 onOpenScripture={(ref) => setScriptureModalRef(ref)}
                 onOpenJournalVisuals={() => navigate({ name: 'journal', tab: 'visuals' })}
+                onOpenPlans={(tab) => navigate({ name: 'plans', tab })}
               />
             )}
 
@@ -533,6 +542,16 @@ const AppContent: React.FC = () => {
                 onOpenWatch={handleOpenWatch}
                 onOpenAsk={() => navigate({ name: 'ask' })}
                 onOpenCertificate={(cert) => setCertificateModal(cert)}
+              />
+            )}
+
+            {route.name === 'plans' && (
+              <ReadingPlansView
+                initialTab={route.tab}
+                onOpenBible={(bookSlug, chapter, verse) =>
+                  navigate({ name: 'bible', bookSlug, chapter, verse })
+                }
+                onBackHome={() => navigate({ name: 'home' })}
               />
             )}
 

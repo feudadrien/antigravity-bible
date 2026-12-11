@@ -10,6 +10,7 @@ import React, {
 import { LEARNING_PATHS, SOM_MODULES, getLessonById } from '../data';
 import { mediaKeyForPlate } from '../data/mediaKeys';
 import type {
+  ActiveReadingPlanState,
   AudioPlaybackBookmark,
   AudioReaderPreferences,
   BibleFontSize,
@@ -20,9 +21,11 @@ import type {
   CustomStudyResourceRecord,
   HighlightCategory,
   JournalEntry,
+  MemoryVerseCard,
   MissedQuestionRecord,
   PhraseHighlight,
   PlayerMode,
+  ReadingPlanDefinition,
   SavedBibleVisual,
   SavedItem,
   StudyDiagramHotspot,
@@ -89,6 +92,10 @@ export interface PersistedState {
   activeChatId: string | null;
   audioPreferences: AudioReaderPreferences;
   audioPlaybackBookmark?: AudioPlaybackBookmark | null;
+  activeReadingPlan: ActiveReadingPlanState | null;
+  completedPlanDays: Record<string, number[]>;
+  memoryVerses: MemoryVerseCard[];
+  prayerSessionsCount: number;
 }
 
 export const DEFAULT_AUDIO_PREFERENCES: AudioReaderPreferences = {
@@ -139,6 +146,10 @@ export const DEFAULT_STATE: PersistedState = {
   activeChatId: null,
   audioPreferences: DEFAULT_AUDIO_PREFERENCES,
   audioPlaybackBookmark: null,
+  activeReadingPlan: null,
+  completedPlanDays: {},
+  memoryVerses: [],
+  prayerSessionsCount: 0,
 };
 
 export function todayIsoDate(date = new Date()): string {
@@ -349,6 +360,57 @@ export function migrateState(raw: unknown): PersistedState {
     audioPlaybackBookmark: isPlainObject(obj.audioPlaybackBookmark)
       ? (obj.audioPlaybackBookmark as unknown as AudioPlaybackBookmark)
       : null,
+    activeReadingPlan:
+      isPlainObject(obj.activeReadingPlan) &&
+      typeof obj.activeReadingPlan.planId === 'string' &&
+      typeof obj.activeReadingPlan.startedIso === 'string'
+        ? (obj.activeReadingPlan as unknown as ActiveReadingPlanState)
+        : null,
+    completedPlanDays: (() => {
+      const rawMap = isPlainObject(obj.completedPlanDays) ? obj.completedPlanDays : {};
+      const out: Record<string, number[]> = {};
+      for (const [planId, days] of Object.entries(rawMap)) {
+        if (!Array.isArray(days)) continue;
+        const valid = Array.from(
+          new Set(
+            days
+              .filter((n): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 1)
+              .map((n) => Math.floor(n)),
+          ),
+        ).sort((a, b) => a - b);
+        out[planId] = valid;
+      }
+      return out;
+    })(),
+    memoryVerses: Array.isArray(obj.memoryVerses)
+      ? (obj.memoryVerses as unknown[])
+          .filter(
+            (v): v is MemoryVerseCard =>
+              isPlainObject(v) &&
+              typeof v.id === 'string' &&
+              typeof v.ref === 'string' &&
+              typeof v.text === 'string' &&
+              typeof v.bookSlug === 'string' &&
+              typeof v.chapter === 'number' &&
+              typeof v.verseStart === 'number',
+          )
+          .map((v) => ({
+            ...v,
+            stage: v.stage === 1 || v.stage === 2 || v.stage === 3 || v.stage === 4 ? v.stage : 1,
+            masteredCount:
+              typeof v.masteredCount === 'number' && Number.isFinite(v.masteredCount) && v.masteredCount >= 0
+                ? Math.floor(v.masteredCount)
+                : 0,
+            nextReviewIso: typeof v.nextReviewIso === 'string' ? v.nextReviewIso : todayIsoDate(),
+            addedAt: typeof v.addedAt === 'string' ? v.addedAt : new Date().toISOString(),
+          }))
+      : [],
+    prayerSessionsCount:
+      typeof obj.prayerSessionsCount === 'number' &&
+      Number.isFinite(obj.prayerSessionsCount) &&
+      obj.prayerSessionsCount >= 0
+        ? Math.floor(obj.prayerSessionsCount)
+        : 0,
   };
 }
 
@@ -546,6 +608,14 @@ interface StoreContextValue {
   importJsonBackup: (jsonText: string) => boolean;
   exportMarkdown: () => string;
   resetProgress: () => void;
+  startReadingPlan: (planId: string, customPlan?: ReadingPlanDefinition) => void;
+  togglePlanDayComplete: (planId: string, day: number) => void;
+  addMemoryVerse: (
+    verse: Omit<MemoryVerseCard, 'stage' | 'masteredCount' | 'nextReviewIso' | 'addedAt'>,
+  ) => void;
+  advanceMemoryVerseStage: (id: string, nextStage: 1 | 2 | 3 | 4, mastered?: boolean) => void;
+  removeMemoryVerse: (id: string) => void;
+  completePrayerSession: (minutes: number, refTitle: string, reflection?: string) => void;
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
@@ -1342,6 +1412,152 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }));
   }, []);
 
+  const startReadingPlan = useCallback((planId: string, customPlan?: ReadingPlanDefinition) => {
+    setState((prev) => ({
+      ...prev,
+      activeReadingPlan: {
+        planId,
+        startedIso: todayIsoDate(),
+        ...(customPlan ? { customPlan } : {}),
+      },
+    }));
+  }, []);
+
+  const togglePlanDayComplete = useCallback((planId: string, day: number) => {
+    const safeDay = Math.max(1, Math.floor(day));
+    setState((prev) => {
+      const existing = prev.completedPlanDays[planId] ?? [];
+      const alreadyDone = existing.includes(safeDay);
+      const nextDays = alreadyDone
+        ? existing.filter((d) => d !== safeDay)
+        : [...existing, safeDay].sort((a, b) => a - b);
+
+      const today = todayIsoDate();
+      const studyDates =
+        !alreadyDone && !prev.studyDates.includes(today)
+          ? [...prev.studyDates, today]
+          : prev.studyDates;
+
+      return {
+        ...prev,
+        studyDates,
+        points: alreadyDone ? prev.points : prev.points + 15,
+        studyMinutes: alreadyDone ? prev.studyMinutes : prev.studyMinutes + 8,
+        completedPlanDays: {
+          ...prev.completedPlanDays,
+          [planId]: nextDays,
+        },
+      };
+    });
+  }, []);
+
+  const addMemoryVerse = useCallback(
+    (verse: Omit<MemoryVerseCard, 'stage' | 'masteredCount' | 'nextReviewIso' | 'addedAt'>) => {
+      setState((prev) => {
+        if (prev.memoryVerses.some((m) => m.id === verse.id)) return prev;
+        const card: MemoryVerseCard = {
+          ...verse,
+          stage: 1,
+          masteredCount: 0,
+          nextReviewIso: todayIsoDate(),
+          addedAt: new Date().toISOString(),
+        };
+        return {
+          ...prev,
+          memoryVerses: [card, ...prev.memoryVerses],
+        };
+      });
+    },
+    [],
+  );
+
+  const advanceMemoryVerseStage = useCallback(
+    (id: string, nextStage: 1 | 2 | 3 | 4, mastered = false) => {
+      setState((prev) => {
+        const exists = prev.memoryVerses.some((m) => m.id === id);
+        if (!exists) return prev;
+        const today = todayIsoDate();
+        const studyDates =
+          mastered && !prev.studyDates.includes(today)
+            ? [...prev.studyDates, today]
+            : prev.studyDates;
+
+        const memoryVerses = prev.memoryVerses.map((card) => {
+          if (card.id !== id) return card;
+          if (!mastered) {
+            return { ...card, stage: nextStage };
+          }
+          const nextMastered = card.masteredCount + 1;
+          const intervalDays = nextMastered <= 1 ? 3 : nextMastered === 2 ? 7 : 14;
+          const nextReview = new Date();
+          nextReview.setDate(nextReview.getDate() + intervalDays);
+          return {
+            ...card,
+            stage: nextStage,
+            masteredCount: nextMastered,
+            nextReviewIso: todayIsoDate(nextReview),
+          };
+        });
+
+        return {
+          ...prev,
+          studyDates,
+          points: mastered ? prev.points + 10 : prev.points,
+          memoryVerses,
+        };
+      });
+    },
+    [],
+  );
+
+  const removeMemoryVerse = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      memoryVerses: prev.memoryVerses.filter((m) => m.id !== id),
+    }));
+  }, []);
+
+  const completePrayerSession = useCallback(
+    (minutes: number, refTitle: string, reflection?: string) => {
+      const safeMinutes = Math.max(1, Math.round(Number.isFinite(minutes) ? minutes : 5));
+      const cleanReflection = reflection?.trim() || '';
+      const today = todayIsoDate();
+      const now = new Date().toISOString();
+
+      setState((prev) => {
+        const studyDates = prev.studyDates.includes(today)
+          ? prev.studyDates
+          : [...prev.studyDates, today];
+
+        const journalEntries = cleanReflection
+          ? [
+              {
+                id: `prayer-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                type: 'note' as const,
+                title: `Prayer Reflection · ${refTitle.trim() || 'Scripture Prayer'}`,
+                subtitle: `${safeMinutes} min · ${today}`,
+                body: cleanReflection,
+                isoDate: today,
+                createdAt: now,
+                updatedAt: now,
+              },
+              ...prev.journalEntries,
+            ]
+          : prev.journalEntries;
+
+        return {
+          ...prev,
+          studyDates,
+          points: prev.points + 10,
+          studyMinutes: prev.studyMinutes + safeMinutes,
+          prayerSessionsCount: prev.prayerSessionsCount + 1,
+          journalEntries,
+        };
+      });
+    },
+    [],
+  );
+
   const resetProgress = useCallback(() => {
     if (saveTimerRef.current !== null) {
       window.clearTimeout(saveTimerRef.current);
@@ -1409,6 +1625,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       importJsonBackup,
       exportMarkdown,
       resetProgress,
+      startReadingPlan,
+      togglePlanDayComplete,
+      addMemoryVerse,
+      advanceMemoryVerseStage,
+      removeMemoryVerse,
+      completePrayerSession,
     }),
     [
       state,
@@ -1458,6 +1680,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       importJsonBackup,
       exportMarkdown,
       resetProgress,
+      startReadingPlan,
+      togglePlanDayComplete,
+      addMemoryVerse,
+      advanceMemoryVerseStage,
+      removeMemoryVerse,
+      completePrayerSession,
     ],
   );
 

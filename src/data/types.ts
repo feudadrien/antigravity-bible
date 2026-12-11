@@ -908,6 +908,50 @@ export type AudioQueueSource =
     }
   | SpokenPassageAudioSource;
 
+// --- Reading Plans, Memory & Prayer Studio ---
 
+export interface ReadingPlanChapterRef {
+  bookSlug: string;
+  bookName: string;
+  chapter: number;
+}
 
+export interface ReadingPlanDay {
+  day: number;
+  title: string;
+  chapters: ReadingPlanChapterRef[];
+  focusPrompt?: string;
+}
 
+export interface ReadingPlanDefinition {
+  id: string;
+  title: string;
+  subtitle: string;
+  category: 'Devotional' | 'Gospels' | 'Full Scripture' | 'Epistles' | 'Foundations' | 'Custom';
+  durationDays: number;
+  estMinutesPerDay: number;
+  recommendedMood: AudioScoreMood;
+  days: ReadingPlanDay[];
+  isCustom?: boolean;
+}
+
+export interface ActiveReadingPlanState {
+  planId: string;
+  startedIso: string;
+  customPlan?: ReadingPlanDefinition;
+}
+
+export interface MemoryVerseCard {
+  id: string; // e.g. 'romans-12:1-2' or 'psalms-23:1'
+  ref: string;
+  bookSlug: string;
+  chapter: number;
+  verseStart: number;
+  verseEnd?: number;
+  text: string;
+  pack?: string;
+  stage: 1 | 2 | 3 | 4; // 1=Read&Listen, 2=Key-Word Blanks, 3=First-Letter Recall, 4=Full Recall
+  masteredCount: number;
+  nextReviewIso: string;
+  addedAt: string;
+}

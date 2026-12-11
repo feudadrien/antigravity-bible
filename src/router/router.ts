@@ -31,6 +31,7 @@ export type AppRoute =
     }
   | { name: 'ask'; threadId?: string }
   | { name: 'journal'; tab?: string; q?: string }
+  | { name: 'plans'; tab?: 'plans' | 'memory' | 'prayer' }
   | { name: 'not-found'; path: string };
 
 function safeDecodeSegment(segment: string): string {
@@ -131,6 +132,13 @@ export function parseRoute(pathname: string, search: string): AppRoute {
     };
   }
 
+  if (parts[0] === 'plans') {
+    const sub = parts[1];
+    const tab: 'plans' | 'memory' | 'prayer' | undefined =
+      sub === 'memory' || sub === 'prayer' || sub === 'plans' ? sub : undefined;
+    return { name: 'plans', tab };
+  }
+
   return { name: 'not-found', path: cleanPath };
 }
 
@@ -183,6 +191,8 @@ export function serializeRoute(route: AppRoute): string {
       const q = sp.toString();
       return `/journal${q ? `?${q}` : ''}`;
     }
+    case 'plans':
+      return route.tab && route.tab !== 'plans' ? `/plans/${route.tab}` : '/plans';
     case 'not-found':
       return route.path || '/';
   }
@@ -194,6 +204,7 @@ export function getActiveNavTab(route: AppRoute): NavTab {
     case 'devotion':
     case 'path':
     case 'lesson':
+    case 'plans':
     case 'not-found':
       return 'home';
     case 'som':
@@ -248,6 +259,8 @@ export function getDocumentTitle(route: AppRoute): string {
       return 'Ask Teachers — RCN Academy';
     case 'journal':
       return 'Study Journal — RCN Academy';
+    case 'plans':
+      return 'Reading Plans, Memory & Prayer — RCN Academy';
     case 'not-found':
       return 'Page Not Found — RCN Academy';
   }

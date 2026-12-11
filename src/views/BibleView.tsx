@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
+  Brain,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -104,6 +105,7 @@ interface BibleViewProps {
   onOpenWatch: (videoId: string, seconds?: number) => void;
   onOpenScripture?: (ref: string) => void;
   onOpenJournalVisuals?: () => void;
+  onOpenPlans?: (tab?: 'plans' | 'memory' | 'prayer') => void;
 }
 
 const HL_META: { id: HighlightCategory; label: string; color: string }[] = [
@@ -150,6 +152,7 @@ export const BibleView: React.FC<BibleViewProps> = ({
   onDockVideo,
   onOpenWatch,
   onOpenScripture,
+  onOpenPlans,
 }) => {
   const {
     state,
@@ -161,6 +164,7 @@ export const BibleView: React.FC<BibleViewProps> = ({
     deleteVerseNote,
     saveCustomStudyResource,
     mergeSharedStudyResources,
+    addMemoryVerse,
     showToast,
   } = useStore();
   const audio = useOptionalAudioReader();
@@ -923,24 +927,66 @@ export const BibleView: React.FC<BibleViewProps> = ({
                   {bookMeta.name} {safeChapter}:{activeVerseNum}
                 </h2>
               </div>
-              {audio && (
-                <button
-                  type="button"
-                  className="btn secondary sm"
-                  aria-label={`Listen starting from ${bookMeta.name} ${safeChapter}:${activeVerseNum}`}
-                  data-testid="bible-listen-from-verse-btn"
-                  onClick={() => {
-                    if (isAudioOnThisChapter) {
-                      audio.jumpToVerse(activeVerseNum, { autoplay: true });
-                    } else {
-                      void audio.playBibleChapter(bookMeta.slug, safeChapter, activeVerseNum);
-                    }
-                  }}
-                >
-                  <Headphones size={13} aria-hidden="true" />
-                  <span>Listen from v.{activeVerseNum}</span>
-                </button>
-              )}
+              <div className="chip-row" style={{ gap: 6 }}>
+                {audio && (
+                  <button
+                    type="button"
+                    className="btn secondary sm"
+                    aria-label={`Listen starting from ${bookMeta.name} ${safeChapter}:${activeVerseNum}`}
+                    data-testid="bible-listen-from-verse-btn"
+                    onClick={() => {
+                      if (isAudioOnThisChapter) {
+                        audio.jumpToVerse(activeVerseNum, { autoplay: true });
+                      } else {
+                        void audio.playBibleChapter(bookMeta.slug, safeChapter, activeVerseNum);
+                      }
+                    }}
+                  >
+                    <Headphones size={13} aria-hidden="true" />
+                    <span>Listen from v.{activeVerseNum}</span>
+                  </button>
+                )}
+                {activeVerseObj && (() => {
+                  const verseMemoryId = `${bookMeta.slug}-${safeChapter}:${activeVerseNum}`;
+                  const isInMemoryDeck = state.memoryVerses.some((v) => v.id === verseMemoryId);
+                  const verseRefLabel = `${bookMeta.name} ${safeChapter}:${activeVerseNum}`;
+                  return (
+                    <button
+                      type="button"
+                      className={`btn sm ${isInMemoryDeck ? '' : 'secondary'}`}
+                      aria-pressed={isInMemoryDeck}
+                      aria-label={
+                        isInMemoryDeck
+                          ? `${verseRefLabel} is in your Memory Deck — open Memory Drill`
+                          : `Add ${verseRefLabel} to Scripture Memory Deck`
+                      }
+                      data-testid="bible-memorize-btn"
+                      onClick={() => {
+                        if (isInMemoryDeck) {
+                          if (onOpenPlans) {
+                            onOpenPlans('memory');
+                          } else {
+                            showToast(`${verseRefLabel} is already in your Memory Deck`);
+                          }
+                          return;
+                        }
+                        addMemoryVerse({
+                          id: verseMemoryId,
+                          ref: verseRefLabel,
+                          bookSlug: bookMeta.slug,
+                          chapter: safeChapter,
+                          verseStart: activeVerseNum,
+                          text: activeVerseObj.text,
+                        });
+                        showToast(`Added ${verseRefLabel} to Memory Deck — tap "In Memory Deck" to drill`);
+                      }}
+                    >
+                      <Brain size={13} aria-hidden="true" />
+                      <span>{isInMemoryDeck ? 'In Memory Deck' : 'Memorize'}</span>
+                    </button>
+                  );
+                })()}
+              </div>
             </div>
             {activeVerseObj && (
               <p
