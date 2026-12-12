@@ -2,7 +2,9 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  ALL_SERMONS,
   CORE_LESSONS,
+  CURATED_MOMENTS_BY_VIDEO,
   LESSON_MAP,
   SOM_ALL_LESSONS,
   SOM_DAY_LESSONS,
@@ -12,9 +14,11 @@ import {
 } from '../data';
 import { getActiveNavTab } from '../router/router';
 import { StoreProvider, useStore } from '../state/store';
+import { VideoPlayer } from '../components/VideoPlayer';
 import { HomeView } from '../views/HomeView';
 import { LessonView } from '../views/LessonView';
 import { SchoolOfMinistryView } from '../views/SchoolOfMinistryView';
+import { WatchView } from '../views/WatchView';
 
 describe('RCN School of Ministry 2026 — Reading-First Seminary Curriculum', () => {
   beforeEach(() => {
@@ -42,6 +46,17 @@ describe('RCN School of Ministry 2026 — Reading-First Seminary Curriculum', ()
       expect(lesson!.quiz.length).toBeGreaterThanOrEqual(3);
       expect(lesson!.takeaways?.length).toBeGreaterThanOrEqual(3);
       expect(lesson!.scriptures.length).toBeGreaterThanOrEqual(2);
+
+      // Every primary SOM Day stream has a preselected start timestamp and curated moments
+      const primaryStream = day.streams[0];
+      expect(primaryStream.startSeconds, `Day ${day.day} missing startSeconds`).toBeGreaterThan(0);
+      expect(CURATED_MOMENTS_BY_VIDEO[primaryStream.videoId]?.length).toBeGreaterThanOrEqual(4);
+
+      lesson!.learnSections.forEach((sec) => {
+        expect(sec.momentTitle, `Lesson ${lesson!.id} missing momentTitle`).toBeTruthy();
+        expect(sec.seconds).toBeGreaterThan(0);
+        expect(sec.clipEnd).toBeGreaterThan(sec.seconds);
+      });
     }
 
     for (const mod of SOM_MODULES) {
@@ -51,10 +66,15 @@ describe('RCN School of Ministry 2026 — Reading-First Seminary Curriculum', ()
       expect(lesson!.learnSections.length).toBeGreaterThanOrEqual(4);
       expect(lesson!.quiz.length).toBeGreaterThanOrEqual(3);
       expect(lesson!.takeaways?.length).toBeGreaterThanOrEqual(3);
+      expect(mod.startSeconds, `Module ${mod.id} missing startSeconds`).toBeGreaterThan(0);
+      expect(CURATED_MOMENTS_BY_VIDEO[mod.videoId]?.length).toBeGreaterThanOrEqual(4);
+      expect(ALL_SERMONS.find((s) => s.videoId === mod.videoId)?.startSeconds).toBe(
+        mod.startSeconds,
+      );
     }
   });
 
-  it('renders reading-first cards in SchoolOfMinistryView with collapsed Source Broadcasts, working faculty filter, and mode tabs', () => {
+  it('renders reading-first cards in SchoolOfMinistryView with collapsed Source Broadcasts, working faculty filter, mode tabs, and preselected watch timestamps', () => {
     const onOpenLesson = vi.fn();
     const onOpenWatch = vi.fn();
     const onOpenScripture = vi.fn();
@@ -78,6 +98,12 @@ describe('RCN School of Ministry 2026 — Reading-First Seminary Curriculum', ()
     const disclosure = day1Card.querySelector('details.som-broadcast-disclosure') as HTMLDetailsElement;
     expect(disclosure).not.toBeNull();
     expect(disclosure.open).toBe(false);
+    expect(disclosure.querySelector('summary')).toHaveTextContent(/Starts @ 20:00/i);
+
+    // Opening Source Broadcasts reveals preselected stream timestamps & Quick Jumps
+    fireEvent.click(disclosure.querySelector('summary')!);
+    fireEvent.click(screen.getByTestId('som-day-1-stream-0'));
+    expect(onOpenWatch).toHaveBeenCalledWith('x9wEFMq9hCc', 1200);
 
     // Click Read Study Guide -> routes directly to som-day-01-consecration
     fireEvent.click(screen.getByTestId('som-read-day-1'));
@@ -92,18 +118,21 @@ describe('RCN School of Ministry 2026 — Reading-First Seminary Curriculum', ()
     expect(screen.queryByTestId('som-day-card-1')).toBeNull();
     expect(screen.getByTestId('som-day-card-12')).toBeInTheDocument();
 
-    // Reset filter and switch to Faculty Seminars tab -> includes Christian Apologetics & Personal Deliverance
+    // Reset filter and switch to Faculty Seminars tab -> includes Christian Apologetics & Personal Deliverance + preselected video start
     fireEvent.click(screen.getByRole('button', { name: 'All Faculty' }));
     fireEvent.click(screen.getByTestId('som-tab-seminars'));
     expect(screen.getByTestId('som-read-seminar-som-christian-apologetics')).toBeInTheDocument();
     expect(screen.getByTestId('som-read-seminar-som-personal-deliverance')).toBeInTheDocument();
 
-    // Switch to Broadcast Archive tab -> raw recordings remain accessible
+    fireEvent.click(screen.getByTestId('som-seminar-watch-mod-trends-threats'));
+    expect(onOpenWatch).toHaveBeenCalledWith('jx_OeSdhcGI', 1600);
+
+    // Switch to Broadcast Archive tab -> raw recordings remain accessible with Starts @ timestamp
     fireEvent.click(screen.getByTestId('som-tab-archive'));
     expect(screen.getByRole('heading', { name: /Convocation Broadcast Archive/i })).toBeInTheDocument();
   });
 
-  it('renders full SOM Syllabus Sidebar in LessonView, collapses video clips by default, and toggles Ministerial Field Checklist items', () => {
+  it('renders full SOM Syllabus Sidebar, Preselected Video Timestamps strip, 1-click clip playback, and Field Checklist in LessonView', () => {
     const onSelectLesson = vi.fn();
     render(
       <StoreProvider>
@@ -131,14 +160,33 @@ describe('RCN School of Ministry 2026 — Reading-First Seminary Curriculum', ()
     expect(sidebar).toHaveTextContent('0/17 total guides');
     expect(within(sidebar).getByText(/D12\. Commissioning & Charge/i)).toBeInTheDocument();
 
-    // Source video clips are collapsed by default on SOM lessons
-    const clipToggle = screen.getByTestId('lesson-clip-toggle-0');
-    expect(clipToggle).toHaveTextContent(/Watch source clip/i);
-    expect(screen.queryByText(/Hide source clip/i)).toBeNull();
+    // Preselected Video Timestamps strip lists all 4 teaching clips
+    const tsStrip = screen.getByTestId('lesson-timestamps-strip');
+    expect(tsStrip).toHaveTextContent('20:00');
+    expect(tsStrip).toHaveTextContent('2:10:00');
 
-    // Clicking the pill expands the VideoPlayer wrapper and reveals "Hide source clip"
+    // Source video clips are collapsed by default on SOM lessons with range + named moment
+    const clipToggle = screen.getByTestId('lesson-clip-toggle-0');
+    expect(clipToggle).toHaveAttribute('aria-label', expect.stringMatching(/Watch source clip/i));
+    expect(clipToggle).toHaveTextContent(/20:00–20:55/);
+    expect(clipToggle).toHaveTextContent(/Opening convocation & consecration charge/i);
+    expect(screen.queryByText(/Hide source clip/i)).toBeNull();
+    expect(document.querySelector('iframe')).toBeNull();
+
+    // Clicking the pill opens and starts the timestamped iframe immediately in 1 click
     fireEvent.click(clipToggle);
     expect(screen.getByText(/Hide source clip/i)).toBeInTheDocument();
+    const iframe = document.querySelector('iframe') as HTMLIFrameElement;
+    expect(iframe).not.toBeNull();
+    expect(iframe.src).toContain('x9wEFMq9hCc');
+    expect(iframe.src).toContain('start=1200');
+    expect(iframe.src).toContain('end=1255');
+
+    // Clicking section 1's chip in Preselected Video Timestamps strip opens its clip directly
+    fireEvent.click(screen.getByTestId('lesson-ts-chip-1'));
+    const iframesAfterChip = document.querySelectorAll('iframe');
+    expect(iframesAfterChip).toHaveLength(2);
+    expect(iframesAfterChip[1].src).toContain('start=7800');
 
     // Toggling Ministerial Field Checklist persists checked state
     const checklist = screen.getByTestId('ministerial-field-checklist');
@@ -151,6 +199,99 @@ describe('RCN School of Ministry 2026 — Reading-First Seminary Curriculum', ()
     // Selecting Day 5 in sidebar navigates to som-warfare-quarry
     fireEvent.click(within(sidebar).getByText(/D5\./i));
     expect(onSelectLesson).toHaveBeenCalledWith('som-2026', 'som-warfare-quarry', 'learn');
+  });
+
+  it('auto-preselects the SOM teaching timestamp in WatchView when ?t= is omitted, respects ?t=0, and renders Back to School of Ministry', () => {
+    const onBackOrigin = vi.fn();
+    render(
+      <StoreProvider>
+        <WatchView
+          videoId="NEp8qfDJoII"
+          originFrom="som"
+          onBackOrigin={onBackOrigin}
+          onOpenLesson={vi.fn()}
+          onOpenScripture={vi.fn()}
+          onAskPrompt={vi.fn()}
+        />
+      </StoreProvider>,
+    );
+
+    const backBtn = screen.getByRole('button', { name: /← Back to School of Ministry/i });
+    fireEvent.click(backBtn);
+    expect(onBackOrigin).toHaveBeenCalledTimes(1);
+
+    const iframe = document.querySelector('iframe') as HTMLIFrameElement;
+    expect(iframe).not.toBeNull();
+    expect(iframe.src).toContain('NEp8qfDJoII');
+    expect(iframe.src).toContain('start=1200');
+    expect(screen.getByTestId('video-player-timestamp-badge')).toHaveTextContent('Start @ 20:00');
+    expect(screen.getByTestId('video-start-zero-btn')).toBeInTheDocument();
+
+    // Clicking Start from 0:00 resets playback start to 0
+    fireEvent.click(screen.getByTestId('video-start-zero-btn'));
+    expect((document.querySelector('iframe') as HTMLIFrameElement).src).toContain('start=0');
+  });
+
+  it('seeks via YT.Player without remounting the iframe when player is ready and honors onReady initial seek', async () => {
+    const seekTo = vi.fn();
+    const playVideo = vi.fn();
+    const destroy = vi.fn();
+    let capturedEvents: { onReady?: (e: { target: unknown }) => void } | undefined;
+
+    class MockYTPlayer {
+      constructor(_elId: string, opts: { events?: { onReady?: (e: { target: unknown }) => void } }) {
+        capturedEvents = opts.events;
+      }
+      seekTo = seekTo;
+      playVideo = playVideo;
+      getCurrentTime = () => 0;
+      destroy = destroy;
+    }
+
+    window.YT = {
+      Player: MockYTPlayer as unknown as NonNullable<Window['YT']>['Player'],
+      PlayerState: { ENDED: 0, PLAYING: 1 },
+    };
+
+    try {
+      const { rerender } = render(
+        <VideoPlayer
+          videoId="x9wEFMq9hCc"
+          startSeconds={1200}
+          title="Day 1"
+          initiallyExpanded
+          showAbLoop
+        />,
+      );
+
+      const firstIframe = document.querySelector('iframe');
+      expect(firstIframe?.getAttribute('src')).toContain('start=1200');
+
+      await React.act(async () => {
+        await Promise.resolve();
+        capturedEvents?.onReady?.({
+          target: { seekTo, playVideo, getCurrentTime: () => 0 },
+        });
+      });
+
+      expect(seekTo).toHaveBeenCalledWith(1200, true);
+
+      // Rerender with a new timestamp on the same video -> uses seekTo(7800, true) on SAME iframe node
+      rerender(
+        <VideoPlayer
+          videoId="x9wEFMq9hCc"
+          startSeconds={7800}
+          title="Day 1"
+          initiallyExpanded
+          showAbLoop
+        />,
+      );
+      expect(document.querySelector('iframe')).toBe(firstIframe);
+      expect(seekTo).toHaveBeenCalledWith(7800, true);
+      expect(playVideo).toHaveBeenCalled();
+    } finally {
+      delete window.YT;
+    }
   });
 
   it('awards SOM 2026 Certificate at 12 Convocation Days and upgrades to Full Faculty Honors at 17/17 guides', () => {
@@ -193,7 +334,7 @@ describe('RCN School of Ministry 2026 — Reading-First Seminary Curriculum', ()
     expect(somCert!.subtitle).toContain('Full Faculty Honors (17/17)');
   });
 
-  it('displays 4 valid featured SOM Study Guides on HomeView (fixing the trends-threats typo)', () => {
+  it('displays 4 valid featured SOM Study Guides on HomeView and highlights SOM nav tab for ?from=som routes', () => {
     const onOpenLesson = vi.fn();
     render(
       <StoreProvider>
@@ -220,6 +361,14 @@ describe('RCN School of Ministry 2026 — Reading-First Seminary Curriculum', ()
         pathId: 'som-2026',
         lessonId: 'som-day-01-consecration',
         step: 'learn',
+      }),
+    ).toBe('som');
+    expect(
+      getActiveNavTab({
+        name: 'watch',
+        videoId: 'x9wEFMq9hCc',
+        t: 1200,
+        from: 'som',
       }),
     ).toBe('som');
     expect(

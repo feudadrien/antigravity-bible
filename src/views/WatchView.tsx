@@ -19,7 +19,7 @@ import { VideoPlayer } from '../components/VideoPlayer';
 interface WatchViewProps {
   videoId: string;
   initialSeconds?: number;
-  originFrom?: 'ask' | 'bible' | 'explore';
+  originFrom?: 'ask' | 'bible' | 'explore' | 'som';
   onBackOrigin: () => void;
   onOpenLesson: (pathId: string, lessonId: string) => void;
   onOpenScripture: (ref: string) => void;
@@ -30,7 +30,7 @@ const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 
 export const WatchView: React.FC<WatchViewProps> = ({
   videoId,
-  initialSeconds = 0,
+  initialSeconds,
   originFrom,
   onBackOrigin,
   onOpenLesson,
@@ -43,6 +43,13 @@ export const WatchView: React.FC<WatchViewProps> = ({
   const moments = useMemo(() => (isValidVideoId ? getMomentsForVideo(videoId) : []), [videoId, isValidVideoId]);
   const linkedLesson = sermon?.lessonId ? getLessonById(sermon.lessonId) : undefined;
 
+  const resolvedInitialSeconds = useMemo(() => {
+    if (initialSeconds !== undefined) return initialSeconds;
+    if (sermon?.startSeconds && sermon.startSeconds > 0) return sermon.startSeconds;
+    if (moments[0]?.seconds && moments[0].seconds > 0) return moments[0].seconds;
+    return 0;
+  }, [initialSeconds, sermon?.startSeconds, moments]);
+
   const findMomentForTime = (sec: number) => {
     if (moments.length === 0) return null;
     const exact = moments.find((m) => Math.abs(m.seconds - sec) <= 5);
@@ -51,23 +58,23 @@ export const WatchView: React.FC<WatchViewProps> = ({
     return passed ? passed.id : moments[0].id;
   };
 
-  const [playStart, setPlayStart] = useState(initialSeconds);
-  const [liveTime, setLiveTime] = useState(initialSeconds);
+  const [playStart, setPlayStart] = useState(resolvedInitialSeconds);
+  const [liveTime, setLiveTime] = useState(resolvedInitialSeconds);
   const [expandedMomentIds, setExpandedMomentIds] = useState<Set<string>>(() => {
-    const initialId = findMomentForTime(initialSeconds);
+    const initialId = findMomentForTime(resolvedInitialSeconds);
     return new Set(initialId ? [initialId] : []);
   });
   const [noteMomentId, setNoteMomentId] = useState<string | null>(null);
   const [noteBody, setNoteBody] = useState('');
 
   useEffect(() => {
-    setPlayStart(initialSeconds);
-    setLiveTime(initialSeconds);
-    const targetId = findMomentForTime(initialSeconds);
+    setPlayStart(resolvedInitialSeconds);
+    setLiveTime(resolvedInitialSeconds);
+    const targetId = findMomentForTime(resolvedInitialSeconds);
     if (targetId) {
       setExpandedMomentIds(new Set([targetId]));
     }
-  }, [videoId, initialSeconds]);
+  }, [videoId, resolvedInitialSeconds]);
 
   // Find active moment synced dynamically to live playback time
   const activeMomentId = useMemo(() => {
@@ -87,11 +94,13 @@ export const WatchView: React.FC<WatchViewProps> = ({
   };
 
   const backLabel =
-    originFrom === 'ask'
-      ? '← Back to Ask Teachers'
-      : originFrom === 'bible'
-        ? '← Back to Study Bible'
-        : '← Explore';
+    originFrom === 'som'
+      ? '← Back to School of Ministry'
+      : originFrom === 'ask'
+        ? '← Back to Ask Teachers'
+        : originFrom === 'bible'
+          ? '← Back to Study Bible'
+          : '← Explore';
 
   if (!isValidVideoId) {
     return (
@@ -197,6 +206,10 @@ export const WatchView: React.FC<WatchViewProps> = ({
             initiallyExpanded
             showAbLoop
             onTimeUpdate={(sec) => setLiveTime(sec)}
+            onResetToStart={() => {
+              setPlayStart(0);
+              setLiveTime(0);
+            }}
           />
 
           {linkedLesson && (

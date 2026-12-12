@@ -18,11 +18,33 @@ import {
   SOM_PHASES,
   formatSeconds,
   getLessonById,
+  getMomentsForVideo,
 } from '../data';
-import type { CertificateRecord } from '../data/types';
+import type { CertificateRecord, Lesson, SomModule, SomStream } from '../data/types';
 import { buildLessonAudioSource } from '../services/spokenPassageBuilder';
 import { useOptionalAudioReader } from '../state/AudioReaderContext';
 import { useStore } from '../state/store';
+
+function resolveStreamStart(
+  st: SomStream,
+  dayLesson: Lesson | undefined,
+  streamIdx: number,
+): number | undefined {
+  if (st.startSeconds && st.startSeconds > 0) return st.startSeconds;
+  if (/highlight|recap/i.test(st.duration || '')) return undefined;
+  if (streamIdx === 0 && dayLesson?.defaultStart && dayLesson.defaultStart > 0) {
+    return dayLesson.defaultStart;
+  }
+  const firstMoment = getMomentsForVideo(st.videoId)[0]?.seconds;
+  return firstMoment && firstMoment > 0 ? firstMoment : undefined;
+}
+
+function resolveModuleStart(mod: SomModule, modLesson: Lesson | undefined): number | undefined {
+  if (mod.startSeconds && mod.startSeconds > 0) return mod.startSeconds;
+  if (modLesson?.defaultStart && modLesson.defaultStart > 0) return modLesson.defaultStart;
+  const firstMoment = getMomentsForVideo(mod.videoId)[0]?.seconds;
+  return firstMoment && firstMoment > 0 ? firstMoment : undefined;
+}
 
 interface SchoolOfMinistryViewProps {
   initialDayNum?: number;
@@ -510,31 +532,72 @@ export const SchoolOfMinistryView: React.FC<SchoolOfMinistryViewProps> = ({
                         </div>
 
                         <details className="som-broadcast-disclosure">
-                          <summary>
-                            Source Broadcasts ({day.streams.length}{' '}
-                            {day.streams.length === 1 ? 'recording' : 'recordings'}
-                            {primaryStreamDuration ? ` · ${primaryStreamDuration}` : ''})
-                          </summary>
+                          {(() => {
+                            const primaryStart = day.streams[0]
+                              ? resolveStreamStart(day.streams[0], lesson, 0)
+                              : undefined;
+                            return (
+                              <summary>
+                                Source Broadcasts ({day.streams.length}{' '}
+                                {day.streams.length === 1 ? 'recording' : 'recordings'}
+                                {primaryStreamDuration ? ` · ${primaryStreamDuration}` : ''}
+                                {primaryStart ? ` · Starts @ ${formatSeconds(primaryStart)}` : ''})
+                              </summary>
+                            );
+                          })()}
                           <div className="som-broadcast-list">
-                            {day.streams.map((st, sIdx) => (
-                              <button
-                                key={`${st.videoId}-${sIdx}`}
-                                type="button"
-                                className="som-stream-link"
-                                onClick={() => onOpenWatch(st.videoId, st.startSeconds)}
-                              >
-                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-                                  <Play size={12} color="var(--primary)" aria-hidden="true" />
-                                  <span>
-                                    {st.label}
-                                    {st.startSeconds ? ` (@ ${formatSeconds(st.startSeconds)})` : ''}
+                            {day.streams.map((st, sIdx) => {
+                              const startSec = resolveStreamStart(st, lesson, sIdx);
+                              return (
+                                <button
+                                  key={`${st.videoId}-${sIdx}`}
+                                  type="button"
+                                  className="som-stream-link"
+                                  data-testid={`som-day-${day.day}-stream-${sIdx}`}
+                                  onClick={() => onOpenWatch(st.videoId, startSec)}
+                                >
+                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+                                    <Play size={12} color="var(--primary)" aria-hidden="true" />
+                                    <span style={{ fontWeight: 600 }}>{st.label}</span>
                                   </span>
+                                  <span className="som-stream-meta">
+                                    {startSec !== undefined && startSec > 0 && (
+                                      <span className="pill-badge pill-badge--gold mono som-ts-badge">
+                                        Starts @ {formatSeconds(startSec)}
+                                      </span>
+                                    )}
+                                    <span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
+                                      {st.teacher} · {st.duration}
+                                    </span>
+                                  </span>
+                                </button>
+                              );
+                            })}
+
+                            {lesson && lesson.timestamps.length > 0 && (
+                              <div
+                                className="som-quick-timestamps"
+                                aria-label={`Quick jump timestamps for Day ${day.day}`}
+                              >
+                                <span className="eyebrow" style={{ fontSize: 10, color: 'var(--muted)' }}>
+                                  Quick Jumps
                                 </span>
-                                <span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
-                                  {st.teacher} · {st.duration}
-                                </span>
-                              </button>
-                            ))}
+                                <div className="som-quick-timestamps-chips">
+                                  {lesson.timestamps.map((ts, tIdx) => (
+                                    <button
+                                      key={`${ts.seconds}-${tIdx}`}
+                                      type="button"
+                                      className="chip som-ts-chip som-ts-chip--compact"
+                                      title={ts.topic}
+                                      onClick={() => onOpenWatch(lesson.videoId, ts.seconds)}
+                                    >
+                                      <Play size={10} aria-hidden="true" />
+                                      <span className="mono">{formatSeconds(ts.seconds)}</span>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
                           </div>
                         </details>
                       </article>
@@ -561,6 +624,7 @@ export const SchoolOfMinistryView: React.FC<SchoolOfMinistryViewProps> = ({
           <div className="paths-grid">
             {filteredModules.map((mod) => {
               const lesson = getLessonById(mod.lessonId);
+              const modStart = resolveModuleStart(mod, lesson);
               const lessonDone = state.completedLessons.includes(mod.lessonId);
               const refs = mod.scripture
                 .split(';')
@@ -645,21 +709,57 @@ export const SchoolOfMinistryView: React.FC<SchoolOfMinistryViewProps> = ({
                   </div>
 
                   <details className="som-broadcast-disclosure">
-                    <summary>Source Seminar Video · {mod.duration}</summary>
+                    <summary>
+                      Source Seminar Video · {mod.duration}
+                      {modStart ? ` · Starts @ ${formatSeconds(modStart)}` : ''}
+                    </summary>
                     <div className="som-broadcast-list">
                       <button
                         type="button"
                         className="som-stream-link"
-                        onClick={() => onOpenWatch(mod.videoId)}
+                        data-testid={`som-seminar-watch-${mod.id}`}
+                        onClick={() => onOpenWatch(mod.videoId, modStart)}
                       >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
                           <Play size={12} color="var(--primary)" aria-hidden="true" />
-                          <span>Watch {mod.title} w/ timestamped outline</span>
+                          <span style={{ fontWeight: 600 }}>Watch {mod.title} w/ outline</span>
                         </span>
-                        <span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
-                          {mod.duration}
+                        <span className="som-stream-meta">
+                          {modStart !== undefined && modStart > 0 && (
+                            <span className="pill-badge pill-badge--gold mono som-ts-badge">
+                              Starts @ {formatSeconds(modStart)}
+                            </span>
+                          )}
+                          <span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
+                            {mod.duration}
+                          </span>
                         </span>
                       </button>
+
+                      {lesson && lesson.timestamps.length > 0 && (
+                        <div
+                          className="som-quick-timestamps"
+                          aria-label={`Quick jump timestamps for ${mod.title}`}
+                        >
+                          <span className="eyebrow" style={{ fontSize: 10, color: 'var(--muted)' }}>
+                            Quick Jumps
+                          </span>
+                          <div className="som-quick-timestamps-chips">
+                            {lesson.timestamps.map((ts, tIdx) => (
+                              <button
+                                key={`${ts.seconds}-${tIdx}`}
+                                type="button"
+                                className="chip som-ts-chip som-ts-chip--compact"
+                                title={ts.topic}
+                                onClick={() => onOpenWatch(mod.videoId, ts.seconds)}
+                              >
+                                <Play size={10} aria-hidden="true" />
+                                <span className="mono">{formatSeconds(ts.seconds)}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </details>
                 </article>
@@ -677,82 +777,104 @@ export const SchoolOfMinistryView: React.FC<SchoolOfMinistryViewProps> = ({
           </h2>
           <p style={{ color: 'var(--muted)', marginBottom: 18 }}>
             Full RCN livestreams, channel mirrors, split Morning/Evening sessions, and unedited
-            faculty video feeds—kept indexed here whenever you want to watch the complete recording.
+            faculty video feeds—pre-cued to the teaching start timestamp so you skip long worship
+            countdowns.
           </p>
 
           <div className="paths-grid">
-            {filteredDays.map((day) => (
-              <div key={day.day} className="card" style={{ padding: 18 }}>
-                <div className="pcard-head" style={{ marginBottom: 8 }}>
-                  <span className="pill-badge mono">
-                    Day {day.day} · {day.date}
-                  </span>
-                  {day.isSplit && <span className="pill-badge pill-badge--gold">SPLIT</span>}
+            {filteredDays.map((day) => {
+              const dayLesson = getLessonById(day.lessonId);
+              return (
+                <div key={day.day} className="card" style={{ padding: 18 }}>
+                  <div className="pcard-head" style={{ marginBottom: 8 }}>
+                    <span className="pill-badge mono">
+                      Day {day.day} · {day.date}
+                    </span>
+                    {day.isSplit && <span className="pill-badge pill-badge--gold">SPLIT</span>}
+                  </div>
+                  <h3 style={{ fontSize: 19, margin: '0 0 10px' }}>{day.title}</h3>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
+                    {day.streams.map((st, sIdx) => {
+                      const startSec = resolveStreamStart(st, dayLesson, sIdx);
+                      return (
+                        <button
+                          key={`${st.videoId}-${sIdx}`}
+                          type="button"
+                          className="som-stream-link"
+                          onClick={() => onOpenWatch(st.videoId, startSec)}
+                        >
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+                            <Play size={12} color="var(--primary)" aria-hidden="true" />
+                            <span style={{ fontWeight: 600 }}>{st.label}</span>
+                          </span>
+                          <span className="som-stream-meta">
+                            {startSec !== undefined && startSec > 0 && (
+                              <span className="pill-badge pill-badge--gold mono som-ts-badge">
+                                Starts @ {formatSeconds(startSec)}
+                              </span>
+                            )}
+                            <span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
+                              {st.teacher} · {st.duration}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    className="link-btn"
+                    onClick={() => onOpenLesson('som-2026', day.lessonId)}
+                  >
+                    Open Day {day.day} Written Study Guide ›
+                  </button>
                 </div>
-                <h3 style={{ fontSize: 19, margin: '0 0 10px' }}>{day.title}</h3>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
-                  {day.streams.map((st, sIdx) => (
-                    <button
-                      key={`${st.videoId}-${sIdx}`}
-                      type="button"
-                      className="som-stream-link"
-                      onClick={() => onOpenWatch(st.videoId, st.startSeconds)}
-                    >
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-                        <Play size={12} color="var(--primary)" aria-hidden="true" />
-                        <span>
-                          {st.label}
-                          {st.startSeconds ? ` (@ ${formatSeconds(st.startSeconds)})` : ''}
-                        </span>
-                      </span>
-                      <span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
-                        {st.teacher} · {st.duration}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  className="link-btn"
-                  onClick={() => onOpenLesson('som-2026', day.lessonId)}
-                >
-                  Open Day {day.day} Written Study Guide ›
-                </button>
-              </div>
-            ))}
+              );
+            })}
 
-            {filteredModules.map((mod) => (
-              <div key={mod.id} className="card" style={{ padding: 18 }}>
-                <div className="pcard-head" style={{ marginBottom: 8 }}>
-                  <span className="eyebrow" style={{ color: 'var(--primary)' }}>
-                    Faculty Seminar
-                  </span>
-                  <span className="pill-badge mono">{mod.duration}</span>
+            {filteredModules.map((mod) => {
+              const modLesson = getLessonById(mod.lessonId);
+              const modStart = resolveModuleStart(mod, modLesson);
+              return (
+                <div key={mod.id} className="card" style={{ padding: 18 }}>
+                  <div className="pcard-head" style={{ marginBottom: 8 }}>
+                    <span className="eyebrow" style={{ color: 'var(--primary)' }}>
+                      Faculty Seminar
+                    </span>
+                    <span className="pill-badge mono">{mod.duration}</span>
+                  </div>
+                  <h3 style={{ fontSize: 19, margin: '0 0 10px' }}>{mod.title}</h3>
+                  <button
+                    type="button"
+                    className="som-stream-link"
+                    style={{ width: '100%', marginBottom: 10 }}
+                    onClick={() => onOpenWatch(mod.videoId, modStart)}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+                      <Play size={12} color="var(--primary)" aria-hidden="true" />
+                      <span style={{ fontWeight: 600 }}>Watch full seminar recording</span>
+                    </span>
+                    <span className="som-stream-meta">
+                      {modStart !== undefined && modStart > 0 && (
+                        <span className="pill-badge pill-badge--gold mono som-ts-badge">
+                          Starts @ {formatSeconds(modStart)}
+                        </span>
+                      )}
+                      <span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
+                        {mod.teacher}
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="link-btn"
+                    onClick={() => onOpenLesson('som-2026', mod.lessonId)}
+                  >
+                    Open Written Study Guide ›
+                  </button>
                 </div>
-                <h3 style={{ fontSize: 19, margin: '0 0 10px' }}>{mod.title}</h3>
-                <button
-                  type="button"
-                  className="som-stream-link"
-                  style={{ width: '100%', marginBottom: 10 }}
-                  onClick={() => onOpenWatch(mod.videoId)}
-                >
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-                    <Play size={12} color="var(--primary)" aria-hidden="true" />
-                    <span>Watch full seminar recording</span>
-                  </span>
-                  <span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
-                    {mod.teacher}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className="link-btn"
-                  onClick={() => onOpenLesson('som-2026', mod.lessonId)}
-                >
-                  Open Written Study Guide ›
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}

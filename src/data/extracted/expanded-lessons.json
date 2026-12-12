@@ -586,19 +586,23 @@
     "timestamps": [
       {
         "seconds": 5100,
-        "topic": "Science & art of interpretation"
+        "topic": "Science & art of interpretation",
+        "clipEnd": 5155
       },
       {
         "seconds": 2696,
-        "topic": "Greek interlinear check on Acts 19:20"
+        "topic": "Greek interlinear check on Acts 19:20",
+        "clipEnd": 2751
       },
       {
         "seconds": 3730,
-        "topic": "Danger of the anointed ignorant minister"
+        "topic": "Danger of the anointed ignorant minister",
+        "clipEnd": 3785
       },
       {
         "seconds": 6480,
-        "topic": "Context, genre & covenant continuity"
+        "topic": "Context, genre & covenant continuity",
+        "clipEnd": 6535
       }
     ],
     "learnSections": [
@@ -607,28 +611,32 @@
         "seconds": 5100,
         "clipStart": 5100,
         "clipEnd": 5155,
-        "body": "In this foundational School of Ministry module, Apostle Daniel Ogidi defines hermeneutics as both an objective science and a Spirit-sensitive art. It is a science because faithful interpretation obeys verifiable rules of grammar, syntax, literary genre, historical setting, and covenantal context—preventing preachers from twisting verses to endorse personal agendas. It is an art because applying those disciplined rules with pastoral discernment, clarity, and spiritual unction requires practiced skill and humility before God. One non-negotiable axiom anchors every faithful expositor: a biblical text can never mean today what it could never have meant to its original Spirit-inspired author. Submitting to [[2 Timothy 2:15]] shields both pulpit and congregation from subjective doctrinal drift."
+        "body": "In this foundational School of Ministry module, Apostle Daniel Ogidi defines hermeneutics as both an objective science and a Spirit-sensitive art. It is a science because faithful interpretation obeys verifiable rules of grammar, syntax, literary genre, historical setting, and covenantal context—preventing preachers from twisting verses to endorse personal agendas. It is an art because applying those disciplined rules with pastoral discernment, clarity, and spiritual unction requires practiced skill and humility before God. One non-negotiable axiom anchors every faithful expositor: a biblical text can never mean today what it could never have meant to its original Spirit-inspired author. Submitting to [[2 Timothy 2:15]] shields both pulpit and congregation from subjective doctrinal drift.",
+        "momentTitle": "Science & art of interpretation"
       },
       {
         "heading": "2. Greek Interlinear Verification on Acts 19:20",
         "seconds": 2696,
         "clipStart": 2696,
         "clipEnd": 2751,
-        "body": "Sound hermeneutics refuses to guess at word meanings when trustworthy linguistic tools allow us to verify them at the root. Walking directly through [[Acts 19:20]]—\"So mightily grew the word of God and prevailed\"—Apostle Ogidi models how checking a Greek interlinear and lexicon unlocks the genuine lexical weight of the passage. The verb translated \"prevailed\" conveys exerting superior strength and winning decisive mastery over entrenched occult and commercial powers in Ephesus. Investigating original Greek or Hebrew terms in their historical sentence guards preachers against building sermons on modern English puns or borrowed myths. When a minister verifies what the inspired text truly states, teaching carries accuracy, steel, and unmistakable spiritual authority."
+        "body": "Sound hermeneutics refuses to guess at word meanings when trustworthy linguistic tools allow us to verify them at the root. Walking directly through [[Acts 19:20]]—\"So mightily grew the word of God and prevailed\"—Apostle Ogidi models how checking a Greek interlinear and lexicon unlocks the genuine lexical weight of the passage. The verb translated \"prevailed\" conveys exerting superior strength and winning decisive mastery over entrenched occult and commercial powers in Ephesus. Investigating original Greek or Hebrew terms in their historical sentence guards preachers against building sermons on modern English puns or borrowed myths. When a minister verifies what the inspired text truly states, teaching carries accuracy, steel, and unmistakable spiritual authority.",
+        "momentTitle": "Greek interlinear check on Acts 19:20"
       },
       {
         "heading": "3. The Hazard of the Anointed Ignorant Minister",
         "seconds": 3730,
         "clipStart": 3730,
         "clipEnd": 3785,
-        "body": "One of the sharpest warnings in SOM Day 2 confronts a destructive myth common in charismatic circles: the assumption that strong spiritual unction replaces rigorous Bible study. Apostle Ogidi warns plainly that an anointed yet biblically unstudied minister represents a grave danger to the body of Christ. Why? Because genuine gifting, stirring delivery, or prophetic sensitivity wins deep trust from hungry believers—meaning any careless misinterpretation proclaimed from that pulpit spreads quickly and distorts discipleship for years. Unction never substitutes for faithful exegesis. True apostolic stewardship refuses to divorce fire from truth, uniting fervent prayer with systematic study in [[2 Timothy 2:15]] so supernatural power always advances sound biblical doctrine."
+        "body": "One of the sharpest warnings in SOM Day 2 confronts a destructive myth common in charismatic circles: the assumption that strong spiritual unction replaces rigorous Bible study. Apostle Ogidi warns plainly that an anointed yet biblically unstudied minister represents a grave danger to the body of Christ. Why? Because genuine gifting, stirring delivery, or prophetic sensitivity wins deep trust from hungry believers—meaning any careless misinterpretation proclaimed from that pulpit spreads quickly and distorts discipleship for years. Unction never substitutes for faithful exegesis. True apostolic stewardship refuses to divorce fire from truth, uniting fervent prayer with systematic study in [[2 Timothy 2:15]] so supernatural power always advances sound biblical doctrine.",
+        "momentTitle": "Danger of the anointed ignorant minister"
       },
       {
         "heading": "4. Context, Genre & Covenant Continuity in Exegesis",
         "seconds": 6480,
         "clipStart": 6480,
         "clipEnd": 6535,
-        "body": "Every careful expositor honors three concentric circles of context: the immediate paragraph, the overarching argument of the biblical book, and the unified redemptive arc of Scripture. Hebrew poetry, proverbial wisdom, apocalyptic symbolism in [[Revelation 2:2-4]], historical narrative in [[Acts 19:18-20]], and doctrinal epistles each communicate through distinct literary conventions. Ignoring literary genre or tearing a single clause away from its surrounding argument produces reckless proof-texting instead of faithful exposition. Allow clear passages to illuminate obscure ones, trace how Old Testament shadows culminate in Christ, and test every sermon outline against the plain sense of the text. Rigorous hermeneutics is ultimately an expression of holy reverence toward the God who breathed Scripture."
+        "body": "Every careful expositor honors three concentric circles of context: the immediate paragraph, the overarching argument of the biblical book, and the unified redemptive arc of Scripture. Hebrew poetry, proverbial wisdom, apocalyptic symbolism in [[Revelation 2:2-4]], historical narrative in [[Acts 19:18-20]], and doctrinal epistles each communicate through distinct literary conventions. Ignoring literary genre or tearing a single clause away from its surrounding argument produces reckless proof-texting instead of faithful exposition. Allow clear passages to illuminate obscure ones, trace how Old Testament shadows culminate in Christ, and test every sermon outline against the plain sense of the text. Rigorous hermeneutics is ultimately an expression of holy reverence toward the God who breathed Scripture.",
+        "momentTitle": "Context, genre & covenant continuity"
       }
     ],
     "quoteCards": [
@@ -731,19 +739,23 @@
     "timestamps": [
       {
         "seconds": 4951,
-        "topic": "Reality of warfare & Quarry Site shaping"
+        "topic": "Reality of warfare & Quarry Site shaping",
+        "clipEnd": 5006
       },
       {
         "seconds": 5400,
-        "topic": "Vigilance in prayer & spiritual endurance"
+        "topic": "Vigilance in prayer & spiritual endurance",
+        "clipEnd": 5455
       },
       {
         "seconds": 6120,
-        "topic": "Armour of God & standing in the evil day"
+        "topic": "Armour of God & standing in the evil day",
+        "clipEnd": 6175
       },
       {
         "seconds": 6960,
-        "topic": "Emerging fitted for silent temple precision"
+        "topic": "Emerging fitted for silent temple precision",
+        "clipEnd": 7015
       }
     ],
     "learnSections": [
@@ -752,28 +764,32 @@
         "seconds": 4951,
         "clipStart": 4951,
         "clipEnd": 5006,
-        "body": "Stepping into SOM Day 5 at 1:22:31 (4951s), Prophet Ezekiel Oiganji confronts a sober reality every called vessel must embrace: spiritual warfare is neither optional rhetoric nor a rare emergency; it is the normal climate of Kingdom advancement. Drawing on the vivid biblical account of Solomon’s temple in [[1 Kings 6:7]], he highlights how every stone was hammered, measured, and dressed at the quarry so that neither hammer nor axe was heard when it was fitted into the house. The quarry site is noisy, unglamorous, and intensely demanding. Hidden seasons of warfare, correction, and pressing are never evidence that God abandoned your call—they are the exact workshop where rough edges are cut away until you fit His house cleanly."
+        "body": "Stepping into SOM Day 5 at 1:22:31 (4951s), Prophet Ezekiel Oiganji confronts a sober reality every called vessel must embrace: spiritual warfare is neither optional rhetoric nor a rare emergency; it is the normal climate of Kingdom advancement. Drawing on the vivid biblical account of Solomon’s temple in [[1 Kings 6:7]], he highlights how every stone was hammered, measured, and dressed at the quarry so that neither hammer nor axe was heard when it was fitted into the house. The quarry site is noisy, unglamorous, and intensely demanding. Hidden seasons of warfare, correction, and pressing are never evidence that God abandoned your call—they are the exact workshop where rough edges are cut away until you fit His house cleanly.",
+        "momentTitle": "Reality of warfare & Quarry Site shaping"
       },
       {
         "heading": "2. Vigilance in Prayer & Watching Before Crisis",
         "seconds": 5400,
         "clipStart": 5400,
         "clipEnd": 5455,
-        "body": "Spiritual battles are almost always lost in sleepiness long before open hostility erupts in public view. At 1:30:00 (5400s), Prophet Oiganji calls believers and ministers to relentless vigilance in prayer—standing watch on the wall with awake discernment rather than scrambling after territory has already been breached. [[Luke 18:1]] warns that men ought always to pray and not faint, while [[Ephesians 6:18]] charges believers to pray always with all prayer and supplication in the Spirit, \"watching thereunto with all perseverance.\" Casual devotional habits cannot withstand organized spiritual resistance. Consistent night watches, sober alertness to subtle weariness, and disciplined intercession keep the vessel spiritually awake long before opposition ever shows its hand."
+        "body": "Spiritual battles are almost always lost in sleepiness long before open hostility erupts in public view. At 1:30:00 (5400s), Prophet Oiganji calls believers and ministers to relentless vigilance in prayer—standing watch on the wall with awake discernment rather than scrambling after territory has already been breached. [[Luke 18:1]] warns that men ought always to pray and not faint, while [[Ephesians 6:18]] charges believers to pray always with all prayer and supplication in the Spirit, \"watching thereunto with all perseverance.\" Casual devotional habits cannot withstand organized spiritual resistance. Consistent night watches, sober alertness to subtle weariness, and disciplined intercession keep the vessel spiritually awake long before opposition ever shows its hand.",
+        "momentTitle": "Vigilance in prayer & spiritual endurance"
       },
       {
         "heading": "3. Putting on the Full Armour & Standing in the Evil Day",
         "seconds": 6120,
         "clipStart": 6120,
         "clipEnd": 6175,
-        "body": "Paul’s classic warfare manual in [[Ephesians 6:10-18]] makes unmistakably clear that natural intellect, personality, or organizational cleverness cannot wrestle spiritual principalities and powers. Enduring strength begins by being strong in the Lord and in the power of His might, then consciously putting on every piece of the whole armour of God—truth fastening our loins, righteousness guarding our heart, gospel readiness stabilizing our feet, the shield of faith quenching fiery darts, salvation protecting our mind, and the sword of the Spirit wielded with precision. Notice that heaven’s goal is never frantic theatrics; it is to withstand firmly in the evil day and, having done all, to stand unmoved on ground Christ already secured."
+        "body": "Paul’s classic warfare manual in [[Ephesians 6:10-18]] makes unmistakably clear that natural intellect, personality, or organizational cleverness cannot wrestle spiritual principalities and powers. Enduring strength begins by being strong in the Lord and in the power of His might, then consciously putting on every piece of the whole armour of God—truth fastening our loins, righteousness guarding our heart, gospel readiness stabilizing our feet, the shield of faith quenching fiery darts, salvation protecting our mind, and the sword of the Spirit wielded with precision. Notice that heaven’s goal is never frantic theatrics; it is to withstand firmly in the evil day and, having done all, to stand unmoved on ground Christ already secured.",
+        "momentTitle": "Armour of God & standing in the evil day"
       },
       {
         "heading": "4. Ministerial Endurance: Fitted for Silent Temple Precision",
         "seconds": 6960,
         "clipStart": 6960,
         "clipEnd": 7015,
-        "body": "Why do so many promising ministers fracture abruptly under public pressure or sudden influence? Frequently they fled the quarry prematurely, mistaking God’s sanctifying chisel for an adversary and chasing visible platforms before hidden character was squared. Enduring the quarry site with patience produces seasoned steadiness—a vessel that does not crumble under unfair criticism, betray covenant during scarcity, or grow proud during breakthrough. Remember [[2 Timothy 2:3-4]]: a good soldier of Jesus Christ endures hardness faithfully and refuses entanglement with lesser distractions so he may please the Commander who enlisted him. Submit willingly to hidden shaping, maintain vigilant watches, and you will emerge fitted with quiet precision for every public assignment heaven appoints."
+        "body": "Why do so many promising ministers fracture abruptly under public pressure or sudden influence? Frequently they fled the quarry prematurely, mistaking God’s sanctifying chisel for an adversary and chasing visible platforms before hidden character was squared. Enduring the quarry site with patience produces seasoned steadiness—a vessel that does not crumble under unfair criticism, betray covenant during scarcity, or grow proud during breakthrough. Remember [[2 Timothy 2:3-4]]: a good soldier of Jesus Christ endures hardness faithfully and refuses entanglement with lesser distractions so he may please the Commander who enlisted him. Submit willingly to hidden shaping, maintain vigilant watches, and you will emerge fitted with quiet precision for every public assignment heaven appoints.",
+        "momentTitle": "Emerging fitted for silent temple precision"
       }
     ],
     "quoteCards": [
@@ -876,19 +892,23 @@
     "timestamps": [
       {
         "seconds": 1200,
-        "topic": "Clinical & counseling referral boundaries"
+        "topic": "Clinical & counseling referral boundaries",
+        "clipEnd": 1255
       },
       {
         "seconds": 2400,
-        "topic": "Counseling integrity & confidentiality"
+        "topic": "Counseling integrity & confidentiality",
+        "clipEnd": 2455
       },
       {
         "seconds": 3600,
-        "topic": "Pulpit stewardship & restraint"
+        "topic": "Pulpit stewardship & restraint",
+        "clipEnd": 3655
       },
       {
         "seconds": 4800,
-        "topic": "Financial transparency & finishing blameless"
+        "topic": "Financial transparency & finishing blameless",
+        "clipEnd": 4855
       }
     ],
     "learnSections": [
@@ -897,28 +917,32 @@
         "seconds": 1200,
         "clipStart": 1200,
         "clipEnd": 1255,
-        "body": "True biblical faith never pits fervent prayer against medical or clinical competence. In Day 8 of School of Ministry, Apostle Daniel Ogidi addresses a vital ethical boundary that safeguards human lives and protects the testimony of the church: discerning the clear line between spiritual pastoral care and specialized clinical psychiatric, medical, or trauma care. A wise minister prays earnestly in faith while promptly referring acute depression, severe psychosis, medical emergencies, or abuse cases to qualified clinicians and appropriate authorities. Presuming to issue clinical diagnoses from the pulpit or forbidding prescribed medication as a loyalty test is never spiritual boldness—it is reckless negligence that violates the sober, blameless guardianship mandated in [[1 Timothy 3:1-7]]."
+        "body": "True biblical faith never pits fervent prayer against medical or clinical competence. In Day 8 of School of Ministry, Apostle Daniel Ogidi addresses a vital ethical boundary that safeguards human lives and protects the testimony of the church: discerning the clear line between spiritual pastoral care and specialized clinical psychiatric, medical, or trauma care. A wise minister prays earnestly in faith while promptly referring acute depression, severe psychosis, medical emergencies, or abuse cases to qualified clinicians and appropriate authorities. Presuming to issue clinical diagnoses from the pulpit or forbidding prescribed medication as a loyalty test is never spiritual boldness—it is reckless negligence that violates the sober, blameless guardianship mandated in [[1 Timothy 3:1-7]].",
+        "momentTitle": "Clinical & counseling referral boundaries"
       },
       {
         "heading": "2. Counseling Integrity & Relational Guardrails",
         "seconds": 2400,
         "clipStart": 2400,
         "clipEnd": 2455,
-        "body": "Pastoral counseling invites ministers into the most fragile chambers of human vulnerability, making ethical guardrails completely non-negotiable. Healthy ministry establishes clear protective structures: transparent counseling rooms, prudent gender and relational boundaries, team accountability, and strict confidentiality—honoring private trust unless legal or life-safety duty compels protective intervention. Equally vital, an ethical counselor refuses emotional dependency and spiritual manipulation. We never exploit someone’s private confession to command loyalty, solicit funds, or control personal decisions. Remember [[1 Peter 5:2-3]]: faithful shepherds feed the flock willingly, not as lords over God’s heritage, continually pointing every wounded soul toward Christ rather than binding followers to a fragile human personality."
+        "body": "Pastoral counseling invites ministers into the most fragile chambers of human vulnerability, making ethical guardrails completely non-negotiable. Healthy ministry establishes clear protective structures: transparent counseling rooms, prudent gender and relational boundaries, team accountability, and strict confidentiality—honoring private trust unless legal or life-safety duty compels protective intervention. Equally vital, an ethical counselor refuses emotional dependency and spiritual manipulation. We never exploit someone’s private confession to command loyalty, solicit funds, or control personal decisions. Remember [[1 Peter 5:2-3]]: faithful shepherds feed the flock willingly, not as lords over God’s heritage, continually pointing every wounded soul toward Christ rather than binding followers to a fragile human personality.",
+        "momentTitle": "Counseling integrity & confidentiality"
       },
       {
         "heading": "3. Pulpit Stewardship & Sacred Restraint",
         "seconds": 3600,
         "clipStart": 3600,
         "clipEnd": 3655,
-        "body": "The pulpit is a sacred trust belonging exclusively to Jesus Christ—never a private stage for settling interpersonal scores, venting bruised ego, performing comedy routines, or turning thinly veiled counseling tragedies into sensational sermon illustrations. [[James 3:1]] reminds teachers that they incur stricter judgment before God, and [[1 Corinthians 3:10-11]] warns every builder to take heed how they construct upon Christ’s foundation. Sound pulpit management demands diligent preparation, punctual respect for the congregation’s time, doctrinal precision, and sober restraint in speech. Never exaggerate testimonies to manufacture emotional hype or employ fear to pressure offerings. When a minister stands behind the lectern in holy awe, the flock hears the Chief Shepherd cleanly."
+        "body": "The pulpit is a sacred trust belonging exclusively to Jesus Christ—never a private stage for settling interpersonal scores, venting bruised ego, performing comedy routines, or turning thinly veiled counseling tragedies into sensational sermon illustrations. [[James 3:1]] reminds teachers that they incur stricter judgment before God, and [[1 Corinthians 3:10-11]] warns every builder to take heed how they construct upon Christ’s foundation. Sound pulpit management demands diligent preparation, punctual respect for the congregation’s time, doctrinal precision, and sober restraint in speech. Never exaggerate testimonies to manufacture emotional hype or employ fear to pressure offerings. When a minister stands behind the lectern in holy awe, the flock hears the Chief Shepherd cleanly.",
+        "momentTitle": "Pulpit stewardship & restraint"
       },
       {
         "heading": "4. Financial Transparency & Finishing Blameless",
         "seconds": 4800,
         "clipStart": 4800,
         "clipEnd": 4855,
-        "body": "Enduring ministerial credibility is preserved by visible integrity in money, relationships, and organizational governance. Notice how [[1 Timothy 3:3]] expressly disqualifies greed of filthy lucre, while [[2 Corinthians 8:21]] models providing honest things not only in the sight of the Lord, but also transparently in the sight of men. Separate personal finances completely from ministry accounts, welcome independent financial audits, and reject hidden privileges that quietly erode public trust. Above all, cultivate accountable elders and peers who hold full freedom to inspect your schedule, motives, and family peace. Ethical guardrails never quench the Holy Spirit; they construct a clean vessel through which anointing flows blamelessly from initial calling to final finish."
+        "body": "Enduring ministerial credibility is preserved by visible integrity in money, relationships, and organizational governance. Notice how [[1 Timothy 3:3]] expressly disqualifies greed of filthy lucre, while [[2 Corinthians 8:21]] models providing honest things not only in the sight of the Lord, but also transparently in the sight of men. Separate personal finances completely from ministry accounts, welcome independent financial audits, and reject hidden privileges that quietly erode public trust. Above all, cultivate accountable elders and peers who hold full freedom to inspect your schedule, motives, and family peace. Ethical guardrails never quench the Holy Spirit; they construct a clean vessel through which anointing flows blamelessly from initial calling to final finish.",
+        "momentTitle": "Financial transparency & finishing blameless"
       }
     ],
     "quoteCards": [
@@ -1021,19 +1045,23 @@
     "timestamps": [
       {
         "seconds": 1600,
-        "topic": "Consistently inconsistent (Rev 2:2-4)"
+        "topic": "Consistently inconsistent (Rev 2:2-4)",
+        "clipEnd": 1655
       },
       {
         "seconds": 2700,
-        "topic": "Product-based Christianity"
+        "topic": "Product-based Christianity",
+        "clipEnd": 2755
       },
       {
         "seconds": 3540,
-        "topic": "Celebrity culture & cultural compromise"
+        "topic": "Celebrity culture & cultural compromise",
+        "clipEnd": 3595
       },
       {
         "seconds": 4380,
-        "topic": "Remember, repent & redo the first works"
+        "topic": "Remember, repent & redo the first works",
+        "clipEnd": 4435
       }
     ],
     "learnSections": [
@@ -1042,28 +1070,32 @@
         "seconds": 1600,
         "clipStart": 1600,
         "clipEnd": 1655,
-        "body": "In [[Revelation 2:2-4]], the risen Christ inspects the church at Ephesus and commends an extraordinary resume: tireless labor, steadfast patience, intolerance for evil, and sharp doctrinal discernment that tested and exposed false apostles. Yet immediately He delivers a piercing indictment: \"Nevertheless I have somewhat against thee, because thou hast left thy first love.\" Apostle Tolu Agboola diagnoses one of our generation’s quietest spiritual threats—becoming \"consistently inconsistent.\" Believers flare with intense emotion during major conferences, vigils, or emergencies, yet grow mechanical and cold across ordinary weekdays. Religious activity can disguise a slowly cooling altar for years. Without fiercely guarded first-love intimacy with Jesus, relentless busyness quietly hollows out devotion from the inside."
+        "body": "In [[Revelation 2:2-4]], the risen Christ inspects the church at Ephesus and commends an extraordinary resume: tireless labor, steadfast patience, intolerance for evil, and sharp doctrinal discernment that tested and exposed false apostles. Yet immediately He delivers a piercing indictment: \"Nevertheless I have somewhat against thee, because thou hast left thy first love.\" Apostle Tolu Agboola diagnoses one of our generation’s quietest spiritual threats—becoming \"consistently inconsistent.\" Believers flare with intense emotion during major conferences, vigils, or emergencies, yet grow mechanical and cold across ordinary weekdays. Religious activity can disguise a slowly cooling altar for years. Without fiercely guarded first-love intimacy with Jesus, relentless busyness quietly hollows out devotion from the inside.",
+        "momentTitle": "Consistently inconsistent (Rev 2:2-4)"
       },
       {
         "heading": "2. Product-Based Christianity",
         "seconds": 2700,
         "clipStart": 2700,
         "clipEnd": 2755,
-        "body": "A second subtle trend reshapes the gospel of the Kingdom into a transactional marketplace—what Apostle Agboola identifies as \"product-based Christianity.\" Rather than proclaiming Christ as Sovereign Lord who calls every disciple to deny self and take up the cross in [[Luke 9:23]], consumerized religion markets grace mainly as a catalogue of instant upgrades, status symbols, and painless breakthroughs. Believers begin relating to God the way impatient shoppers treat a vendor: enthusiastic while perks arrive on schedule, resentful whenever sanctification requires sacrifice. That inversion destroys spiritual endurance. Authentic discipleship never uses Jesus merely as a tool to purchase earthly products; it treasures Christ Himself as our exceeding reward, embracing [[Romans 12:1-2]]’s call to living sacrifice."
+        "body": "A second subtle trend reshapes the gospel of the Kingdom into a transactional marketplace—what Apostle Agboola identifies as \"product-based Christianity.\" Rather than proclaiming Christ as Sovereign Lord who calls every disciple to deny self and take up the cross in [[Luke 9:23]], consumerized religion markets grace mainly as a catalogue of instant upgrades, status symbols, and painless breakthroughs. Believers begin relating to God the way impatient shoppers treat a vendor: enthusiastic while perks arrive on schedule, resentful whenever sanctification requires sacrifice. That inversion destroys spiritual endurance. Authentic discipleship never uses Jesus merely as a tool to purchase earthly products; it treasures Christ Himself as our exceeding reward, embracing [[Romans 12:1-2]]’s call to living sacrifice.",
+        "momentTitle": "Product-based Christianity"
       },
       {
         "heading": "3. Celebrity Culture & Cultural Compromise",
         "seconds": 3540,
         "clipStart": 3540,
         "clipEnd": 3595,
-        "body": "Whenever the church borrows the world’s metrics of visibility and fame, two poisons enter side by side: celebrity worship and moral compromise. Congregations begin idolizing charismatic personalities above the Head of the Church, while believers quietly adopt the dishonest speech, sensual entertainment, and prideful standards of surrounding culture to remain socially applauded. Apostle Agboola states an unyielding spiritual law grounded in [[Romans 12:2]] and [[1 John 2:15]]: \"You cannot dominate a territory whose sin you are guilty of.\" Light forfeits its confronting authority the instant it makes quiet peace with darkness. If the church mirrors the very idols ruling a city, our declarations carry zero legal force over that land. Holiness is the backbone of redemptive influence."
+        "body": "Whenever the church borrows the world’s metrics of visibility and fame, two poisons enter side by side: celebrity worship and moral compromise. Congregations begin idolizing charismatic personalities above the Head of the Church, while believers quietly adopt the dishonest speech, sensual entertainment, and prideful standards of surrounding culture to remain socially applauded. Apostle Agboola states an unyielding spiritual law grounded in [[Romans 12:2]] and [[1 John 2:15]]: \"You cannot dominate a territory whose sin you are guilty of.\" Light forfeits its confronting authority the instant it makes quiet peace with darkness. If the church mirrors the very idols ruling a city, our declarations carry zero legal force over that land. Holiness is the backbone of redemptive influence.",
+        "momentTitle": "Celebrity culture & cultural compromise"
       },
       {
         "heading": "4. Returning to First Works & Uncompromising Witness",
         "seconds": 4380,
         "clipStart": 4380,
         "clipEnd": 4435,
-        "body": "Christ never exposes subtle drift merely to shame His people; He diagnoses threats so His church can recover pure fire before the candlestick moves. In [[Revelation 2:5]], the Lord prescribes a clear three-step restoration: \"Remember therefore from whence thou art fallen, and repent, and do the first works.\" Remembering restores honest clarity about where spiritual hunger cooled; repentance turns decisively away from consumer religion, celebrity idolatry, and hidden cultural compromise; redoing the first works rebuilds unhurried secret devotion, clean obedience, and tearful intercession. Refuse to be pressed into the mold of this age ([[Romans 12:2]]). Believers and churches who guard first love remain burning lamps no matter how loud modern trends grow."
+        "body": "Christ never exposes subtle drift merely to shame His people; He diagnoses threats so His church can recover pure fire before the candlestick moves. In [[Revelation 2:5]], the Lord prescribes a clear three-step restoration: \"Remember therefore from whence thou art fallen, and repent, and do the first works.\" Remembering restores honest clarity about where spiritual hunger cooled; repentance turns decisively away from consumer religion, celebrity idolatry, and hidden cultural compromise; redoing the first works rebuilds unhurried secret devotion, clean obedience, and tearful intercession. Refuse to be pressed into the mold of this age ([[Romans 12:2]]). Believers and churches who guard first love remain burning lamps no matter how loud modern trends grow.",
+        "momentTitle": "Remember, repent & redo the first works"
       }
     ],
     "quoteCards": [
@@ -1169,19 +1201,23 @@
     "timestamps": [
       {
         "seconds": 1030,
-        "topic": "Enos calling on the Lord (Gen 4:26)"
+        "topic": "Enos calling on the Lord (Gen 4:26)",
+        "clipEnd": 1085
       },
       {
         "seconds": 2220,
-        "topic": "Prayerlessness is fainting & Acts 6:4 order"
+        "topic": "Prayerlessness is fainting & Acts 6:4 order",
+        "clipEnd": 2275
       },
       {
         "seconds": 3250,
-        "topic": "Prayer as bridge technology"
+        "topic": "Prayer as bridge technology",
+        "clipEnd": 3305
       },
       {
         "seconds": 3660,
-        "topic": "Keeping prayer and the Word indivisible"
+        "topic": "Keeping prayer and the Word indivisible",
+        "clipEnd": 3715
       }
     ],
     "learnSections": [
@@ -1190,28 +1226,32 @@
         "seconds": 1030,
         "clipStart": 1030,
         "clipEnd": 1085,
-        "body": "Prayer enters human history at a deeply revealing juncture. In [[Genesis 4:26]], Seth fathers a son named Enos—a Hebrew name signifying mortal frailty, weakness, and human limitation—and Scripture immediately records: \"then began men to call upon the name of the LORD.\" As long as Cain’s civilization boasted in self-sufficient cities, arts, and human pride, calling on God felt unnecessary. Authentic prayer awakens the very day humanity drops the illusion of self-sufficiency and consciously invokes the sovereign name of God into human frailty. Calling upon the Lord is never a desperate last-resort panic reflex; it is the defining confession of a dependent covenant people who refuse to navigate earth without heaven’s active backing."
+        "body": "Prayer enters human history at a deeply revealing juncture. In [[Genesis 4:26]], Seth fathers a son named Enos—a Hebrew name signifying mortal frailty, weakness, and human limitation—and Scripture immediately records: \"then began men to call upon the name of the LORD.\" As long as Cain’s civilization boasted in self-sufficient cities, arts, and human pride, calling on God felt unnecessary. Authentic prayer awakens the very day humanity drops the illusion of self-sufficiency and consciously invokes the sovereign name of God into human frailty. Calling upon the Lord is never a desperate last-resort panic reflex; it is the defining confession of a dependent covenant people who refuse to navigate earth without heaven’s active backing.",
+        "momentTitle": "Enos calling on the Lord (Gen 4:26)"
       },
       {
         "heading": "2. Prayerlessness Is Fainting & The Acts 6:4 Order",
         "seconds": 2220,
         "clipStart": 2220,
         "clipEnd": 2275,
-        "body": "In [[Luke 18:1]], Jesus announces an uncompromising spiritual binary: \"men ought always to pray, and not to faint.\" Notice there is no comfortable neutral zone between those two states. Whenever a believer or minister stops praying consistently, spiritual fainting has already begun—even if outward activity continues coasting on old momentum for months. That conviction explains why the early apostles drew an immovable line in [[Acts 6:4]] when administrative demands multiplied: \"But we will give ourselves continually to prayer, and to the ministry of the word.\" Observe both the constancy (\"continually\") and the sequence: prayer first, then the ministry of the Word. Inverting that divine order produces dry, exhausting labor disconnected from heavenly supply."
+        "body": "In [[Luke 18:1]], Jesus announces an uncompromising spiritual binary: \"men ought always to pray, and not to faint.\" Notice there is no comfortable neutral zone between those two states. Whenever a believer or minister stops praying consistently, spiritual fainting has already begun—even if outward activity continues coasting on old momentum for months. That conviction explains why the early apostles drew an immovable line in [[Acts 6:4]] when administrative demands multiplied: \"But we will give ourselves continually to prayer, and to the ministry of the word.\" Observe both the constancy (\"continually\") and the sequence: prayer first, then the ministry of the Word. Inverting that divine order produces dry, exhausting labor disconnected from heavenly supply.",
+        "momentTitle": "Prayerlessness is fainting & Acts 6:4 order"
       },
       {
         "heading": "3. Prayer as Bridge Technology — Daily Alignment",
         "seconds": 3250,
         "clipStart": 3250,
         "clipEnd": 3305,
-        "body": "Apostle Tolu Agboola offers a strikingly practical image for communion with God: prayer functions as heaven’s bridge technology. Just as a sturdy bridge spans an impassable gulf so traffic moves faithfully from one shore to the other, prayer connects eternal counsel in heaven with concrete earthly execution, echoing [[Matthew 6:10]]. Immature prayer often shrinks this sacred bridge into frantic wish-lists or anxious monologues trying to bend God toward our pre-planned schedules. Mature intercession pauses daily at the Master’s feet in surrendered listening and asks one governing question: \"What would you have me do today?\" Asking that question before launching into busyness aligns your hours, conversations, and decisions directly with heaven’s active agenda."
+        "body": "Apostle Tolu Agboola offers a strikingly practical image for communion with God: prayer functions as heaven’s bridge technology. Just as a sturdy bridge spans an impassable gulf so traffic moves faithfully from one shore to the other, prayer connects eternal counsel in heaven with concrete earthly execution, echoing [[Matthew 6:10]]. Immature prayer often shrinks this sacred bridge into frantic wish-lists or anxious monologues trying to bend God toward our pre-planned schedules. Mature intercession pauses daily at the Master’s feet in surrendered listening and asks one governing question: \"What would you have me do today?\" Asking that question before launching into busyness aligns your hours, conversations, and decisions directly with heaven’s active agenda.",
+        "momentTitle": "Prayer as bridge technology"
       },
       {
         "heading": "4. Keeping the Altar & the Word Indivisible",
         "seconds": 3660,
         "clipStart": 3660,
         "clipEnd": 3715,
-        "body": "Why did the apostles bind prayer and the ministry of the Word together as one indivisible vocation in [[Acts 6:4]]? Because prayer detached from the Word easily drifts into ungrounded emotion, while the Word detached from prayer quietly hardens into sterile theory. When you pray first, your heart grows tender, vigilant, and illuminated before opening Scripture; when you steep in Scripture, your prayers become bold, lawful, and aligned with God’s revealed will ([[John 15:7]]). Every administrative burden—even worthy charitable service—must be stewarded through wise delegation so the core altar never cools. Guard your daily watch in prayer and Scripture, and enduring spiritual stamina will steadily replace hidden exhaustion and burnout."
+        "body": "Why did the apostles bind prayer and the ministry of the Word together as one indivisible vocation in [[Acts 6:4]]? Because prayer detached from the Word easily drifts into ungrounded emotion, while the Word detached from prayer quietly hardens into sterile theory. When you pray first, your heart grows tender, vigilant, and illuminated before opening Scripture; when you steep in Scripture, your prayers become bold, lawful, and aligned with God’s revealed will ([[John 15:7]]). Every administrative burden—even worthy charitable service—must be stewarded through wise delegation so the core altar never cools. Guard your daily watch in prayer and Scripture, and enduring spiritual stamina will steadily replace hidden exhaustion and burnout.",
+        "momentTitle": "Keeping prayer and the Word indivisible"
       }
     ],
     "quoteCards": [
@@ -1317,19 +1357,23 @@
     "timestamps": [
       {
         "seconds": 870,
-        "topic": "Seeing a land as it is (Ezekiel 8)"
+        "topic": "Seeing a land as it is (Ezekiel 8)",
+        "clipEnd": 925
       },
       {
         "seconds": 3260,
-        "topic": "Historical, Physical & Spiritual factors"
+        "topic": "Historical, Physical & Spiritual factors",
+        "clipEnd": 3315
       },
       {
         "seconds": 4070,
-        "topic": "Targeted prophetic action (Judges 6:25-27)"
+        "topic": "Targeted prophetic action (Judges 6:25-27)",
+        "clipEnd": 4125
       },
       {
         "seconds": 4740,
-        "topic": "Sustaining territorial watchfulness & discipleship"
+        "topic": "Sustaining territorial watchfulness & discipleship",
+        "clipEnd": 4795
       }
     ],
     "learnSections": [
@@ -1338,28 +1382,32 @@
         "seconds": 870,
         "clipStart": 870,
         "clipEnd": 925,
-        "body": "Effective territorial intercession refuses to beat the air with vague speculation or recycled slogans. In [[Ezekiel 8:5-16]], God did not allow His prophet to evaluate Jerusalem by its impressive public temple facade; He brought Ezekiel in visions of God, commanded him to dig through the wall in [[Ezekiel 8:8]], and exposed hidden chambers of imagery and secret idolatry fueling the nation’s spiritual decline. Spiritual mapping begins with Spirit-given sight—learning to discern a family, institution, or city as it truly stands behind surface appearances. Instead of reacting loudly to recurring outward symptoms, strategic watchmen wait humbly before God until He uncovers root covenants and persistent patterns so intercession lands with surgical precision."
+        "body": "Effective territorial intercession refuses to beat the air with vague speculation or recycled slogans. In [[Ezekiel 8:5-16]], God did not allow His prophet to evaluate Jerusalem by its impressive public temple facade; He brought Ezekiel in visions of God, commanded him to dig through the wall in [[Ezekiel 8:8]], and exposed hidden chambers of imagery and secret idolatry fueling the nation’s spiritual decline. Spiritual mapping begins with Spirit-given sight—learning to discern a family, institution, or city as it truly stands behind surface appearances. Instead of reacting loudly to recurring outward symptoms, strategic watchmen wait humbly before God until He uncovers root covenants and persistent patterns so intercession lands with surgical precision.",
+        "momentTitle": "Seeing a land as it is (Ezekiel 8)"
       },
       {
         "heading": "2. Auditing Historical, Physical & Spiritual Factors",
         "seconds": 3260,
         "clipStart": 3260,
         "clipEnd": 3315,
-        "body": "Territories remember their spiritual history, and mature watchmen unite prophetic discernment with sober, verifiable research rather than rumor. Prophet Ezekiel Oiganji structures strategic mapping around three intersecting audit layers. First, Historical factors examine founding covenants, bloodshed, betrayals, unresolved injustices, and generational patterns that marked a land or lineage. Second, Physical factors inspect tangible gateways—geography, civic landmarks, migration routes, economic choke points, and cultural institutions where influence concentrates. Third, Spiritual factors discern prevailing altars, persistent moral strongholds, and recurring resistance against the gospel ([[Ephesians 6:12]]). Together, these three disciplined lenses replace superstitious guesswork with clear, grounded intelligence that equips intercessors for lawful, focused spiritual engagement."
+        "body": "Territories remember their spiritual history, and mature watchmen unite prophetic discernment with sober, verifiable research rather than rumor. Prophet Ezekiel Oiganji structures strategic mapping around three intersecting audit layers. First, Historical factors examine founding covenants, bloodshed, betrayals, unresolved injustices, and generational patterns that marked a land or lineage. Second, Physical factors inspect tangible gateways—geography, civic landmarks, migration routes, economic choke points, and cultural institutions where influence concentrates. Third, Spiritual factors discern prevailing altars, persistent moral strongholds, and recurring resistance against the gospel ([[Ephesians 6:12]]). Together, these three disciplined lenses replace superstitious guesswork with clear, grounded intelligence that equips intercessors for lawful, focused spiritual engagement.",
+        "momentTitle": "Historical, Physical & Spiritual factors"
       },
       {
         "heading": "3. Targeted Prophetic Action (Judges 6:25-27)",
         "seconds": 4070,
         "clipStart": 4070,
         "clipEnd": 4125,
-        "body": "Spiritual mapping divorced from concrete obedience quickly degenerates into fascinating historical trivia. Observe Gideon’s commissioning in [[Judges 6:25-27]]: before God ever dispatched him to confront Midian’s vast army on the national battlefield, He commanded Gideon to address the domestic altar standing right inside his father’s house—throw down the altar of Baal, cut down the grove beside it, and raise a proper altar unto the Lord upon the top of the rock in ordered sequence. Breakthrough on wider territorial fronts requires lawful, obedient prophetic action starting close to home. We never merely denounce what is false; we establish a superior altar of true worship, repentance, and righteousness in its place."
+        "body": "Spiritual mapping divorced from concrete obedience quickly degenerates into fascinating historical trivia. Observe Gideon’s commissioning in [[Judges 6:25-27]]: before God ever dispatched him to confront Midian’s vast army on the national battlefield, He commanded Gideon to address the domestic altar standing right inside his father’s house—throw down the altar of Baal, cut down the grove beside it, and raise a proper altar unto the Lord upon the top of the rock in ordered sequence. Breakthrough on wider territorial fronts requires lawful, obedient prophetic action starting close to home. We never merely denounce what is false; we establish a superior altar of true worship, repentance, and righteousness in its place.",
+        "momentTitle": "Targeted prophetic action (Judges 6:25-27)"
       },
       {
         "heading": "4. Sustaining Territorial Watchfulness & Discipling the Land",
         "seconds": 4740,
         "clipStart": 4740,
         "clipEnd": 4795,
-        "body": "Just as personal deliverance requires filling the cleansed house with holiness in [[Luke 11:24-26]], territorial breakthrough must be consolidated through sustained watchfulness, bold gospel preaching, and healthy discipleship. Prophetic intercession clears resistant spiritual skies so the proclamation of the cross and planting of faithful local assemblies can take lasting root in a city. Notice how [[Acts 19:20]] describes the lasting transformation of Ephesus: ancient idols lost their hold as the Word of God grew mightily and prevailed across the entire region. Pair informed mapping with humble corporate intercession, civic righteousness, and persistent evangelism—refusing both fearful passivity and reckless sensationalism as you stand faithfully for your territory."
+        "body": "Just as personal deliverance requires filling the cleansed house with holiness in [[Luke 11:24-26]], territorial breakthrough must be consolidated through sustained watchfulness, bold gospel preaching, and healthy discipleship. Prophetic intercession clears resistant spiritual skies so the proclamation of the cross and planting of faithful local assemblies can take lasting root in a city. Notice how [[Acts 19:20]] describes the lasting transformation of Ephesus: ancient idols lost their hold as the Word of God grew mightily and prevailed across the entire region. Pair informed mapping with humble corporate intercession, civic righteousness, and persistent evangelism—refusing both fearful passivity and reckless sensationalism as you stand faithfully for your territory.",
+        "momentTitle": "Sustaining territorial watchfulness & discipleship"
       }
     ],
     "quoteCards": [

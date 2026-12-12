@@ -178,10 +178,22 @@ async function main() {
     if (!d.lessonId || !lessonIds.has(d.lessonId)) {
       errors.push(`SOM Day ${d.day} references missing or unknown lessonId "${d.lessonId}"`);
     }
+    const primary = d.streams?.[0];
+    if (!primary || !(primary.startSeconds > 0)) {
+      errors.push(`SOM Day ${d.day} primary stream missing preselected startSeconds > 0`);
+    } else if (!Array.isArray(moments[primary.videoId]) || moments[primary.videoId].length < 4) {
+      errors.push(`SOM Day ${d.day} primary stream ${primary.videoId} must have >= 4 curated moments in moments.json`);
+    }
   }
   for (const m of som.modules || []) {
     if (!m.lessonId || !lessonIds.has(m.lessonId)) {
       errors.push(`SOM module ${m.id} references missing or unknown lessonId "${m.lessonId}"`);
+    }
+    if (!(m.startSeconds > 0)) {
+      errors.push(`SOM module ${m.id} missing preselected startSeconds > 0`);
+    }
+    if (!Array.isArray(moments[m.videoId]) || moments[m.videoId].length < 4) {
+      errors.push(`SOM module ${m.id} video ${m.videoId} must have >= 4 curated moments in moments.json`);
     }
   }
   const somDayAndModuleIds = new Set([
@@ -192,6 +204,15 @@ async function main() {
     if (somDayAndModuleIds.has(l.id)) {
       if (!Array.isArray(l.learnSections) || l.learnSections.length < 4) {
         errors.push(`SOM lesson ${l.id} must have >= 4 readable learnSections`);
+      } else {
+        l.learnSections.forEach((sec, idx) => {
+          if (!String(sec.momentTitle || '').trim()) {
+            errors.push(`SOM lesson ${l.id} section ${idx} missing momentTitle`);
+          }
+          if (!(sec.seconds > 0) || !(sec.clipEnd > sec.seconds)) {
+            errors.push(`SOM lesson ${l.id} section ${idx} has invalid timestamp range (${sec.seconds}-${sec.clipEnd})`);
+          }
+        });
       }
       if (!Array.isArray(l.quiz) || l.quiz.length < 3) {
         errors.push(`SOM lesson ${l.id} must have >= 3 quiz questions`);

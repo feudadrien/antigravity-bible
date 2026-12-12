@@ -26,7 +26,7 @@ export type AppRoute =
       name: 'watch';
       videoId: string;
       t?: number;
-      from?: 'ask' | 'bible' | 'explore';
+      from?: 'ask' | 'bible' | 'explore' | 'som';
       threadId?: string;
     }
   | { name: 'ask'; threadId?: string }
@@ -115,7 +115,9 @@ export function parseRoute(pathname: string, search: string): AppRoute {
     const t = Number.isFinite(tNum) ? Math.floor(Math.max(0, tNum)) : undefined;
     const fromRaw = params.get('from');
     const from =
-      fromRaw === 'ask' || fromRaw === 'bible' || fromRaw === 'explore' ? fromRaw : undefined;
+      fromRaw === 'ask' || fromRaw === 'bible' || fromRaw === 'explore' || fromRaw === 'som'
+        ? fromRaw
+        : undefined;
     const threadId = params.get('thread') || undefined;
     return { name: 'watch', videoId: parts[1], t, from, threadId };
   }
@@ -176,7 +178,7 @@ export function serializeRoute(route: AppRoute): string {
     }
     case 'watch': {
       const sp = new URLSearchParams();
-      if (route.t && route.t > 0) sp.set('t', String(Math.floor(route.t)));
+      if (route.t !== undefined && route.t >= 0) sp.set('t', String(Math.floor(route.t)));
       if (route.from) sp.set('from', route.from);
       if (route.threadId) sp.set('thread', route.threadId);
       const q = sp.toString();
@@ -213,8 +215,9 @@ export function getActiveNavTab(route: AppRoute): NavTab {
     case 'bible':
       return 'bible';
     case 'explore':
-    case 'watch':
       return 'explore';
+    case 'watch':
+      return route.from === 'som' ? 'som' : 'explore';
     case 'ask':
       return 'ask';
     case 'journal':
