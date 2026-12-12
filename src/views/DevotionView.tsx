@@ -285,7 +285,7 @@ export const DevotionView: React.FC<DevotionViewProps> = ({
           href={buildYoutubeWatchUrl(devotion.clip.videoId, devotion.clip.startSeconds)}
           target="_blank"
           rel="noopener noreferrer"
-          className="mono"
+          className="mono devotion-watch-link"
           style={{ fontSize: 12.5 }}
         >
           ▶ Watch full moment on YouTube

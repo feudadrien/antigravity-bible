@@ -2884,3 +2884,19 @@
     min-height: 44px;
   }
 }
+
+@media (max-width: 768px), (pointer: coarse) {
+  .crumb button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 6px;
+    margin: 0 -6px;
+  }
+
+  .devotion-watch-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
