@@ -118,7 +118,7 @@ export const ScriptureModal: React.FC<ScriptureModalProps> = ({
 
   return (
     <div
-      className="modal-backdrop"
+      className="modal-backdrop modal-backdrop--stacked"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

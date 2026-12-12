@@ -230,7 +230,7 @@ export const AudioStudioDrawer: React.FC = () => {
                 {isSpokenPassage ? (
                   <button
                     type="button"
-                    className="btn secondary sm"
+                    className="btn secondary sm audio-transport-prev"
                     onClick={() => jumpAdjacentSpokenSection(-1)}
                     aria-label="Previous section"
                   >
@@ -239,7 +239,7 @@ export const AudioStudioDrawer: React.FC = () => {
                 ) : (
                   <button
                     type="button"
-                    className="btn secondary sm"
+                    className="btn secondary sm audio-transport-prev"
                     onClick={prevChapter}
                     aria-label="Previous chapter audio"
                   >
@@ -248,7 +248,7 @@ export const AudioStudioDrawer: React.FC = () => {
                 )}
                 <button
                   type="button"
-                  className="icon-btn"
+                  className="icon-btn audio-transport-skip audio-transport-skip--back"
                   onClick={() => skipTurn(-1)}
                   aria-label={isClassicEngine ? 'Back 15 seconds' : 'Previous turn'}
                   title={isClassicEngine ? 'Back 15s' : isSpokenPassage ? 'Previous turn' : 'Previous verse turn'}
@@ -257,16 +257,15 @@ export const AudioStudioDrawer: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  className="btn primary"
+                  className="btn primary audio-transport-play"
                   onClick={togglePlayPause}
-                  style={{ minWidth: 112 }}
                 >
                   {isPlaying ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
                   {isPlaying ? 'Pause' : 'Play'}
                 </button>
                 <button
                   type="button"
-                  className="icon-btn"
+                  className="icon-btn audio-transport-skip audio-transport-skip--fwd"
                   onClick={() => skipTurn(1)}
                   aria-label={isClassicEngine ? 'Forward 15 seconds' : 'Next turn'}
                   title={isClassicEngine ? 'Forward 15s' : isSpokenPassage ? 'Next turn' : 'Next verse turn'}
@@ -276,7 +275,7 @@ export const AudioStudioDrawer: React.FC = () => {
                 {isSpokenPassage ? (
                   <button
                     type="button"
-                    className="btn secondary sm"
+                    className="btn secondary sm audio-transport-next"
                     onClick={() => jumpAdjacentSpokenSection(1)}
                     aria-label="Next section"
                   >
@@ -285,7 +284,7 @@ export const AudioStudioDrawer: React.FC = () => {
                 ) : (
                   <button
                     type="button"
-                    className="btn secondary sm"
+                    className="btn secondary sm audio-transport-next"
                     onClick={nextChapter}
                     aria-label="Next chapter audio"
                   >

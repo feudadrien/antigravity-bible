@@ -106,16 +106,96 @@ export function buildAudioBlobCacheKey(
   engine: AudioReaderEngine,
   turnId: string,
 ): string {
-  return `tts:v2:${chapterId}:${preset}:${engine}:${turnId}`;
+  return `tts:v3:${chapterId}:${preset}:${engine}:${turnId}`;
 }
+
+/**
+ * Instruction-style prefixes that must never be spoken. Older director scripts (and some cached
+ * clips) prepended phrases such as "Speak the following in a warm, reverent tone:" which Gemini TTS
+ * reads aloud verbatim.
+ */
+const INSTRUCTION_PREFIX_RE =
+  /^\s*(?:please\s+)?(?:speak|say|read|narrate|voice|perform)(?:\s+(?:aloud|slowly|clearly|warmly|reverently|softly|gently|expressively))?\s+(?:the\s+following|this\s+(?:passage|verse|text|line|scripture|transcript)|in\s+an?\s+[^:\n]{0,80}?\s(?:tone|voice|manner|style))[^:\n]{0,120}:\s*/i;
+/** Bracketed stage directions like "[reverently]" or "{pause}" — KJV text never uses brackets. */
+const STAGE_DIRECTION_RE = /\s*[[{][^\]}]{0,160}[\]}]\s*/g;
 
 /**
  * Gemini 3.8 Flash TTS treats `text` strictly as a verbatim transcript (wrapped
  * instructions are spoken aloud and `systemInstruction` is rejected with HTTP 400).
+ * This returns ONLY the words to be heard: stage directions and instruction prefixes are removed.
  */
 export function buildTtsTranscriptInput(turn: BibleAudioTurn): string {
-  return turn.text.trim();
+  let text = String(turn.text || '');
+  // Strip repeated instruction prefixes (e.g. "Speak the following…: Read this verse: …")
+  for (let i = 0; i < 3; i++) {
+    const next = text.replace(INSTRUCTION_PREFIX_RE, '');
+    if (next === text) break;
+    text = next;
+  }
+  text = text.replace(STAGE_DIRECTION_RE, ' ');
+  // Drop wrapping quotes the director may add around the verbatim line.
+  text = text.replace(/^\s*["“]([^"“”]*)["”]\s*$/, '$1');
+  return text.replace(/\s{2,}/g, ' ').trim();
 }
+
+/** Per-request ceiling for a single Gemini TTS call before we abort and retry/fail over. */
+export const TTS_REQUEST_TIMEOUT_MS = 18_000;
+/** Extra attempts per model for transient failures (timeouts, 429/5xx, network blips). */
+export const TTS_TRANSIENT_RETRIES = 2;
+
+function isTransientTtsError(err: unknown): boolean {
+  const msg = String((err as { message?: string })?.message || err || '').toLowerCase();
+  return /timeout|timed out|network|fetch|failed to fetch|503|502|504|500|429|unavailable|overloaded|deadline|econnreset|resource_exhausted/.test(
+    msg,
+  );
+}
+
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer);
+        reject(new Error('Audio synthesis cancelled.'));
+      },
+      { once: true },
+    );
+  });
+}
+
+/** Races `task` against a timeout and the caller's AbortSignal. */
+export function withTtsTimeout<T>(
+  task: Promise<T>,
+  timeoutMs: number,
+  signal?: AbortSignal,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new Error('Audio synthesis cancelled.'));
+      return;
+    }
+    let settled = false;
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+      fn();
+    };
+    const onAbort = () => finish(() => reject(new Error('Audio synthesis cancelled.')));
+    const timer = setTimeout(
+      () => finish(() => reject(new Error(`TTS request timeout after ${timeoutMs}ms`))),
+      timeoutMs,
+    );
+    signal?.addEventListener('abort', onAbort, { once: true });
+    task.then(
+      (value) => finish(() => resolve(value)),
+      (err) => finish(() => reject(err)),
+    );
+  });
+}
+
 
 // --- Per-browser daily TTS minutes soft counter (Blaze safeguard) ---
 
@@ -284,6 +364,9 @@ export async function synthesizeBibleAudioTurn(
   // (systemInstruction is disabled on TTS models and wrapped instructions are read aloud).
   // Passing pure verbatim KJV text keeps every verse 100% accurate and ~5x faster/cheaper.
   const ttsTranscript = buildTtsTranscriptInput(turn);
+  if (!ttsTranscript) {
+    throw new Error('EMPTY_TTS_TRANSCRIPT');
+  }
 
   const speechConfig: SpeechConfig = {
     voiceConfig: {
@@ -295,40 +378,59 @@ export async function synthesizeBibleAudioTurn(
 
   let lastError: unknown = null;
   for (const modelName of candidates) {
-    if (signal?.aborted) throw new Error('Audio synthesis cancelled.');
-    try {
-      const generationConfig: GenerationConfig = {
-        responseModalities: [ResponseModality.AUDIO],
-        speechConfig,
-      };
-      const model = getGenerativeModel(ai, {
-        model: modelName,
-        generationConfig,
-      });
-      const res = await model.generateContent(ttsTranscript);
-      const extracted = extractAudioInlinePart(res.response);
-      if (extracted.inlineData?.data) {
-        const blob = ensurePlayableWavBlob(
-          extracted.inlineData.data,
-          extracted.inlineData.mimeType || 'audio/wav',
-        );
-        void saveAudioBlob(cacheKey, blob).catch(() => {});
-        const estSeconds = Math.max(2, Math.round(turn.text.split(/\s+/).length / 2.4));
-        recordDailyTtsSeconds(estSeconds);
-        return {
-          blob,
-          voiceName,
-          modelUsed: modelName,
-          fromLocalCache: false,
+    for (let attempt = 0; attempt <= TTS_TRANSIENT_RETRIES; attempt++) {
+      if (signal?.aborted) throw new Error('Audio synthesis cancelled.');
+      try {
+        const generationConfig: GenerationConfig = {
+          responseModalities: [ResponseModality.AUDIO],
+          speechConfig,
         };
+        const model = getGenerativeModel(ai, {
+          model: modelName,
+          generationConfig,
+        });
+        const res = await withTtsTimeout(
+          model.generateContent(ttsTranscript),
+          TTS_REQUEST_TIMEOUT_MS,
+          signal,
+        );
+        const extracted = extractAudioInlinePart(res.response);
+        if (extracted.inlineData?.data) {
+          const blob = ensurePlayableWavBlob(
+            extracted.inlineData.data,
+            extracted.inlineData.mimeType || 'audio/wav',
+          );
+          if (blob.size > 100) {
+            void saveAudioBlob(cacheKey, blob).catch(() => {});
+            const estSeconds = Math.max(2, Math.round(turn.text.split(/\s+/).length / 2.4));
+            recordDailyTtsSeconds(estSeconds);
+            return {
+              blob,
+              voiceName,
+              modelUsed: modelName,
+              fromLocalCache: false,
+            };
+          }
+        }
+        lastError = new Error(extracted.errorReason || 'No audio returned by Gemini TTS.');
+        // An empty response is usually transient (safety blip / truncated stream): retry once more.
+        if (attempt < TTS_TRANSIENT_RETRIES) {
+          await sleep(400 * (attempt + 1), signal);
+          continue;
+        }
+      } catch (err) {
+        if (signal?.aborted) throw new Error('Audio synthesis cancelled.');
+        lastError = err;
+        const formatted = formatFirebaseAiError(err);
+        if (formatted.isAppCheck || formatted.isBillingOrQuota) {
+          throw new Error(formatted.summary);
+        }
+        if (isTransientTtsError(err) && attempt < TTS_TRANSIENT_RETRIES) {
+          await sleep(600 * 2 ** attempt, signal);
+          continue;
+        }
       }
-      lastError = new Error(extracted.errorReason || 'No audio returned by Gemini TTS.');
-    } catch (err) {
-      lastError = err;
-      const formatted = formatFirebaseAiError(err);
-      if (formatted.isAppCheck || formatted.isBillingOrQuota) {
-        throw new Error(formatted.summary);
-      }
+      break; // non-transient failure or retries exhausted -> try next model
     }
   }
 
@@ -383,7 +485,8 @@ export function speakTurnWithBrowserFallback(
   }
   try {
     window.speechSynthesis.cancel();
-    const chunks = chunkBrowserSpeechText(turn.text, 220);
+    const spokenText = buildTtsTranscriptInput(turn) || turn.text;
+    const chunks = chunkBrowserSpeechText(spokenText, 220);
     const voices = window.speechSynthesis.getVoices();
     const enVoice =
       voices.find((v) => /en[-_]GB/i.test(v.lang) && /natural|neural|google|daniel/i.test(v.name)) ||
@@ -392,32 +495,73 @@ export function speakTurnWithBrowserFallback(
 
     let stopped = false;
     let currentUtter: SpeechSynthesisUtterance | null = null;
+    let watchdog: ReturnType<typeof setTimeout> | null = null;
+    // Chrome silently halts long utterances after ~15s unless the engine is nudged.
+    const keepAlive = setInterval(() => {
+      if (stopped) return;
+      try {
+        if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+          window.speechSynthesis.pause();
+          window.speechSynthesis.resume();
+        }
+      } catch {
+        // ignore
+      }
+    }, 10_000);
+
+    const clearTimers = () => {
+      clearInterval(keepAlive);
+      if (watchdog) clearTimeout(watchdog);
+      watchdog = null;
+    };
 
     const speakChunk = (idx: number) => {
       if (stopped) return;
+      if (watchdog) clearTimeout(watchdog);
       if (idx >= chunks.length) {
         stopped = true;
+        clearTimers();
         onEnd();
         return;
       }
       const utter = new SpeechSynthesisUtterance(chunks[idx]);
       utter.lang = 'en-US';
-      utter.rate = Math.max(0.6, Math.min(2, playbackRate * 0.94));
+      const rate = Math.max(0.6, Math.min(2, playbackRate * 0.94));
+      utter.rate = rate;
       utter.volume = Math.max(0, Math.min(1, voiceVolume));
       utter.pitch = turn.role === 'lord' ? 0.88 : turn.role === 'woman' ? 1.08 : 0.96;
       if (enVoice) utter.voice = enVoice;
 
-      utter.onend = () => {
-        if (stopped) return;
+      let advanced = false;
+      const advance = () => {
+        if (stopped || advanced) return;
+        advanced = true;
         speakChunk(idx + 1);
       };
-      utter.onerror = () => {
-        if (stopped) return;
+      utter.onend = advance;
+      utter.onerror = (ev) => {
+        if (stopped || advanced) return;
+        // 'interrupted'/'canceled' fire when we cancel ourselves; anything else is fatal.
+        const code = (ev as SpeechSynthesisErrorEvent | undefined)?.error;
+        if (code === 'interrupted' || code === 'canceled') return;
         stopped = true;
+        clearTimers();
         onError?.();
       };
       currentUtter = utter;
       window.speechSynthesis.speak(utter);
+
+      // Watchdog: ~14 chars/sec at 1x plus generous slack. If onend never fires, move on.
+      const expectedMs = (chunks[idx].length / 14 / rate) * 1000;
+      watchdog = setTimeout(() => {
+        if (stopped || advanced) return;
+        try {
+          window.speechSynthesis.cancel();
+        } catch {
+          // ignore
+        }
+        advance();
+      }, expectedMs + 8000);
     };
 
     speakChunk(0);
@@ -425,6 +569,7 @@ export function speakTurnWithBrowserFallback(
     return {
       stop: () => {
         stopped = true;
+        clearTimers();
         if (currentUtter) {
           currentUtter.onend = null;
           currentUtter.onerror = null;

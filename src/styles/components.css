@@ -310,11 +310,21 @@
   position: relative;
 }
 
+/* Header preferences popover rendered via portal (escapes header stacking). */
+.popover-menu.popover-menu--portal {
+  position: fixed;
+  left: auto;
+  z-index: var(--z-popover);
+}
+
 .popover-menu {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: 280px;
+  width: min(280px, calc(100vw - 16px));
+  max-height: calc(100dvh - var(--header-h) - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 14px;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -342,6 +352,22 @@
   gap: 12px;
 }
 
+/* Phones: the Aa popover is anchored to the viewport (it was clipped −154px off-screen-left). */
+@media (max-width: 640px) {
+  .bb-display-popover {
+    position: fixed;
+    top: auto;
+    left: 16px;
+    right: 16px;
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-height: 75vh;
+    max-height: 75dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
 .popover-group {
   display: flex;
   flex-direction: column;
@@ -352,6 +378,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  min-height: 40px;
   padding: 8px 10px;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
@@ -378,6 +405,7 @@
   display: grid;
   place-items: center;
   padding: 16px;
+  padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px));
   background: rgba(15, 21, 19, 0.56);
   backdrop-filter: blur(3px);
 }
@@ -394,6 +422,7 @@
   box-shadow: var(--shadow-lg);
   width: min(640px, 100%);
   max-height: 86vh;
+  max-height: 86dvh;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -412,6 +441,7 @@
   padding: 20px;
   overflow-y: auto;
   max-height: calc(86vh - 130px);
+  max-height: calc(86dvh - 130px);
 }
 
 .dialog-foot {
@@ -504,7 +534,7 @@
 
 .top-dock {
   position: sticky;
-  top: var(--header-h);
+  top: calc(var(--header-h) + env(safe-area-inset-top, 0px));
   z-index: var(--z-top-dock);
   background: var(--surface);
   border-bottom: 1px solid var(--line);
@@ -543,9 +573,18 @@
   text-align: center;
 }
 
+/* Phones & tablets: dock toasts to the TOP so they never collide with the mobile nav,
+   the audio mini player, or the Study FAB; use a compact rounded card instead of a tall oval. */
 @media (max-width: 960px) {
-  .toast-banner {
-    bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  .toast-banner,
+  .app-shell.has-audio-mini .toast-banner {
+    top: calc(var(--header-h, 64px) + env(safe-area-inset-top, 0px) + 10px);
+    bottom: auto;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    line-height: 1.35;
   }
 }
 
@@ -578,10 +617,12 @@
 .rcn-dialog-panel--wide {
   width: min(1020px, 100%);
   max-height: 90vh;
+  max-height: 90dvh;
 }
 
 .rcn-dialog-panel--wide .dialog-body {
   max-height: calc(90vh - 134px);
+  max-height: calc(90dvh - 134px);
 }
 
 .vis-studio-body {
@@ -837,7 +878,7 @@
   font-size: 10.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #A8741F;
+  color: #855912;
 }
 
 .vis-plate-frame--full-bleed .vis-plate-ref {
@@ -1040,8 +1081,9 @@
   background: var(--gold-soft);
   color: var(--gold);
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
+  min-height: 28px;
   vertical-align: middle;
   line-height: 1.4;
   transition: background-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
@@ -1086,7 +1128,7 @@
   gap: 10px;
   padding: 8px 10px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   background: var(--surface);
   text-align: left;
   transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.12s ease;
@@ -1141,6 +1183,8 @@
 .sres-drawer-panel {
   width: min(460px, 100vw);
   height: 100vh;
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
   background: var(--surface);
   color: var(--ink);
   border-right: 1px solid var(--line);
@@ -1163,7 +1207,7 @@
 }
 
 .sres-drawer-foot {
-  padding: 10px 18px;
+  padding: 10px 18px calc(10px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--line);
   background: var(--surface-elevated);
 }
@@ -1181,7 +1225,7 @@
   gap: 11px;
   padding: 9px 11px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   background: var(--surface-elevated);
   text-align: left;
   transition: border-color 0.14s ease, background-color 0.14s ease;
@@ -1216,7 +1260,7 @@
   gap: 10px;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   background: var(--surface);
   text-align: left;
   transition: border-color 0.14s ease, background-color 0.14s ease;
@@ -1266,7 +1310,7 @@
   height: 26px;
   padding: 0 5px;
   border-radius: 6px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   background: var(--surface);
   font-family: var(--mono);
   font-size: 11px;
@@ -1914,7 +1958,7 @@
 .audio-mini-actions {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
@@ -1934,6 +1978,43 @@
   width: auto;
   padding: 0 7px;
   gap: 2px;
+}
+
+/* Labeled "Audio" settings pill — a clear, thumb-sized entry point to the Audio Studio drawer
+   (replaces the ambiguous 30px sliders/gear icon that was hard to hit on phones). */
+.audio-settings-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill, 999px);
+  border: 1px solid var(--line-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.audio-settings-pill:hover {
+  background: var(--sunk);
+}
+
+.audio-settings-pill[aria-expanded='true'] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.audio-settings-pill-label {
+  letter-spacing: 0.01em;
 }
 
 .audio-mini-error {
@@ -2050,6 +2131,7 @@
 .audio-drawer {
   width: min(520px, 100%);
   max-height: min(86vh, 760px);
+  max-height: min(86dvh, 760px);
   display: flex;
   flex-direction: column;
   background: var(--surface);
@@ -2069,7 +2151,7 @@
 }
 
 .audio-drawer-body {
-  padding: 16px 20px 22px;
+  padding: 16px 20px calc(24px + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -2091,6 +2173,54 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.audio-transport-play {
+  min-width: 112px;
+}
+
+/* Phones: 2-row transport — [⏮  Play/Pause  ⏭] then [‹ Prev Ch. | Next Ch. ›] */
+@media (max-width: 480px) {
+  .audio-drawer-transport-row {
+    display: grid;
+    grid-template-columns: 44px repeat(4, minmax(0, 1fr)) 44px;
+    grid-template-areas:
+      'skipb play play play play skipf'
+      'prev prev prev next next next';
+    gap: 8px;
+  }
+
+  .audio-transport-skip {
+    width: 44px;
+    height: 44px;
+  }
+
+  .audio-transport-skip--back {
+    grid-area: skipb;
+  }
+
+  .audio-transport-skip--fwd {
+    grid-area: skipf;
+  }
+
+  .audio-transport-play {
+    grid-area: play;
+    min-width: 0;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .audio-transport-prev {
+    grid-area: prev;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .audio-transport-next {
+    grid-area: next;
+    justify-content: center;
+    min-width: 0;
+  }
 }
 
 .audio-scrubber-row {
@@ -2125,7 +2255,7 @@
   text-align: left;
   padding: 10px 11px;
   border-radius: 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   background: var(--surface-elevated);
   color: var(--ink);
   cursor: pointer;
@@ -2166,7 +2296,7 @@
   text-align: left;
   padding: 9px 10px;
   border-radius: 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   background: var(--surface-elevated);
   color: var(--ink);
   cursor: pointer;
@@ -2342,6 +2472,7 @@
   .audio-drawer {
     width: 100%;
     max-height: 88vh;
+    max-height: 88dvh;
     border-radius: 20px 20px 0 0;
   }
 
@@ -2373,19 +2504,37 @@
   .audio-mini-studio-btn {
     width: auto;
     min-height: 44px;
-    padding: 0 10px;
+    padding: 0 14px;
+  }
+
+  .audio-mini-actions {
+    gap: 8px;
   }
 
   .chip,
   .btn.sm {
-    min-height: 40px;
+    min-height: 44px;
   }
 }
 
-@media (max-width: 430px) {
-  .audio-mini-actions .audio-mini-btn:nth-child(1),
-  .audio-mini-actions .audio-mini-btn:nth-child(2) {
+/* Narrow phones: keep the reference legible ("Daniel 2:1" ≥ 80px) by moving secondary
+   controls (skip, music mute, speaker pill) into the Audio Studio drawer. */
+@media (max-width: 480px) {
+  .audio-mini-actions .audio-mini-skip-btn,
+  .audio-mini-actions .audio-mini-mute-btn,
+  .audio-mini .audio-speaker-pill {
     display: none;
+  }
+
+  .audio-mini-ref {
+    min-width: 80px;
+    font-size: 15px;
+  }
+
+  .audio-mini-sub,
+  .audio-mini-sub-text,
+  .audio-mini-clock {
+    font-size: 12px;
   }
 }
 
@@ -2697,5 +2846,41 @@
   .memory-blank-pill {
     min-height: 44px;
     padding: 4px 12px;
+  }
+}
+
+/* Mobile touch-target hardening (≥44px, ≥8px spacing between tap targets) */
+@media (max-width: 768px), (pointer: coarse) {
+  .chip-row {
+    gap: 8px;
+  }
+
+  .popover-opt,
+  .audio-check,
+  a.brand {
+    min-height: 44px;
+  }
+
+  .link-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 4px;
+  }
+
+  .annotated-pin::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+  }
+
+  .tab-strip > .chip,
+  .tab-strip > .btn {
+    min-height: 44px;
+  }
+
+  input[type='range'] {
+    min-height: 44px;
   }
 }

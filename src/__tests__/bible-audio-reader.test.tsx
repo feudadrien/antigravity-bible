@@ -206,7 +206,7 @@ describe('Dramatized Audio Bible Reader & Adaptive Music Mixer', () => {
       'Howbeit when he, the Spirit of truth, is come.',
     );
     expect(buildAudioBlobCacheKey('john-16', 'classic-deep', 'ai-dramatized', 't-2')).toBe(
-      'tts:v2:john-16:classic-deep:ai-dramatized:t-2',
+      'tts:v3:john-16:classic-deep:ai-dramatized:t-2',
     );
 
     const script = buildDeterministicBibleAudioScript('psalms', 23, [
@@ -268,7 +268,8 @@ describe('Dramatized Audio Bible Reader & Adaptive Music Mixer', () => {
       expect(screen.getByTestId('audio-status')).toHaveTextContent('playing');
     });
 
-    // Open Audio Studio drawer and verify toggles
+    // Open Audio Studio drawer via the labeled "Audio" pill and verify toggles
+    expect(screen.getByTestId('audio-mini-settings-btn')).toHaveTextContent('Audio');
     fireEvent.click(screen.getByRole('button', { name: 'Open Audio Studio controls' }));
     const drawer = await screen.findByTestId('audio-studio-drawer');
     expect(drawer).toHaveTextContent('Dramatized Narration & Music Mixer');

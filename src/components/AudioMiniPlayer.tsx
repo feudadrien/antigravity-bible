@@ -167,7 +167,8 @@ export const AudioMiniPlayer: React.FC = () => {
         <div className="audio-mini-actions">
           <button
             type="button"
-            className="icon-btn audio-mini-btn"
+            className="icon-btn audio-mini-btn audio-mini-skip-btn"
+            data-testid="audio-mini-skip-back-btn"
             onClick={() => skipTurn(-1)}
             aria-label={
               !isSpokenPassage && session.activeEngine === 'classic-kjv'
@@ -186,7 +187,8 @@ export const AudioMiniPlayer: React.FC = () => {
           </button>
           <button
             type="button"
-            className="icon-btn audio-mini-btn"
+            className="icon-btn audio-mini-btn audio-mini-skip-btn"
+            data-testid="audio-mini-skip-forward-btn"
             onClick={() => skipTurn(1)}
             aria-label={
               !isSpokenPassage && session.activeEngine === 'classic-kjv'
@@ -205,7 +207,7 @@ export const AudioMiniPlayer: React.FC = () => {
           </button>
           <button
             type="button"
-            className={`icon-btn audio-mini-btn ${isMusicActive ? 'active' : ''}`}
+            className={`icon-btn audio-mini-btn audio-mini-mute-btn ${isMusicActive ? 'active' : ''}`}
             onClick={toggleQuickMusicMute}
             aria-label={isMusicActive ? 'Mute background music' : 'Unmute background music'}
             aria-pressed={isMusicActive}
@@ -215,13 +217,15 @@ export const AudioMiniPlayer: React.FC = () => {
           </button>
           <button
             type="button"
-            className="icon-btn audio-mini-btn audio-mini-studio-btn"
+            className="audio-mini-btn audio-mini-studio-btn audio-settings-pill"
+            data-testid="audio-mini-settings-btn"
             onClick={() => setDrawerOpen(!session.drawerOpen)}
             aria-label="Open Audio Studio controls"
             aria-expanded={session.drawerOpen}
             title="Audio Studio (Voice cast, Music mixer, Speed, Sleep timer)"
           >
             <SlidersHorizontal size={15} aria-hidden="true" />
+            <span className="audio-settings-pill-label">Audio</span>
             <ChevronUp
               size={13}
               aria-hidden="true"

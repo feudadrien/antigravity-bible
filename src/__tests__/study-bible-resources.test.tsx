@@ -468,13 +468,17 @@ describe('Study Bible Visual Reference Resources (Illustrations, Maps, Diagrams,
           name: /Open Study Bible Resources/i,
         }),
       ).toBeTruthy();
+      // Study visuals toggle is always visible in the overlay strip (1 tap) …
+      const stripVisualsBtn = screen.getByTestId('bb-overlay-toggle-visuals');
+      expect(stripVisualsBtn.getAttribute('aria-pressed')).toBe('true');
       const displayPopoverBtn = screen.getByRole('button', {
         name: /Reading display and study overlays/i,
       });
       fireEvent.click(displayPopoverBtn);
-      const studyVisualsBtn = screen.getByRole('button', { name: /Study visuals/i });
-      expect(studyVisualsBtn).toBeTruthy();
-      expect(studyVisualsBtn.getAttribute('aria-pressed')).toBe('true');
+      // … and still mirrored inside the Aa Display popover.
+      const studyVisualsBtns = screen.getAllByRole('button', { name: /Study visuals/i });
+      expect(studyVisualsBtns.length).toBeGreaterThanOrEqual(2);
+      studyVisualsBtns.forEach((btn) => expect(btn.getAttribute('aria-pressed')).toBe('true'));
       fireEvent.click(displayPopoverBtn);
 
       // Inline Illustration pill renders right beside Exodus 25:23

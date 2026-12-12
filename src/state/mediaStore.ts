@@ -417,6 +417,53 @@ export async function deleteAudioBlob(key: string): Promise<void> {
   });
 }
 
+/** Cache-key prefixes from older narration pipelines that may contain spoken prompt wrappers. */
+export const LEGACY_AUDIO_KEY_PREFIXES = ['tts:v1:', 'tts:v2:'] as const;
+
+/**
+ * Deletes every cached narration blob whose key starts with one of `prefixes`.
+ * Older `tts:v1:`/`tts:v2:` clips could contain the model reading its own instructions
+ * aloud ("Speak the following…"), so they must never be replayed. Returns the number removed.
+ */
+export async function purgeLegacyAudioBlobs(
+  prefixes: readonly string[] = LEGACY_AUDIO_KEY_PREFIXES,
+): Promise<number> {
+  const matches = (key: unknown) =>
+    typeof key === 'string' && prefixes.some((prefix) => key.startsWith(prefix));
+
+  let removed = 0;
+  for (const key of Array.from(audioMemoryFallback.keys())) {
+    if (matches(key)) {
+      audioMemoryFallback.delete(key);
+      removed += 1;
+    }
+  }
+
+  const db = await openMediaDb();
+  if (!db || !db.objectStoreNames.contains(AUDIO_STORE_NAME)) return removed;
+
+  return new Promise<number>((resolve) => {
+    try {
+      const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
+      const cursorReq = tx.objectStore(AUDIO_STORE_NAME).openCursor();
+      cursorReq.onsuccess = () => {
+        const cursor = cursorReq.result;
+        if (!cursor) return;
+        if (matches(cursor.key)) {
+          cursor.delete();
+          removed += 1;
+        }
+        cursor.continue();
+      };
+      tx.oncomplete = () => resolve(removed);
+      tx.onerror = () => resolve(removed);
+      tx.onabort = () => resolve(removed);
+    } catch {
+      resolve(removed);
+    }
+  });
+}
+
 export async function getAudioCacheStats(): Promise<{ count: number; totalBytes: number }> {
   const db = await openMediaDb();
   if (!db || !db.objectStoreNames.contains(AUDIO_STORE_NAME)) {

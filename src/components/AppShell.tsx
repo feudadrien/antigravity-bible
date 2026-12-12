@@ -1,4 +1,5 @@
-import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BookOpen,
   Compass,
@@ -112,6 +113,8 @@ export const AppShell: React.FC<AppShellProps> = ({
   const [routeAnnouncement, setRouteAnnouncement] = useState('');
   const menuRef = useRef<HTMLDivElement | null>(null);
   const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuPopoverRef = useRef<HTMLDivElement | null>(null);
+  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
   const isFirstRenderRef = useRef(true);
   const audio = useOptionalAudioReader();
   const pauseForExternalMedia = audio?.pauseForExternalMedia;
@@ -137,13 +140,31 @@ export const AppShell: React.FC<AppShellProps> = ({
     }
   }, [activeTab]);
 
+  // Anchor the portaled preferences popover to its trigger. It renders in
+  // document.body so it escapes the header's stacking context (z-header) and
+  // sits above the mobile nav / mini player instead of being clipped by them.
+  useLayoutEffect(() => {
+    if (!menuOpen) {
+      setMenuPos(null);
+      return;
+    }
+    const rect = menuTriggerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    setMenuPos({
+      top: Math.round(rect.bottom + 8),
+      right: Math.max(8, Math.round(window.innerWidth - rect.right)),
+    });
+  }, [menuOpen]);
+
   useEffect(() => {
     if (!menuOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
+    const onDown = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (menuRef.current?.contains(target)) return;
+      if (menuPopoverRef.current?.contains(target)) return;
+      setMenuOpen(false);
     };
+    const onViewportChange = () => setMenuOpen(false);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -152,10 +173,16 @@ export const AppShell: React.FC<AppShellProps> = ({
       }
     };
     document.addEventListener('mousedown', onDown);
+    document.addEventListener('touchstart', onDown, { passive: true });
     document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onViewportChange);
+    window.addEventListener('scroll', onViewportChange, { passive: true });
     return () => {
       document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('touchstart', onDown);
       document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onViewportChange);
+      window.removeEventListener('scroll', onViewportChange);
     };
   }, [menuOpen]);
 
@@ -265,11 +292,19 @@ export const AppShell: React.FC<AppShellProps> = ({
                   {themeIcon}
                 </button>
 
-                {menuOpen && (
+                {menuOpen &&
+                  createPortal(
                   <div
-                    className="popover-menu"
+                    ref={menuPopoverRef}
+                    className="popover-menu popover-menu--portal"
                     role="dialog"
                     aria-label="Display and player preferences"
+                    data-testid="app-preferences-popover"
+                    style={
+                      menuPos
+                        ? { top: menuPos.top, right: menuPos.right }
+                        : { visibility: 'hidden' }
+                    }
                   >
                     <div className="popover-group">
                       <span className="eyebrow">Appearance</span>
@@ -316,7 +351,8 @@ export const AppShell: React.FC<AppShellProps> = ({
                         </button>
                       ))}
                     </div>
-                  </div>
+                  </div>,
+                  document.body,
                 )}
               </div>
             </div>
