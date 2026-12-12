@@ -76,7 +76,8 @@ function parseScriptureRef(refStr, bookBySlug) {
 async function main() {
   const [
     paths,
-    expandedLessons,
+    expandedLessonsRaw,
+    somLessonsRaw,
     coreLessons,
     bibleBooks,
     bibleTeachings,
@@ -89,6 +90,7 @@ async function main() {
   ] = await Promise.all([
     readJson(path.join(EXTRACTED, 'paths.json')),
     readJson(path.join(EXTRACTED, 'expanded-lessons.json')),
+    readJson(path.join(EXTRACTED, 'som-lessons.json')),
     readJson(path.join(EXTRACTED, 'core-lessons.json')),
     readJson(path.join(EXTRACTED, 'bible-books.json')),
     readJson(path.join(EXTRACTED, 'bible-teachings.json')),
@@ -99,6 +101,7 @@ async function main() {
     readJson(path.join(PUBLIC_DATA, 'strongs', 'greek.json')),
     readJson(path.join(PUBLIC_DATA, 'strongs', 'hebrew.json')),
   ]);
+  const expandedLessons = [...expandedLessonsRaw, ...somLessonsRaw];
 
   const errors = [];
   const bookBySlug = new Map(bibleBooks.map((b) => [b.slug, b]));
@@ -171,9 +174,31 @@ async function main() {
       errors.push(`Devotion ${d.title} references unknown deepLessonId ${d.deepLessonId}`);
     }
   }
+  for (const d of som.days || []) {
+    if (!d.lessonId || !lessonIds.has(d.lessonId)) {
+      errors.push(`SOM Day ${d.day} references missing or unknown lessonId "${d.lessonId}"`);
+    }
+  }
   for (const m of som.modules || []) {
-    if (m.lessonId && !lessonIds.has(m.lessonId)) {
-      errors.push(`SOM module ${m.id} references unknown lessonId ${m.lessonId}`);
+    if (!m.lessonId || !lessonIds.has(m.lessonId)) {
+      errors.push(`SOM module ${m.id} references missing or unknown lessonId "${m.lessonId}"`);
+    }
+  }
+  const somDayAndModuleIds = new Set([
+    ...(som.days || []).map((d) => d.lessonId).filter(Boolean),
+    ...(som.modules || []).map((m) => m.lessonId).filter(Boolean),
+  ]);
+  for (const l of expandedLessons) {
+    if (somDayAndModuleIds.has(l.id)) {
+      if (!Array.isArray(l.learnSections) || l.learnSections.length < 4) {
+        errors.push(`SOM lesson ${l.id} must have >= 4 readable learnSections`);
+      }
+      if (!Array.isArray(l.quiz) || l.quiz.length < 3) {
+        errors.push(`SOM lesson ${l.id} must have >= 3 quiz questions`);
+      }
+      if (!Array.isArray(l.takeaways) || l.takeaways.length < 3) {
+        errors.push(`SOM lesson ${l.id} must have >= 3 Ministerial Field Checklist takeaways`);
+      }
     }
   }
 

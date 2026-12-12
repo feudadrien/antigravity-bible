@@ -1,6 +1,7 @@
 import pathsJson from './extracted/paths.json';
 import coreLessonsJson from './extracted/core-lessons.json';
 import expandedLessonsJson from './extracted/expanded-lessons.json';
+import somLessonsJson from './extracted/som-lessons.json';
 import bibleTeachingsJson from './extracted/bible-teachings.json';
 import bibleTeachingsMapJson from './extracted/bible-teachings-map.json';
 import wellKnownPassagesJson from './extracted/well-known-passages.json';
@@ -25,6 +26,7 @@ import type {
   SomDay,
   SomFaculty,
   SomModule,
+  SomPhase,
   WellKnownPassage,
 } from './types';
 
@@ -55,7 +57,15 @@ export const PATH_TIERS: PathTier[] = ['Foundation', 'Intermediate', 'Advanced',
 
 export const LEARNING_PATHS = pathsJson as LearningPath[];
 const RAW_CORE_LESSONS = coreLessonsJson as Record<string, RawCoreLessonEntry>;
-export const EXPANDED_LESSONS = expandedLessonsJson as Lesson[];
+export const EXPANDED_LESSONS: Lesson[] = [
+  ...(expandedLessonsJson as Lesson[]),
+  ...(somLessonsJson as Lesson[]),
+].map((lesson) => ({
+  ...lesson,
+  pathId:
+    lesson.pathId ||
+    (lesson.category === 'School of Ministry 2026' ? 'som-2026' : 'consecrated-life'),
+}));
 export const BIBLE_TEACHINGS = bibleTeachingsJson as Record<string, BibleChapterTeaching>;
 export const BIBLE_TEACHINGS_MAP = bibleTeachingsMapJson as unknown as BibleTeachingsCompactMap;
 export const WELL_KNOWN_PASSAGES = wellKnownPassagesJson as WellKnownPassage[];
@@ -65,6 +75,7 @@ export const SOM_META = som2026Json.meta as {
   dates: string;
   subtitle: string;
 };
+export const SOM_PHASES = (som2026Json.phases || []) as SomPhase[];
 export const SOM_FACULTY = som2026Json.faculty as SomFaculty[];
 export const SOM_DAYS = som2026Json.days as SomDay[];
 export const SOM_MODULES = som2026Json.modules as SomModule[];
@@ -343,6 +354,18 @@ export const LESSON_MAP = new Map<string, Lesson>(ALL_LESSONS.map((l) => [l.id, 
 export function getLessonById(id: string): Lesson | undefined {
   return LESSON_MAP.get(id);
 }
+
+export const SOM_DAY_LESSONS: Lesson[] = SOM_DAYS.map((day) => LESSON_MAP.get(day.lessonId)).filter(
+  (l): l is Lesson => Boolean(l),
+);
+
+const SOM_DAY_LESSON_IDS = new Set(SOM_DAY_LESSONS.map((l) => l.id));
+
+export const SOM_ELECTIVE_LESSONS: Lesson[] = SOM_MODULES.map((m) => LESSON_MAP.get(m.lessonId))
+  .filter((l): l is Lesson => Boolean(l))
+  .filter((l, idx, arr) => !SOM_DAY_LESSON_IDS.has(l.id) && arr.findIndex((x) => x.id === l.id) === idx);
+
+export const SOM_ALL_LESSONS: Lesson[] = [...SOM_DAY_LESSONS, ...SOM_ELECTIVE_LESSONS];
 
 // Build complete sermon & stream catalog (69 unique videos)
 function buildAllSermons(): SermonEntry[] {

@@ -1,13 +1,32 @@
 import React, { useEffect, useState } from 'react';
-import { Award, CheckCircle2, ExternalLink, Headphones, Lock, MessageSquare, Pause } from 'lucide-react';
+import {
+  Award,
+  Brain,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ExternalLink,
+  Flame,
+  Headphones,
+  Lock,
+  MessageSquare,
+  Pause,
+  Play,
+} from 'lucide-react';
 import {
   ALL_LESSONS,
   LEARNING_PATHS,
+  SOM_ALL_LESSONS,
+  SOM_DAY_LESSONS,
+  SOM_DAYS,
+  SOM_ELECTIVE_LESSONS,
+  SOM_PHASES,
   buildYoutubeWatchUrl,
   formatSeconds,
   getLessonById,
   isLessonUnlocked,
 } from '../data';
+import { loadBibleBook, parseScriptureRef } from '../data/bibleLoader';
 import type { ActiveVideoState, CertificateRecord, LessonStep } from '../data/types';
 import { buildLessonAudioSource } from '../services/spokenPassageBuilder';
 import { useOptionalAudioReader } from '../state/AudioReaderContext';
@@ -23,6 +42,7 @@ interface LessonViewProps {
   onSelectLesson: (pathId: string, lessonId: string, step?: LessonStep) => void;
   onOpenPath: (pathId: string) => void;
   onOpenSom?: () => void;
+  onOpenPlans?: (tab?: 'plans' | 'memory' | 'prayer') => void;
   onOpenScripture: (ref: string) => void;
   onAskPrompt: (prompt: string) => void;
   onDockVideo: (video: ActiveVideoState) => void;
@@ -38,18 +58,39 @@ export const LessonView: React.FC<LessonViewProps> = ({
   onSelectLesson,
   onOpenPath,
   onOpenSom,
+  onOpenPlans,
   onOpenScripture,
   onAskPrompt,
   onDockVideo,
   onOpenWatch,
   onOpenCertificate,
 }) => {
-  const { state, recordQuizAttempt, completeLesson, showToast } = useStore();
+  const {
+    state,
+    recordQuizAttempt,
+    completeLesson,
+    toggleLessonTakeaway,
+    addMemoryVerse,
+    showToast,
+  } = useStore();
   const audio = useOptionalAudioReader();
   const lesson = getLessonById(lessonId) || ALL_LESSONS[0];
   const isSomLesson = lesson.pathId === 'som-2026' || pathId === 'som-2026';
-  const parentPath = LEARNING_PATHS.find((p) => p.id === (pathId || lesson.pathId));
+  const parentPath = isSomLesson
+    ? undefined
+    : LEARNING_PATHS.find((p) => p.id === (pathId || lesson.pathId));
   const isCompleted = state.completedLessons.includes(lesson.id);
+
+  // Reading-first default: collapse inline video embeds on SOM lessons (expand on demand)
+  const [showAllClips, setShowAllClips] = useState<boolean>(!isSomLesson);
+  const [expandedClips, setExpandedClips] = useState<Record<number, boolean>>({});
+  const [mobileSyllabusOpen, setMobileSyllabusOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    setShowAllClips(!isSomLesson);
+    setExpandedClips({});
+    setMobileSyllabusOpen(false);
+  }, [lesson.id, isSomLesson]);
 
   const lessonAudioId = `lesson-${lesson.id}`;
   const isThisLessonActive =
@@ -96,17 +137,191 @@ export const LessonView: React.FC<LessonViewProps> = ({
   };
 
   const letters = ['A', 'B', 'C', 'D'];
+  const checkedTakeaways = state.somChecklistProgress[lesson.id] || [];
+  const somDaysDone = SOM_DAY_LESSONS.filter((l) => state.completedLessons.includes(l.id)).length;
+  const somTotalDone = SOM_ALL_LESSONS.filter((l) => state.completedLessons.includes(l.id)).length;
+  const somDayObj = SOM_DAYS.find((d) => d.lessonId === lesson.id);
+  const somCert = state.certificates.find((c) => c.targetId === 'som-2026');
+  const activePathCert = parentPath
+    ? state.certificates.find((c) => c.targetId === parentPath.id)
+    : undefined;
+
+  const handleMemorizeFirstScripture = async () => {
+    const first = lesson.scriptures[0];
+    if (!first) return;
+    const parsed = parseScriptureRef(first.ref);
+    if (!parsed) {
+      onOpenScripture(first.ref);
+      return;
+    }
+    const verseStart = parsed.verseStart ?? 1;
+    const verseId = `${parsed.bookSlug}-${parsed.chapter}:${verseStart}`;
+    if (state.memoryVerses.some((m) => m.id === verseId)) {
+      if (onOpenPlans) {
+        onOpenPlans('memory');
+      } else {
+        showToast(`${first.ref} is already in your Memory Deck`);
+      }
+      return;
+    }
+    try {
+      const book = await loadBibleBook(parsed.bookSlug);
+      const chVerses = book.chapters[String(parsed.chapter)] || [];
+      const verseEnd = parsed.verseEnd ?? verseStart;
+      const snippet = chVerses
+        .filter((v) => v.v >= verseStart && v.v <= Math.min(verseEnd, verseStart + 2))
+        .map((v) => v.text)
+        .join(' ');
+      if (!snippet) {
+        onOpenScripture(first.ref);
+        return;
+      }
+      addMemoryVerse({
+        id: verseId,
+        ref: first.ref,
+        bookSlug: parsed.bookSlug,
+        chapter: parsed.chapter,
+        verseStart,
+        text: snippet,
+      });
+      showToast(`Added ${first.ref} to Memory Deck`);
+      onOpenPlans?.('memory');
+    } catch {
+      onOpenScripture(first.ref);
+    }
+  };
+
+  const renderSomSyllabusList = (onPick?: () => void) => (
+    <>
+      {SOM_PHASES.map((phase) => {
+        const phaseDays = SOM_DAYS.filter((d) => d.phase === phase.id);
+        return (
+          <div key={phase.id} style={{ marginTop: 12 }}>
+            <span className="eyebrow" style={{ color: 'var(--gold)', fontSize: 10.5 }}>
+              {phase.label} · {phase.daysRange}
+            </span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6 }}>
+              {phaseDays.map((d) => {
+                const l = getLessonById(d.lessonId);
+                if (!l) return null;
+                const done = state.completedLessons.includes(l.id);
+                const current = l.id === lesson.id;
+                return (
+                  <button
+                    key={l.id}
+                    type="button"
+                    className={`ask-thread-btn ${current ? 'active' : ''}`}
+                    onClick={() => {
+                      onPick?.();
+                      onSelectLesson('som-2026', l.id, 'learn');
+                    }}
+                  >
+                    <span
+                      style={{
+                        minWidth: 0,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      D{d.day}. {(l.shortTitle || l.title).replace(/^Day \d+:\s*/, '')}
+                    </span>
+                    {done && <CheckCircle2 size={14} color="var(--good)" aria-hidden="true" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+
+      <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
+        <span className="eyebrow" style={{ fontSize: 10.5 }}>
+          Faculty Seminars ({SOM_ELECTIVE_LESSONS.length})
+        </span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6 }}>
+          {SOM_ELECTIVE_LESSONS.map((s) => {
+            const done = state.completedLessons.includes(s.id);
+            const current = s.id === lesson.id;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                className={`ask-thread-btn ${current ? 'active' : ''}`}
+                onClick={() => {
+                  onPick?.();
+                  onSelectLesson('som-2026', s.id, 'learn');
+                }}
+              >
+                <span
+                  style={{
+                    minWidth: 0,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {s.shortTitle || s.title}
+                </span>
+                {done && <CheckCircle2 size={14} color="var(--good)" aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </>
+  );
+
+  const firstScriptureRef = lesson.scriptures[0]?.ref;
+  const firstParsed = firstScriptureRef ? parseScriptureRef(firstScriptureRef) : null;
+  const firstMemoryId = firstParsed
+    ? `${firstParsed.bookSlug}-${firstParsed.chapter}:${firstParsed.verseStart ?? 1}`
+    : '';
+  const firstInMemoryDeck = Boolean(
+    firstMemoryId && state.memoryVerses.some((m) => m.id === firstMemoryId),
+  );
 
   return (
-    <div className="lesson-layout">
+    <div className={`lesson-layout ${isSomLesson ? 'lesson-layout--som' : ''}`}>
       <aside className="sticky-aside">
-        <div className="card" style={{ padding: 18 }}>
-          <span className="eyebrow">{parentPath ? parentPath.title : lesson.category}</span>
+        <div
+          className="card"
+          style={{ padding: 18 }}
+          data-testid={isSomLesson ? 'som-syllabus-sidebar' : 'path-syllabus-sidebar'}
+        >
+          <span className="eyebrow">
+            {isSomLesson
+              ? 'School of Ministry 2026'
+              : parentPath
+                ? parentPath.title
+                : lesson.category}
+          </span>
           <h3 style={{ fontSize: 19, margin: '6px 0 8px' }}>
-            {parentPath
-              ? `${parentPath.coreLessons.filter((c) => state.completedLessons.includes(c.id)).length} of ${parentPath.coreLessonsCount} Core`
-              : lesson.parentLabel}
+            {isSomLesson
+              ? `${somDaysDone} of ${SOM_DAY_LESSONS.length} Days`
+              : parentPath
+                ? `${parentPath.coreLessons.filter((c) => state.completedLessons.includes(c.id)).length} of ${parentPath.coreLessonsCount} Core`
+                : lesson.parentLabel}
           </h3>
+
+          {isSomLesson && (
+            <>
+              <div className="progress-bar-track">
+                <div
+                  className="progress-bar-fill"
+                  style={{
+                    width: `${Math.round(
+                      (somDaysDone / Math.max(1, SOM_DAY_LESSONS.length)) * 100,
+                    )}%`,
+                  }}
+                />
+              </div>
+              <div className="mono" style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 6 }}>
+                {somTotalDone}/{SOM_ALL_LESSONS.length} total guides
+              </div>
+              {renderSomSyllabusList()}
+            </>
+          )}
 
           {parentPath && (
             <>
@@ -198,8 +413,34 @@ export const LessonView: React.FC<LessonViewProps> = ({
           <span>{lesson.shortTitle || lesson.title}</span>
         </div>
 
+        {/* Mobile Compact SOM Syllabus Picker */}
+        {isSomLesson && (
+          <details
+            className="som-mobile-syllabus"
+            data-testid="som-mobile-syllabus"
+            open={mobileSyllabusOpen}
+            onToggle={(e) => setMobileSyllabusOpen((e.currentTarget as HTMLDetailsElement).open)}
+          >
+            <summary>
+              <span>
+                SOM Syllabus ·{' '}
+                {somDayObj
+                  ? `Day ${somDayObj.day} of ${SOM_DAYS.length}`
+                  : lesson.somDayNum
+                    ? `Day ${lesson.somDayNum} of ${SOM_DAYS.length}`
+                    : 'Faculty Seminar'}
+              </span>
+              <ChevronDown size={15} aria-hidden="true" />
+            </summary>
+            <div className="som-mobile-syllabus-list">
+              {renderSomSyllabusList(() => setMobileSyllabusOpen(false))}
+            </div>
+          </details>
+        )}
+
         <span className="eyebrow" style={{ color: parentPath?.tint || 'var(--primary)' }}>
-          {lesson.teacherFull} · {lesson.duration}
+          {isSomLesson && lesson.parentLabel ? `${lesson.parentLabel} · ` : ''}
+          {lesson.teacherFull} · {lesson.minutes} min read
         </span>
         <h1 style={{ fontSize: 'clamp(28px, 3.8vw, 38px)', margin: '8px 0 10px' }}>
           {lesson.title}
@@ -207,7 +448,8 @@ export const LessonView: React.FC<LessonViewProps> = ({
 
         <div className="chip-row" style={{ marginBottom: 6 }}>
           <span className="mono" style={{ fontSize: 12.5, color: 'var(--muted)' }}>
-            {lesson.minutes} min · {lesson.scriptures.length} key scriptures
+            {lesson.minutes} min read · {lesson.scriptures.length} key scriptures
+            {isSomLesson ? ` · Source recording ${lesson.duration}` : ''}
           </span>
           {lesson.companionVideo && (
             <button
@@ -265,100 +507,154 @@ export const LessonView: React.FC<LessonViewProps> = ({
                   flexWrap: 'wrap',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: 10,
+                  gap: 8,
                 }}
               >
                 <span className="eyebrow" style={{ color: 'var(--primary)' }}>
                   Key Idea
                 </span>
-                {audio && (
-                  <button
-                    type="button"
-                    className={`btn secondary sm bb-listen-btn ${isThisLessonActive ? 'is-playing' : ''}`}
-                    data-testid="lesson-listen-btn"
-                    aria-label={
-                      isThisLessonPlaying
-                        ? `Pause audio lesson: ${lesson.title}`
-                        : `Listen to lesson: ${lesson.title}`
-                    }
-                    onClick={() => {
-                      if (isThisLessonActive) {
-                        audio.togglePlayPause();
-                      } else {
-                        void audio.playSpokenPassage(buildLessonAudioSource(lesson, lesson.pathId));
+                <div className="chip-row" style={{ gap: 8 }}>
+                  {isSomLesson && (
+                    <button
+                      type="button"
+                      className="btn secondary sm"
+                      data-testid="lesson-toggle-clips-btn"
+                      aria-pressed={showAllClips}
+                      onClick={() => setShowAllClips((prev) => !prev)}
+                    >
+                      <Play size={12} aria-hidden="true" />
+                      <span>{showAllClips ? 'Hide video clips' : 'Show video clips'}</span>
+                    </button>
+                  )}
+                  {audio && (
+                    <button
+                      type="button"
+                      className={`btn secondary sm bb-listen-btn ${isThisLessonActive ? 'is-playing' : ''}`}
+                      data-testid="lesson-listen-btn"
+                      aria-label={
+                        isThisLessonPlaying
+                          ? `Pause audio lesson: ${lesson.title}`
+                          : `Listen to lesson: ${lesson.title}`
                       }
-                    }}
-                  >
-                    {isThisLessonPlaying ? (
-                      <Pause size={13} aria-hidden="true" />
-                    ) : (
-                      <Headphones size={13} aria-hidden="true" />
-                    )}
-                    <span>
-                      {isThisLessonPlaying
-                        ? 'Listening'
-                        : isThisLessonActive
-                          ? 'Resume'
-                          : 'Listen to Lesson'}
-                    </span>
-                  </button>
-                )}
+                      onClick={() => {
+                        if (isThisLessonActive) {
+                          audio.togglePlayPause();
+                        } else {
+                          void audio.playSpokenPassage(buildLessonAudioSource(lesson, lesson.pathId));
+                        }
+                      }}
+                    >
+                      {isThisLessonPlaying ? (
+                        <Pause size={13} aria-hidden="true" />
+                      ) : (
+                        <Headphones size={13} aria-hidden="true" />
+                      )}
+                      <span>
+                        {isThisLessonPlaying
+                          ? 'Listening'
+                          : isThisLessonActive
+                            ? 'Resume'
+                            : 'Listen to Lesson'}
+                      </span>
+                    </button>
+                  )}
+                </div>
               </div>
               <p style={{ fontSize: 15.5, marginTop: 6 }}>{lesson.keyIdea}</p>
             </div>
 
-            {lesson.learnSections.map((sec, idx) => (
-              <section
-                key={idx}
-                className={`learn-section spoken-block ${activeSectionKey === `sec-${idx}` ? 'spoken-block--active' : ''}`}
-                data-section-key={`sec-${idx}`}
-              >
-                <h3>{sec.heading}</h3>
-                <p style={{ fontSize: 15.5, lineHeight: 1.72, marginBottom: 10 }}>
-                  <RichScriptureText text={sec.body} onOpenScripture={onOpenScripture} />
-                </p>
+            {lesson.learnSections.map((sec, idx) => {
+              const clipVisible = showAllClips || Boolean(expandedClips[idx]);
+              return (
+                <section
+                  key={idx}
+                  className={`learn-section spoken-block ${activeSectionKey === `sec-${idx}` ? 'spoken-block--active' : ''}`}
+                  data-section-key={`sec-${idx}`}
+                >
+                  <h3>{sec.heading}</h3>
+                  <p style={{ fontSize: 15.5, lineHeight: 1.72, marginBottom: 10 }}>
+                    <RichScriptureText text={sec.body} onOpenScripture={onOpenScripture} />
+                  </p>
 
-                {activePlayerMode === 'top' ? (
-                  <button
-                    type="button"
-                    className="btn secondary sm"
-                    onClick={() =>
-                      playSegment(
-                        sec.seconds,
-                        sec.clipEnd,
-                        sec.momentTitle || sec.companionTitle || lesson.title,
-                      )
-                    }
-                  >
-                    Dock {sec.companionTeacher ? `${sec.companionTeacher} ` : ''}Clip ·{' '}
-                    {formatSeconds(sec.seconds)}
-                  </button>
-                ) : (
-                  <VideoPlayer
-                    videoId={lesson.videoId}
-                    startSeconds={sec.seconds}
-                    clipEnd={sec.clipEnd}
-                    title={`${sec.companionTitle || lesson.title} (${sec.companionTeacher || lesson.teacherFull})`}
-                    posterLabel={
-                      sec.momentTitle
-                        ? `Watch moment (${formatSeconds(sec.seconds)}): ${sec.momentTitle}`
-                        : `Play teaching moment at ${formatSeconds(sec.seconds)}`
-                    }
-                    onDockToTop={() =>
-                      onDockVideo({
-                        videoId: lesson.videoId,
-                        startSeconds: sec.seconds,
-                        clipEnd: sec.clipEnd,
-                        title: sec.momentTitle || sec.companionTitle || lesson.title,
-                        teacher: sec.companionTeacher || lesson.teacherFull,
-                        lessonId: lesson.id,
-                      })
-                    }
-                    onOpenWatch={() => onOpenWatch(lesson.videoId, sec.seconds)}
-                  />
-                )}
-              </section>
-            ))}
+                  {activePlayerMode === 'top' ? (
+                    <button
+                      type="button"
+                      className="btn secondary sm lesson-clip-pill"
+                      onClick={() =>
+                        playSegment(
+                          sec.seconds,
+                          sec.clipEnd,
+                          sec.momentTitle || sec.companionTitle || lesson.title,
+                        )
+                      }
+                    >
+                      <Play size={12} aria-hidden="true" />
+                      Dock {sec.companionTeacher ? `${sec.companionTeacher} ` : ''}Clip ·{' '}
+                      {formatSeconds(sec.seconds)}
+                    </button>
+                  ) : !clipVisible ? (
+                    <button
+                      type="button"
+                      className="btn secondary sm lesson-clip-pill"
+                      data-testid={`lesson-clip-toggle-${idx}`}
+                      aria-expanded={false}
+                      onClick={() =>
+                        setExpandedClips((prev) => ({
+                          ...prev,
+                          [idx]: true,
+                        }))
+                      }
+                    >
+                      <Play size={12} aria-hidden="true" />
+                      <span>
+                        Watch source clip · {formatSeconds(sec.seconds)}
+                        {sec.momentTitle ? ` — ${sec.momentTitle}` : ''}
+                      </span>
+                    </button>
+                  ) : (
+                    <div>
+                      <VideoPlayer
+                        videoId={lesson.videoId}
+                        startSeconds={sec.seconds}
+                        clipEnd={sec.clipEnd}
+                        title={`${sec.companionTitle || lesson.title} (${sec.companionTeacher || lesson.teacherFull})`}
+                        posterLabel={
+                          sec.momentTitle
+                            ? `Watch moment (${formatSeconds(sec.seconds)}): ${sec.momentTitle}`
+                            : `Play teaching moment at ${formatSeconds(sec.seconds)}`
+                        }
+                        onDockToTop={() =>
+                          onDockVideo({
+                            videoId: lesson.videoId,
+                            startSeconds: sec.seconds,
+                            clipEnd: sec.clipEnd,
+                            title: sec.momentTitle || sec.companionTitle || lesson.title,
+                            teacher: sec.companionTeacher || lesson.teacherFull,
+                            lessonId: lesson.id,
+                          })
+                        }
+                        onOpenWatch={() => onOpenWatch(lesson.videoId, sec.seconds)}
+                      />
+                      {!showAllClips && (
+                        <button
+                          type="button"
+                          className="link-btn"
+                          style={{ fontSize: 12.5, marginTop: 4 }}
+                          onClick={() =>
+                            setExpandedClips((prev) => ({
+                              ...prev,
+                              [idx]: false,
+                            }))
+                          }
+                        >
+                          Hide source clip
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
 
             {lesson.quoteCards.map((q, idx) => (
               <figure key={idx} className="quote-figure">
@@ -384,8 +680,79 @@ export const LessonView: React.FC<LessonViewProps> = ({
               </figure>
             ))}
 
+            {lesson.takeaways && lesson.takeaways.length > 0 && (
+              <section
+                className="card field-checklist"
+                data-testid="ministerial-field-checklist"
+                aria-label="Ministerial Field Checklist"
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                    marginBottom: 10,
+                  }}
+                >
+                  <span className="eyebrow" style={{ color: 'var(--gold)' }}>
+                    Ministerial Field Checklist
+                  </span>
+                  <span className="mono" style={{ fontSize: 11.5, color: 'var(--muted)' }}>
+                    {checkedTakeaways.length}/{lesson.takeaways.length} checked
+                  </span>
+                </div>
+                <div className="field-checklist-items">
+                  {lesson.takeaways.map((item, tIdx) => {
+                    const checked = checkedTakeaways.includes(tIdx);
+                    return (
+                      <button
+                        key={tIdx}
+                        type="button"
+                        role="checkbox"
+                        aria-checked={checked}
+                        data-testid={`field-checklist-item-${tIdx}`}
+                        className={`field-checklist-item ${checked ? 'is-checked' : ''}`}
+                        onClick={() => toggleLessonTakeaway(lesson.id, tIdx)}
+                      >
+                        <span className="field-checklist-box" aria-hidden="true">
+                          {checked && <Check size={12} strokeWidth={3} />}
+                        </span>
+                        <span>{item}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
             <section className="card" style={{ padding: 18, marginBottom: 24 }}>
-              <span className="eyebrow">Scriptures in this lesson</span>
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                }}
+              >
+                <span className="eyebrow">Scriptures in this lesson</span>
+                {firstScriptureRef && (
+                  <button
+                    type="button"
+                    className="btn secondary sm"
+                    data-testid="lesson-memorize-btn"
+                    onClick={() => void handleMemorizeFirstScripture()}
+                  >
+                    <Brain size={13} aria-hidden="true" />
+                    <span>
+                      {firstInMemoryDeck
+                        ? `Drill ${firstScriptureRef}`
+                        : `Memorize ${firstScriptureRef}`}
+                    </span>
+                  </button>
+                )}
+              </div>
               <div className="chip-row" style={{ marginTop: 10 }}>
                 {lesson.scriptures.map((s) => (
                   <button
@@ -557,28 +924,49 @@ export const LessonView: React.FC<LessonViewProps> = ({
               </button>
 
               <div className="chip-row">
-                {parentPath &&
-                  state.certificates.find((c) => c.targetId === parentPath.id) && (
-                    <button
-                      type="button"
-                      className="btn secondary"
-                      onClick={() =>
-                        onOpenCertificate(
-                          state.certificates.find((c) => c.targetId === parentPath.id)!,
-                        )
-                      }
-                    >
-                      <Award size={15} /> View Path Certificate
-                    </button>
-                  )}
+                {onOpenPlans && (
+                  <button
+                    type="button"
+                    className="btn secondary"
+                    data-testid="lesson-pray-btn"
+                    onClick={() => onOpenPlans('prayer')}
+                  >
+                    <Flame size={15} aria-hidden="true" /> Pray This Charge
+                  </button>
+                )}
+
+                {activePathCert && (
+                  <button
+                    type="button"
+                    className="btn secondary"
+                    onClick={() => onOpenCertificate(activePathCert)}
+                  >
+                    <Award size={15} /> View Path Certificate
+                  </button>
+                )}
+
+                {isSomLesson && somCert && (
+                  <button
+                    type="button"
+                    className="btn secondary"
+                    onClick={() => onOpenCertificate(somCert)}
+                  >
+                    <Award size={15} /> View SOM Certificate
+                  </button>
+                )}
 
                 <button
                   type="button"
                   className="btn"
+                  data-testid="lesson-complete-btn"
                   onClick={() => {
                     const earnedNow = completeLesson(lesson.id, reflection);
                     if (earnedNow.length > 0) {
-                      showToast(`Path completed! Certificate earned for ${earnedNow[0].title}`);
+                      const label =
+                        earnedNow[0].targetId === 'som-2026'
+                          ? 'School of Ministry 2026 completed! Certificate earned.'
+                          : `Path completed! Certificate earned for ${earnedNow[0].title}`;
+                      showToast(label);
                       onOpenCertificate(earnedNow[0]);
                     } else {
                       showToast('Lesson complete · +50 pts earned & reflection saved to Journal');

@@ -16,6 +16,7 @@ import {
   DEVOTIONS,
   LEARNING_PATHS,
   PATH_TIERS,
+  SOM_ALL_LESSONS,
   SOM_DAYS,
   SOM_MODULES,
   getLessonById,
@@ -161,10 +162,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
       : LEARNING_PATHS.filter((p) => p.tier === tierFilter);
 
   const featuredSomModules = [
+    getLessonById('som-day-01-consecration'),
     getLessonById('som-hermeneutics'),
     getLessonById('som-warfare-quarry'),
-    getLessonById('trends-threats'),
-    getLessonById('spiritual-mapping'),
+    getLessonById('trends-and-threats'),
   ].filter((x): x is NonNullable<typeof x> => Boolean(x));
 
   const scrollToPaths = () => {
@@ -513,27 +514,26 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* 4. School of Ministry 2026 Spotlight */}
       <section className="card som-spotlight" aria-label="RCN School of Ministry 2026 Spotlight">
         <div>
-          <span className="eyebrow">Standalone Ministerial Track · October 5 – 17, 2026</span>
+          <span className="eyebrow">Ministerial Seminary Track · October 5 – 17, 2026</span>
           <h2 style={{ fontSize: 30, margin: '8px 0 10px' }}>RCN School of Ministry 2026</h2>
           <p style={{ color: 'var(--muted)', marginBottom: 16 }}>
             Twelve convocation days featuring Apostle Daniel Ogidi, Apostle Tolu Agboola,
-            Prophet Ezekiel Oiganji, and Rev. Tony George Audu—with split Morning/Evening sessions
-            and 6 interactive 3-step ministerial modules.
+            Prophet Ezekiel Oiganji, and Rev. Tony George Audu—now structured as{' '}
+            {SOM_ALL_LESSONS.length} full 3-step Study Guides with KJV links, audio briefings, and
+            field checklists.
           </p>
           <div className="chip-row" style={{ marginBottom: 18 }}>
-            <span className="pill-badge">{SOM_DAYS.length} Convocation Days</span>
-            <span className="pill-badge">
-              {SOM_DAYS.filter((d) => d.isSplit).length} Split Morning/Evening Days
-            </span>
-            <span className="pill-badge">{SOM_MODULES.length} Faculty Modules</span>
+            <span className="pill-badge">{SOM_DAYS.length}-Day Curriculum</span>
+            <span className="pill-badge">{SOM_ALL_LESSONS.length} Readable Study Guides</span>
+            <span className="pill-badge">{SOM_MODULES.length} Faculty Seminars</span>
           </div>
           <button type="button" className="btn" onClick={() => onOpenSom()}>
-            Explore All 12 Days &amp; Modules →
+            Explore Seminary Curriculum →
           </button>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <span className="eyebrow">Featured Interactive SOM Lessons</span>
+          <span className="eyebrow">Featured SOM Study Guides</span>
           {featuredSomModules.map((mod) => (
             <button
               key={mod.id}
@@ -552,11 +552,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <div>
                 <div style={{ fontWeight: 600, fontSize: 14 }}>{mod.title}</div>
                 <div className="mono" style={{ fontSize: 11.5, color: 'var(--muted)' }}>
-                  {mod.teacherFull} · {mod.duration}
+                  {mod.teacherFull} · {mod.minutes} min read
                 </div>
               </div>
               <span className="link-btn" style={{ fontSize: 12.5 }}>
-                Open ›
+                Read ›
               </span>
             </button>
           ))}

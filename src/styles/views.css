@@ -783,8 +783,243 @@
   display: none;
 }
 
+/* =========================================================
+   RCN SCHOOL OF MINISTRY 2026 — READING-FIRST SEMINARY UI
+   ========================================================= */
+.som-hero {
+  padding: 26px 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.85fr);
+  gap: 24px;
+  align-items: center;
+  margin-bottom: 18px;
+  background: linear-gradient(130deg, var(--surface) 48%, var(--tint-slate-soft) 100%);
+}
+
+.som-hero-progress {
+  padding: 18px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-elevated);
+  border: 1px solid var(--line);
+}
+
+.som-faculty-strip {
+  margin-bottom: 8px;
+}
+
+.som-faculty-bios {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.som-faculty-bios summary {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--primary);
+  padding: 6px 2px;
+  list-style: none;
+}
+
+.som-faculty-bios summary::-webkit-details-marker {
+  display: none;
+}
+
+.som-faculty-bios summary::before {
+  content: '▸';
+  display: inline-block;
+  transition: transform 0.14s ease;
+}
+
+.som-faculty-bios[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.som-faculty-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.som-controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.som-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 240px;
+  flex: 0 1 340px;
+}
+
+.som-phase-head {
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.som-study-card {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+.som-card-thesis {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+  margin: 0 0 14px;
+}
+
+.som-scripture-chip {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  padding: 4px 10px;
+}
+
+.som-broadcast-disclosure {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+
+.som-broadcast-disclosure summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  list-style: none;
+  padding: 4px 0;
+}
+
+.som-broadcast-disclosure summary::-webkit-details-marker {
+  display: none;
+}
+
+.som-broadcast-disclosure summary::before {
+  content: '▸';
+  display: inline-block;
+  font-size: 11px;
+  transition: transform 0.14s ease;
+}
+
+.som-broadcast-disclosure[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.som-broadcast-disclosure summary:hover {
+  color: var(--primary);
+}
+
+.som-broadcast-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.som-stream-link {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-elevated);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.som-stream-link:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+/* Mobile Compact SOM Syllabus + Reading-First Lesson Controls */
+.som-mobile-syllabus {
+  display: none;
+}
+
+.lesson-clip-pill {
+  margin-top: 2px;
+  border-color: var(--line-control);
+}
+
+.field-checklist {
+  padding: 18px 20px;
+  margin-bottom: 22px;
+  border-left: 3px solid var(--gold);
+}
+
+.field-checklist-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field-checklist-item {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-control);
+  background: var(--surface-elevated);
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.48;
+  color: var(--ink);
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.field-checklist-item:hover {
+  border-color: var(--primary);
+}
+
+.field-checklist-item.is-checked {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.field-checklist-box {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1.5px solid var(--line-control);
+  background: var(--surface);
+  color: var(--primary-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.field-checklist-item.is-checked .field-checklist-box {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
 @media (min-width: 961px) {
-  .bb-layout .sticky-aside {
+  .bb-layout .sticky-aside,
+  .lesson-layout .sticky-aside {
     max-height: calc(100vh - var(--header-h) - 36px);
     max-height: calc(100dvh - var(--header-h) - 36px);
     overflow-y: auto;
@@ -795,6 +1030,7 @@
 @media (max-width: 960px) {
   .hero-grid,
   .som-spotlight,
+  .som-hero,
   .split-layout,
   .lesson-layout,
   .bb-layout,
@@ -817,6 +1053,53 @@
   .lesson-layout .sticky-aside,
   .ask-layout .sticky-aside {
     order: 2;
+  }
+
+  .lesson-layout--som > aside.sticky-aside {
+    display: none;
+  }
+
+  .som-mobile-syllabus {
+    display: block;
+    margin-bottom: 14px;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+  }
+
+  .som-mobile-syllabus summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--primary);
+  }
+
+  .som-mobile-syllabus summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .som-mobile-syllabus[open] summary svg {
+    transform: rotate(180deg);
+  }
+
+  .som-mobile-syllabus-list {
+    padding: 0 12px 12px;
+    max-height: 52dvh;
+    overflow-y: auto;
+    border-top: 1px solid var(--line);
+  }
+
+  .som-search-wrap {
+    width: 100%;
+    flex: 1 1 100%;
+    min-width: 0;
   }
 
   .moments-list {
@@ -985,7 +1268,7 @@
   }
 }
 
-/* iOS: prevent focus auto-zoom on form controls (requires ≥16px). */
+/* iOS: prevent focus auto-zoom on form controls (requires ≥16px) & ≥44px touch targets. */
 @media (max-width: 768px), (pointer: coarse) {
   input:not([type='checkbox']):not([type='radio']):not([type='range']),
   textarea,
@@ -994,12 +1277,31 @@
   .textarea {
     font-size: 16px;
   }
+
+  .field-checklist-item,
+  .som-broadcast-disclosure summary,
+  .som-faculty-bios summary,
+  .som-stream-link,
+  .lesson-clip-pill,
+  .som-scripture-chip {
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 600px) {
   .devotion-banner,
-  .som-spotlight {
+  .som-spotlight,
+  .som-hero {
     padding: 18px;
+    gap: 14px;
+  }
+
+  .som-hero-progress {
+    padding: 14px 16px;
+  }
+
+  .som-study-card {
+    padding: 16px;
   }
 
   .bb-books-grid {

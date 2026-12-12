@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { LEARNING_PATHS, SOM_MODULES, getLessonById } from '../data';
+import { LEARNING_PATHS, SOM_DAYS, SOM_MODULES, getLessonById } from '../data';
 import { mediaKeyForPlate } from '../data/mediaKeys';
 import type {
   ActiveReadingPlanState,
@@ -96,6 +96,7 @@ export interface PersistedState {
   completedPlanDays: Record<string, number[]>;
   memoryVerses: MemoryVerseCard[];
   prayerSessionsCount: number;
+  somChecklistProgress: Record<string, number[]>;
 }
 
 export const DEFAULT_AUDIO_PREFERENCES: AudioReaderPreferences = {
@@ -150,6 +151,7 @@ export const DEFAULT_STATE: PersistedState = {
   completedPlanDays: {},
   memoryVerses: [],
   prayerSessionsCount: 0,
+  somChecklistProgress: {},
 };
 
 export function todayIsoDate(date = new Date()): string {
@@ -411,6 +413,22 @@ export function migrateState(raw: unknown): PersistedState {
       obj.prayerSessionsCount >= 0
         ? Math.floor(obj.prayerSessionsCount)
         : 0,
+    somChecklistProgress: (() => {
+      if (!isPlainObject(obj.somChecklistProgress)) return {};
+      const out: Record<string, number[]> = {};
+      for (const [lessonId, list] of Object.entries(obj.somChecklistProgress)) {
+        if (!Array.isArray(list)) continue;
+        const valid = Array.from(
+          new Set(
+            list
+              .filter((n): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0)
+              .map((n) => Math.floor(n)),
+          ),
+        ).sort((a, b) => a - b);
+        if (valid.length > 0) out[lessonId] = valid;
+      }
+      return out;
+    })(),
   };
 }
 
@@ -429,10 +447,12 @@ function resolveSystemDark(): boolean {
   return window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
-const SOM_LESSON_IDS = [
-  'som-hermeneutics',
-  'som-warfare-quarry',
-  'som-ministerial-ethics',
+export const SOM_CORE_DAY_IDS = SOM_DAYS.map((d) => d.lessonId).filter((x): x is string =>
+  Boolean(x),
+);
+
+export const SOM_ALL_IDS = [
+  ...SOM_CORE_DAY_IDS,
   ...SOM_MODULES.map((m) => m.lessonId).filter((x): x is string => Boolean(x)),
 ].filter((v, idx, arr) => arr.indexOf(v) === idx);
 
@@ -463,20 +483,39 @@ function syncCertificates(state: PersistedState): {
     }
   }
 
-  const allSomDone = SOM_LESSON_IDS.every((id) => state.completedLessons.includes(id));
-  if (allSomDone && !existingTargets.has('som-2026')) {
-    const cert: CertificateRecord = {
-      id: 'cert-som-2026',
-      targetId: 'som-2026',
-      kind: 'som',
-      title: 'RCN School of Ministry 2026',
-      subtitle: 'Standalone Ministerial Track · 6 Interactive Modules',
-      lessonsCount: SOM_LESSON_IDS.length,
-      learnerName: state.learnerName || 'Student of the Word',
-      earnedAt: now,
-    };
-    existing.push(cert);
-    newlyEarned.push(cert);
+  const allSomDaysDone =
+    SOM_CORE_DAY_IDS.length > 0 &&
+    SOM_CORE_DAY_IDS.every((id) => state.completedLessons.includes(id));
+  const allSomGuidesDone =
+    SOM_ALL_IDS.length > 0 && SOM_ALL_IDS.every((id) => state.completedLessons.includes(id));
+
+  if (allSomDaysDone || allSomGuidesDone) {
+    const targetSubtitle = allSomGuidesDone
+      ? `12-Day Seminary Track · Full Faculty Honors (${SOM_ALL_IDS.length}/${SOM_ALL_IDS.length})`
+      : `12-Day Seminary Track (${SOM_CORE_DAY_IDS.length} Convocation Days)`;
+    const targetCount = allSomGuidesDone ? SOM_ALL_IDS.length : SOM_CORE_DAY_IDS.length;
+    const existingIdx = existing.findIndex((c) => c.targetId === 'som-2026');
+
+    if (existingIdx < 0) {
+      const cert: CertificateRecord = {
+        id: 'cert-som-2026',
+        targetId: 'som-2026',
+        kind: 'som',
+        title: 'RCN School of Ministry 2026',
+        subtitle: targetSubtitle,
+        lessonsCount: targetCount,
+        learnerName: state.learnerName || 'Student of the Word',
+        earnedAt: now,
+      };
+      existing.push(cert);
+      newlyEarned.push(cert);
+    } else if (allSomGuidesDone && existing[existingIdx].lessonsCount < SOM_ALL_IDS.length) {
+      existing[existingIdx] = {
+        ...existing[existingIdx],
+        subtitle: targetSubtitle,
+        lessonsCount: targetCount,
+      };
+    }
   }
 
   return { certificates: existing, newlyEarned };
@@ -541,6 +580,24 @@ export function buildMarkdownExport(state: PersistedState): string {
     lines.push('');
   }
 
+  const checklistEntries = Object.entries(state.somChecklistProgress || {}).filter(
+    ([, indices]) => indices.length > 0,
+  );
+  if (checklistEntries.length > 0) {
+    lines.push('## SOM Ministerial Field Checklist Progress', '');
+    for (const [lessonId, indices] of checklistEntries) {
+      const lessonObj = getLessonById(lessonId);
+      const title = lessonObj?.title || lessonId;
+      const total = lessonObj?.takeaways?.length || indices.length;
+      lines.push(`- **${title}** (${indices.length}/${total} checked)`);
+      indices.forEach((idx) => {
+        const text = lessonObj?.takeaways?.[idx];
+        if (text) lines.push(`  - [x] ${text}`);
+      });
+    }
+    lines.push('');
+  }
+
   return lines.join('\n');
 }
 
@@ -570,6 +627,7 @@ interface StoreContextValue {
   recordQuizAttempt: (lessonId: string, qIndex: number, optIndex: number, correctIndex: number) => void;
   dismissMissedQuestion: (lessonId: string, qIndex: number) => void;
   completeLesson: (lessonId: string, reflectionText: string) => CertificateRecord[];
+  toggleLessonTakeaway: (lessonId: string, itemIndex: number) => void;
   saveDevotionReflection: (isoDate: string, title: string, reflection: string, markComplete?: boolean) => void;
   setVerseHighlight: (verseKey: string, category: HighlightCategory | null) => void;
   addPhraseHighlight: (highlight: Omit<PhraseHighlight, 'id' | 'createdAt'>) => void;
@@ -907,6 +965,28 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         (m) => !(m.lessonId === lessonId && m.questionIndex === qIndex),
       ),
     }));
+  }, []);
+
+  const toggleLessonTakeaway = useCallback((lessonId: string, itemIndex: number) => {
+    if (!Number.isFinite(itemIndex) || itemIndex < 0) return;
+    const safeIdx = Math.floor(itemIndex);
+    setState((prev) => {
+      const current = prev.somChecklistProgress[lessonId] || [];
+      const exists = current.includes(safeIdx);
+      const next = exists
+        ? current.filter((n) => n !== safeIdx)
+        : [...current, safeIdx].sort((a, b) => a - b);
+      const nextMap = { ...prev.somChecklistProgress };
+      if (next.length > 0) {
+        nextMap[lessonId] = next;
+      } else {
+        delete nextMap[lessonId];
+      }
+      return {
+        ...prev,
+        somChecklistProgress: nextMap,
+      };
+    });
   }, []);
 
   const completeLesson = useCallback(
@@ -1596,6 +1676,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       recordQuizAttempt,
       dismissMissedQuestion,
       completeLesson,
+      toggleLessonTakeaway,
       saveDevotionReflection,
       setVerseHighlight,
       addPhraseHighlight,
@@ -1651,6 +1732,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       recordQuizAttempt,
       dismissMissedQuestion,
       completeLesson,
+      toggleLessonTakeaway,
       saveDevotionReflection,
       setVerseHighlight,
       addPhraseHighlight,
