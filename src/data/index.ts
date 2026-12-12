@@ -65,7 +65,14 @@ export const EXPANDED_LESSONS: Lesson[] = [
   pathId:
     lesson.pathId ||
     (lesson.category === 'School of Ministry 2026' ? 'som-2026' : 'consecrated-life'),
+  learnSections: (lesson.learnSections || []).map((sec, idx) => ({
+    ...sec,
+    momentTitle: sec.momentTitle || lesson.timestamps?.[idx]?.topic,
+  })),
 }));
+const EXPANDED_LESSON_BY_ID = new Map<string, Lesson>(
+  EXPANDED_LESSONS.map((lesson) => [lesson.id, lesson]),
+);
 export const BIBLE_TEACHINGS = bibleTeachingsJson as Record<string, BibleChapterTeaching>;
 export const BIBLE_TEACHINGS_MAP = bibleTeachingsMapJson as unknown as BibleTeachingsCompactMap;
 export const WELL_KNOWN_PASSAGES = wellKnownPassagesJson as WellKnownPassage[];
@@ -176,6 +183,7 @@ function buildFallbackMomentsForSermon(sermon: {
   scripture: string;
   summary: string;
   groupLabel: string;
+  lessonId?: string | null;
   startSeconds?: number;
 }): SermonMoment[] {
   const totalSec = parseDurationSeconds(sermon.duration);
@@ -187,18 +195,62 @@ function buildFallbackMomentsForSermon(sermon: {
     .slice(0, 3);
   const safeScriptures = scriptures.length > 0 ? scriptures : ['Romans 12:1-2', '2 Timothy 2:15'];
   const themes = inferThemes(`${sermon.title} ${sermon.summary} ${sermon.groupLabel}`);
+  const linkedLesson = sermon.lessonId ? EXPANDED_LESSON_BY_ID.get(sermon.lessonId) : undefined;
+  const isShortRecap = /highlight|recap/i.test(sermon.duration || '');
   const baseStart = sermon.startSeconds && sermon.startSeconds > 0 ? sermon.startSeconds : 180;
   const maxStart = Math.max(baseStart + 360, totalSec - 240);
+
+  if (linkedLesson && linkedLesson.timestamps && linkedLesson.timestamps.length > 0 && !isShortRecap) {
+    const lessonTs = [...linkedLesson.timestamps].sort((a, b) => a.seconds - b.seconds);
+    const maxLessonTs = Math.max(lessonTs[lessonTs.length - 1].seconds, baseStart + 180);
+    const kinds = ['Sermon outline', 'Quote', 'Teaching note', 'Sermon outline'];
+    const lessonRefs = linkedLesson.scriptures.map((s) => s.ref).filter(Boolean);
+    const momentRefs = lessonRefs.length > 0 ? lessonRefs.slice(0, 3) : safeScriptures;
+    let prevSec = -1;
+
+    return lessonTs.map((ts, idx) => {
+      let sec = ts.seconds;
+      if (idx === 0 && sermon.startSeconds && sermon.startSeconds > 0 && sec > totalSec - 180) {
+        sec = sermon.startSeconds;
+      } else if (sec > totalSec - 120 || sec < baseStart) {
+        const ratio =
+          lessonTs.length > 1 ? Math.max(0, Math.min(1, idx / (lessonTs.length - 1))) : 0;
+        sec = Math.round(
+          baseStart +
+            ratio *
+              Math.max(300, Math.min(totalSec - 180, maxLessonTs) - baseStart),
+        );
+      }
+      if (sec <= prevSec) sec = prevSec + 120;
+      prevSec = sec;
+
+      return {
+        id: `moment-${sermon.videoId}-auto-${idx + 1}`,
+        videoId: sermon.videoId,
+        seconds: sec,
+        clipEnd: sec + clipLen,
+        title: ts.topic,
+        summary: sermon.summary,
+        kind: kinds[idx % kinds.length],
+        scriptures: momentRefs,
+        themes,
+      };
+    });
+  }
+
+  const startAnchor = isShortRecap ? 90 : Math.min(baseStart, maxStart);
+  const endAnchor = isShortRecap ? 900 : maxStart;
   const points = [
-    Math.min(baseStart, maxStart),
-    Math.round(baseStart + (maxStart - baseStart) * 0.34),
-    Math.round(baseStart + (maxStart - baseStart) * 0.68),
+    startAnchor,
+    Math.round(startAnchor + (endAnchor - startAnchor) * 0.34),
+    Math.round(startAnchor + (endAnchor - startAnchor) * 0.68),
   ];
 
+  const lessonTopics = linkedLesson?.timestamps?.map((t) => t.topic) || [];
   const titles = [
-    `Foundational Thesis — ${sermon.title}`,
-    `Scriptural Anchor & Distinction (${safeScriptures[0]})`,
-    `Practical Alignment & Prayer Charge`,
+    lessonTopics[0] || `Foundational Thesis — ${sermon.title}`,
+    lessonTopics[1] || `Scriptural Anchor & Distinction (${safeScriptures[0]})`,
+    lessonTopics[2] || `Practical Alignment & Prayer Charge`,
   ];
   const kinds = ['Sermon outline', 'Quote', 'Teaching note'];
 
@@ -396,6 +448,7 @@ function buildAllSermons(): SermonEntry[] {
 
   for (const mod of SOM_MODULES) {
     if (!byVideo.has(mod.videoId)) {
+      const modLesson = mod.lessonId ? LESSON_MAP.get(mod.lessonId) : undefined;
       byVideo.set(mod.videoId, {
         id: mod.id,
         kind: 'Faculty Module',
@@ -409,7 +462,7 @@ function buildAllSermons(): SermonEntry[] {
         summary: mod.summary,
         groupLabel: 'School of Ministry 2026 · Faculty Module',
         pathId: 'som-2026',
-        startSeconds: 0,
+        startSeconds: mod.startSeconds ?? modLesson?.defaultStart ?? 0,
         momentsCount: 0,
       });
     }
@@ -418,6 +471,7 @@ function buildAllSermons(): SermonEntry[] {
   for (const day of SOM_DAYS) {
     for (const st of day.streams) {
       if (!byVideo.has(st.videoId)) {
+        const dayLesson = day.lessonId ? LESSON_MAP.get(day.lessonId) : undefined;
         byVideo.set(st.videoId, {
           id: `som-day-${day.day}-${st.videoId}`,
           kind: 'SOM 2026 Stream',
@@ -426,12 +480,17 @@ function buildAllSermons(): SermonEntry[] {
           title: `${day.title} — ${st.label}`,
           videoId: st.videoId,
           duration: st.duration,
-          scripture: '2 Timothy 2:15; Acts 6:4',
+          scripture:
+            day.keyScriptures.length > 0
+              ? day.keyScriptures.join('; ')
+              : '2 Timothy 2:15; Acts 6:4',
           lessonId: day.lessonId ?? null,
           summary: day.summary,
           groupLabel: `SOM 2026 · ${day.date}`,
           pathId: 'som-2026',
-          startSeconds: st.startSeconds ?? 0,
+          startSeconds:
+            st.startSeconds ??
+            (/highlight|recap/i.test(st.duration || '') ? 0 : dayLesson?.defaultStart ?? 0),
           momentsCount: 0,
         });
       }
@@ -440,7 +499,16 @@ function buildAllSermons(): SermonEntry[] {
 
   const list = [...byVideo.values()];
   for (const item of list) {
-    item.momentsCount = CURATED_MOMENTS_BY_VIDEO[item.videoId]?.length || 3;
+    const curated = CURATED_MOMENTS_BY_VIDEO[item.videoId];
+    if (curated) {
+      item.momentsCount = curated.length;
+    } else {
+      const lesson = item.lessonId ? EXPANDED_LESSON_BY_ID.get(item.lessonId) : undefined;
+      item.momentsCount =
+        lesson && lesson.timestamps.length > 0 && !/highlight|recap/i.test(item.duration || '')
+          ? lesson.timestamps.length
+          : 3;
+    }
   }
   return list;
 }

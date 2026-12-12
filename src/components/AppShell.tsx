@@ -33,7 +33,7 @@ interface AppShellProps {
   onOpenWatch: (
     videoId: string,
     seconds?: number,
-    origin?: { from?: 'ask' | 'bible' | 'explore'; threadId?: string },
+    origin?: { from?: 'ask' | 'bible' | 'explore' | 'som'; threadId?: string },
   ) => void;
   children: React.ReactNode;
 }

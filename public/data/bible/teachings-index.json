@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "hash": "16a0cc0e12",
+  "hash": "00a0bef429",
   "stats": {
     "books": 49,
-    "chapters": 238,
-    "distinctVerses": 775,
-    "passages": 922,
-    "rangePassages": 321,
+    "chapters": 242,
+    "distinctVerses": 784,
+    "passages": 958,
+    "rangePassages": 341,
     "wholeChapterPassages": 2,
     "byTeacher": {
       "Gideon Odoma": 197,
       "Arome Osayi": 342,
       "Ezekiel Oiganji": 62,
-      "Tolu Agboola": 51,
-      "Daniel Ogidi": 238,
-      "Tony George Audu": 32
+      "Tolu Agboola": 55,
+      "Daniel Ogidi": 275,
+      "Tony George Audu": 27
     },
     "bySource": {
       "curated": 71,
-      "moment": 384,
+      "moment": 420,
       "devotion": 7,
       "expanded-lesson": 116,
       "core-lesson": 341,
@@ -790,6 +790,30 @@
           ]
         },
         {
+          "id": "moment-moment-I0wM8bUA6Xk-01-leviticus-6-12-13",
+          "chapterId": "leviticus-6",
+          "verseStart": 12,
+          "verseEnd": 13,
+          "label": "6:12-13",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Law of the Perpetual Altar Fire (Leviticus 6:12-13)",
+          "summary": "Rev. Tony George Audu presses home the urgency of sustained spiritual fire as SOM approaches its commissioning climax.",
+          "videoId": "I0wM8bUA6Xk",
+          "startSeconds": 1080,
+          "clipEnd": 1135,
+          "lessonId": "som-day-11-fire-on-altar",
+          "pathId": "som-2026",
+          "themes": [
+            "Inner Chamber",
+            "Consecration",
+            "Pentecostal Fire",
+            "Prayer Altar Protocols"
+          ]
+        },
+        {
           "id": "moment-moment-RGSSl4iqWEs-01-leviticus-6-12-13",
           "chapterId": "leviticus-6",
           "verseStart": 12,
@@ -828,28 +852,6 @@
           "pathId": "life-of-prayer",
           "themes": [
             "Family Altars",
-            "Prayer Altar Protocols"
-          ]
-        },
-        {
-          "id": "moment-moment-yLB9J4_2324-01-leviticus-6-12-13",
-          "chapterId": "leviticus-6",
-          "verseStart": 12,
-          "verseEnd": 13,
-          "label": "6:12-13",
-          "sourceKind": "moment",
-          "sourceLabel": "Sermon Moment",
-          "teacher": "Tony George Audu",
-          "teacherFull": "Rev. Tony George Audu",
-          "title": "Day 11 Evening Session: Keeping Fire on the Altar",
-          "summary": "Rev. Tony George Audu presses home the urgency of sustained spiritual fire as SOM approaches its commissioning climax.",
-          "videoId": "yLB9J4_2324",
-          "startSeconds": 1080,
-          "clipEnd": 1135,
-          "lessonId": "som-day-11-fire-on-altar",
-          "pathId": "som-2026",
-          "themes": [
-            "Pentecostal Fire",
             "Prayer Altar Protocols"
           ]
         },
@@ -2256,6 +2258,28 @@
           ]
         },
         {
+          "id": "moment-moment-I0wM8bUA6Xk-03-psalms-92-10-10",
+          "chapterId": "psalms-92",
+          "verseStart": 10,
+          "verseEnd": 10,
+          "label": "92:10",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Anointed With Fresh Oil for Sustained Witness",
+          "summary": "Depending on daily communion with the Holy Spirit rather than living off yesterday’s conference momentum.",
+          "videoId": "I0wM8bUA6Xk",
+          "startSeconds": 14400,
+          "clipEnd": 14455,
+          "lessonId": "som-day-11-fire-on-altar",
+          "pathId": "som-2026",
+          "themes": [
+            "Anointing & Power",
+            "Endurance in Ministry"
+          ]
+        },
+        {
           "id": "moment-moment-39FUQnWufc0-04-psalms-92-10-10",
           "chapterId": "psalms-92",
           "verseStart": 10,
@@ -2274,28 +2298,6 @@
           "themes": [
             "Tarrying for Power",
             "Anointing & Power"
-          ]
-        },
-        {
-          "id": "moment-moment-yLB9J4_2324-03-psalms-92-10-10",
-          "chapterId": "psalms-92",
-          "verseStart": 10,
-          "verseEnd": 10,
-          "label": "92:10",
-          "sourceKind": "moment",
-          "sourceLabel": "Sermon Moment",
-          "teacher": "Tony George Audu",
-          "teacherFull": "Rev. Tony George Audu",
-          "title": "Fresh Oil for Expanded Assignments",
-          "summary": "Preparing vessels to bear heavier intercessory and pastoral responsibility without spiritual fatigue.",
-          "videoId": "yLB9J4_2324",
-          "startSeconds": 11400,
-          "clipEnd": 11455,
-          "lessonId": "som-day-11-fire-on-altar",
-          "pathId": "som-2026",
-          "themes": [
-            "Anointing & Power",
-            "Endurance in Ministry"
           ]
         },
         {
@@ -3269,6 +3271,33 @@
         }
       ]
     },
+    "isaiah-8": {
+      "summary": "Taught across 1 passage (Discernment · Bible Study Habits) by Daniel Ogidi.",
+      "passages": [
+        {
+          "id": "moment-moment-jYCs9P815Aw-04-isaiah-8-20-20",
+          "chapterId": "isaiah-8",
+          "verseStart": 20,
+          "verseEnd": 20,
+          "label": "8:20",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Senses Exercised to Discern Good and Evil (Hebrews 5:14)",
+          "summary": "Developing mature spiritual discrimination through steady obedience to Scripture rather than chasing sensational signs.",
+          "videoId": "jYCs9P815Aw",
+          "startSeconds": 22800,
+          "clipEnd": 22855,
+          "lessonId": "som-day-04-prophetic-discernment",
+          "pathId": "som-2026",
+          "themes": [
+            "Discernment",
+            "Bible Study Habits"
+          ]
+        }
+      ]
+    },
     "isaiah-26": {
       "summary": "Taught across 1 passage (Fear & Courage · Mind Renewal) by Gideon Odoma.",
       "passages": [
@@ -3544,7 +3573,7 @@
       ]
     },
     "isaiah-62": {
-      "summary": "Taught across 2 passages (Intercession · Vigilance in Prayer) by Ezekiel Oiganji & Tolu Agboola.",
+      "summary": "Taught across 3 passages (Intercession · Vigilance in Prayer · Corporate Prayer) by Ezekiel Oiganji & Tolu Agboola.",
       "passages": [
         {
           "id": "moment-moment-sSQHbsE7NRc-10-isaiah-62-6-7",
@@ -3566,6 +3595,28 @@
           "themes": [
             "Intercession",
             "Vigilance in Prayer"
+          ]
+        },
+        {
+          "id": "moment-moment-y4MWsHe5D9c-03-isaiah-62-6-7",
+          "chapterId": "isaiah-62",
+          "verseStart": 6,
+          "verseEnd": 7,
+          "label": "62:6-7",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Tolu Agboola",
+          "teacherFull": "Apostle Tolu Agboola",
+          "title": "Giving Heaven No Rest Until Zion Is Established (Isaiah 62:6-7)",
+          "summary": "Persistent covenant intercession aligned with God’s stated redemptive promises over cities and local assemblies.",
+          "videoId": "y4MWsHe5D9c",
+          "startSeconds": 18600,
+          "clipEnd": 18655,
+          "lessonId": "som-day-06-watchmen-intercession",
+          "pathId": "som-2026",
+          "themes": [
+            "Intercession",
+            "Corporate Prayer"
           ]
         },
         {
@@ -3809,8 +3860,30 @@
       ]
     },
     "ezekiel-3": {
-      "summary": "Taught across 1 passage by Tolu Agboola.",
+      "summary": "Taught across 2 passages (Intercession · Corporate Prayer) by Tolu Agboola.",
       "passages": [
+        {
+          "id": "moment-moment-y4MWsHe5D9c-01-ezekiel-3-17-17",
+          "chapterId": "ezekiel-3",
+          "verseStart": 17,
+          "verseEnd": 17,
+          "label": "3:17",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Tolu Agboola",
+          "teacherFull": "Apostle Tolu Agboola",
+          "title": "Set as a Watchman: Hearing From the Lord First (Ezekiel 3:17)",
+          "summary": "Watchmen speak out of prior watchfulness before the throne, bearing accountable care for the house of Israel.",
+          "videoId": "y4MWsHe5D9c",
+          "startSeconds": 1800,
+          "clipEnd": 1855,
+          "lessonId": "som-day-06-watchmen-intercession",
+          "pathId": "som-2026",
+          "themes": [
+            "Intercession",
+            "Corporate Prayer"
+          ]
+        },
         {
           "id": "expanded-som-day-06-watchmen-intercession-ezekiel-3-17-17-154",
           "chapterId": "ezekiel-3",
@@ -4359,7 +4432,7 @@
           "teacher": "Daniel Ogidi",
           "teacherFull": "Apostle Daniel Ogidi",
           "title": "Danger of the Anointed Ignorant Minister",
-          "summary": "An anointed minister who despises systematic study is dangerous—because unction amplifies influence even when interpretation drifts.",
+          "summary": "Why spiritual zeal or genuine gifting never excuses sloppy exegesis: rightly dividing the word of truth protects the pulpit from error.",
           "videoId": "3ydkKSYEU2g",
           "startSeconds": 3730,
           "clipEnd": 3785,
@@ -4368,7 +4441,8 @@
           "themes": [
             "Biblical Hermeneutics",
             "Accountability",
-            "Pulpit Stewardship"
+            "Pulpit Stewardship",
+            "Doctrinal Soundness"
           ]
         }
       ]
@@ -4663,6 +4737,28 @@
           "themes": [
             "Prophetic Posture",
             "Accountability"
+          ]
+        },
+        {
+          "id": "moment-moment-y4MWsHe5D9c-02-habakkuk-2-1-1",
+          "chapterId": "habakkuk-2",
+          "verseStart": 1,
+          "verseEnd": 1,
+          "label": "2:1",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Tolu Agboola",
+          "teacherFull": "Apostle Tolu Agboola",
+          "title": "Holding the Watchtower Until He Answers (Habakkuk 2:1)",
+          "summary": "Discipline of quiet waiting on the tower to discern divine perspective rather than reacting in fleshly anxiety.",
+          "videoId": "y4MWsHe5D9c",
+          "startSeconds": 9000,
+          "clipEnd": 9055,
+          "lessonId": "som-day-06-watchmen-intercession",
+          "pathId": "som-2026",
+          "themes": [
+            "Intercession",
+            "Inner Chamber"
           ]
         },
         {
@@ -5492,7 +5588,7 @@
       ]
     },
     "matthew-7": {
-      "summary": "Taught across 2 passages (Discernment) by Arome Osayi.",
+      "summary": "Taught across 3 passages (Discernment · Doctrinal Soundness) by Arome Osayi & Daniel Ogidi.",
       "passages": [
         {
           "id": "core-core-discernment-04-matthew-7-1-5-315",
@@ -5516,6 +5612,28 @@
           "pathId": "discernment",
           "themes": [
             "Discernment"
+          ]
+        },
+        {
+          "id": "moment-moment-jYCs9P815Aw-01-matthew-7-15-20",
+          "chapterId": "matthew-7",
+          "verseStart": 15,
+          "verseEnd": 20,
+          "label": "7:15-20",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Try the Spirits: Apostolic Testing Standard (1 John 4:1)",
+          "summary": "Establishing Scriptural Christology and fruit inspection as mandatory before receiving any spiritual utterance or ministry claim.",
+          "videoId": "jYCs9P815Aw",
+          "startSeconds": 1500,
+          "clipEnd": 1555,
+          "lessonId": "som-day-04-prophetic-discernment",
+          "pathId": "som-2026",
+          "themes": [
+            "Discernment",
+            "Doctrinal Soundness"
           ]
         },
         {
@@ -7912,6 +8030,28 @@
           ]
         },
         {
+          "id": "moment-moment-y4MWsHe5D9c-04-luke-18-1-8",
+          "chapterId": "luke-18",
+          "verseStart": 1,
+          "verseEnd": 8,
+          "label": "18:1-8",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Tolu Agboola",
+          "teacherFull": "Apostle Tolu Agboola",
+          "title": "Night Watch Endurance Without Fainting (Luke 18:1-8)",
+          "summary": "Sustaining regular watch hours with meekness and persevering faith until answers manifest.",
+          "videoId": "y4MWsHe5D9c",
+          "startSeconds": 27000,
+          "clipEnd": 27055,
+          "lessonId": "som-day-06-watchmen-intercession",
+          "pathId": "som-2026",
+          "themes": [
+            "Cycle of Prayer",
+            "Endurance in Ministry"
+          ]
+        },
+        {
           "id": "expanded-som-day-06-watchmen-intercession-luke-18-1-8-157",
           "chapterId": "luke-18",
           "verseStart": 1,
@@ -7956,7 +8096,7 @@
       ]
     },
     "luke-24": {
-      "summary": "Taught across 11 passages (Christological Lens · Exegesis & Context · Walking with God) by Gideon Odoma, Tony George Audu +1.",
+      "summary": "Taught across 12 passages (Christological Lens · Exegesis & Context · Walking with God) by Gideon Odoma, Daniel Ogidi +2.",
       "passages": [
         {
           "id": "moment-moment-cp9SZEJlEd0-03-luke-24-25-27",
@@ -7979,6 +8119,28 @@
             "Christological Lens",
             "Exegesis & Context",
             "Walking with God"
+          ]
+        },
+        {
+          "id": "moment-moment-ThiLzic_I0Q-04-luke-24-27-27",
+          "chapterId": "luke-24",
+          "verseStart": 27,
+          "verseEnd": 27,
+          "label": "24:27",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Context, Literary Genre & Covenant Continuity",
+          "summary": "Distinguishing historical narrative, wisdom poetry, epistle argument, and apocalyptic vision within the redemptive sweep of Christ.",
+          "videoId": "ThiLzic_I0Q",
+          "startSeconds": 6480,
+          "clipEnd": 6535,
+          "lessonId": "som-hermeneutics",
+          "pathId": "som-2026",
+          "themes": [
+            "Exegesis & Context",
+            "Christological Lens"
           ]
         },
         {
@@ -8041,6 +8203,28 @@
           "themes": [
             "Christological Lens",
             "Exegesis & Context"
+          ]
+        },
+        {
+          "id": "moment-moment-I0wM8bUA6Xk-03-luke-24-49-49",
+          "chapterId": "luke-24",
+          "verseStart": 49,
+          "verseEnd": 49,
+          "label": "24:49",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Anointed With Fresh Oil for Sustained Witness",
+          "summary": "Depending on daily communion with the Holy Spirit rather than living off yesterday’s conference momentum.",
+          "videoId": "I0wM8bUA6Xk",
+          "startSeconds": 14400,
+          "clipEnd": 14455,
+          "lessonId": "som-day-11-fire-on-altar",
+          "pathId": "som-2026",
+          "themes": [
+            "Anointing & Power",
+            "Endurance in Ministry"
           ]
         },
         {
@@ -8126,28 +8310,6 @@
           "themes": [
             "Pentecostal Fire",
             "Impartation"
-          ]
-        },
-        {
-          "id": "moment-moment-yLB9J4_2324-03-luke-24-49-49",
-          "chapterId": "luke-24",
-          "verseStart": 49,
-          "verseEnd": 49,
-          "label": "24:49",
-          "sourceKind": "moment",
-          "sourceLabel": "Sermon Moment",
-          "teacher": "Tony George Audu",
-          "teacherFull": "Rev. Tony George Audu",
-          "title": "Fresh Oil for Expanded Assignments",
-          "summary": "Preparing vessels to bear heavier intercessory and pastoral responsibility without spiritual fatigue.",
-          "videoId": "yLB9J4_2324",
-          "startSeconds": 11400,
-          "clipEnd": 11455,
-          "lessonId": "som-day-11-fire-on-altar",
-          "pathId": "som-2026",
-          "themes": [
-            "Anointing & Power",
-            "Endurance in Ministry"
           ]
         },
         {
@@ -8317,6 +8479,28 @@
             "Bible Study",
             "Bible Study Habits",
             "Walking with God"
+          ]
+        },
+        {
+          "id": "moment-moment-ThiLzic_I0Q-03-john-5-39-39",
+          "chapterId": "john-5",
+          "verseStart": 39,
+          "verseEnd": 39,
+          "label": "5:39",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "The Science & Art of Biblical Interpretation",
+          "summary": "How objective grammatical-historical rules pair with Spirit-illuminated reverence when interpreting Scripture faithfully.",
+          "videoId": "ThiLzic_I0Q",
+          "startSeconds": 5100,
+          "clipEnd": 5155,
+          "lessonId": "som-hermeneutics",
+          "pathId": "som-2026",
+          "themes": [
+            "Biblical Hermeneutics",
+            "Exegesis & Context"
           ]
         },
         {
@@ -9608,6 +9792,28 @@
           ]
         },
         {
+          "id": "moment-moment-NEp8qfDJoII-01-acts-2-42-42",
+          "chapterId": "acts-2",
+          "verseStart": 42,
+          "verseEnd": 42,
+          "label": "2:42",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Deepening Doctrinal Roots in the Apostles’ Doctrine (Acts 2:42)",
+          "summary": "Why early-church power rested on steadfast continuation in apostolic doctrine, fellowship, breaking of bread, and prayers rather than novelty.",
+          "videoId": "NEp8qfDJoII",
+          "startSeconds": 1200,
+          "clipEnd": 1255,
+          "lessonId": "som-day-03-apostolic-character",
+          "pathId": "som-2026",
+          "themes": [
+            "Doctrinal Soundness",
+            "Apostolic Blueprint"
+          ]
+        },
+        {
           "id": "moment-moment-kDjjL_ydUu8-04-acts-2-42-42",
           "chapterId": "acts-2",
           "verseStart": 42,
@@ -9699,7 +9905,7 @@
       ]
     },
     "acts-4": {
-      "summary": "Taught across 10 passages (The Power of Your Words · The Life of Prayer · Pentecostal Fire) by Arome Osayi, Gideon Odoma +1.",
+      "summary": "Taught across 10 passages (The Power of Your Words · The Life of Prayer · Pentecostal Fire) by Arome Osayi, Gideon Odoma +2.",
       "passages": [
         {
           "id": "core-core-power-of-words-05-acts-4-19-20-388",
@@ -9771,6 +9977,30 @@
           ]
         },
         {
+          "id": "moment-moment-I0wM8bUA6Xk-04-acts-4-31-31",
+          "chapterId": "acts-4",
+          "verseStart": 31,
+          "verseEnd": 31,
+          "label": "4:31",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "United Prayer That Shakes Ordinary Places (Acts 4:31)",
+          "summary": "Seeking fresh boldness to speak Christ’s word faithfully as Day 11 moves toward its evening session.",
+          "videoId": "I0wM8bUA6Xk",
+          "startSeconds": 21600,
+          "clipEnd": 21655,
+          "lessonId": "som-day-11-fire-on-altar",
+          "pathId": "som-2026",
+          "themes": [
+            "Corporate Prayer",
+            "Boldness",
+            "Impartation",
+            "Pentecostal Fire"
+          ]
+        },
+        {
           "id": "moment-moment-58-OzjjMaQA-04-acts-4-31-31",
           "chapterId": "acts-4",
           "verseStart": 31,
@@ -9789,28 +10019,6 @@
           "themes": [
             "Corporate Prayer",
             "Intercession"
-          ]
-        },
-        {
-          "id": "moment-moment-yLB9J4_2324-04-acts-4-31-31",
-          "chapterId": "acts-4",
-          "verseStart": 31,
-          "verseEnd": 31,
-          "label": "4:31",
-          "sourceKind": "moment",
-          "sourceLabel": "Sermon Moment",
-          "teacher": "Tony George Audu",
-          "teacherFull": "Rev. Tony George Audu",
-          "title": "Night Watch Prayer & Fire Impartation",
-          "summary": "Sustained evening ministry sealing fresh fire, courage, and endurance into delegates.",
-          "videoId": "yLB9J4_2324",
-          "startSeconds": 15900,
-          "clipEnd": 15955,
-          "lessonId": "som-day-11-fire-on-altar",
-          "pathId": "som-2026",
-          "themes": [
-            "Impartation",
-            "Pentecostal Fire"
           ]
         },
         {
@@ -10287,8 +10495,30 @@
       ]
     },
     "acts-17": {
-      "summary": "Taught across 4 passages (Bible Study Habits · Exegesis & Context · Discernment) by Gideon Odoma & Daniel Ogidi.",
+      "summary": "Taught across 5 passages (Exegesis & Context · Christological Lens · Bible Study Habits) by Daniel Ogidi & Gideon Odoma.",
       "passages": [
+        {
+          "id": "moment-moment-ThiLzic_I0Q-04-acts-17-11-11",
+          "chapterId": "acts-17",
+          "verseStart": 11,
+          "verseEnd": 11,
+          "label": "17:11",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Context, Literary Genre & Covenant Continuity",
+          "summary": "Distinguishing historical narrative, wisdom poetry, epistle argument, and apocalyptic vision within the redemptive sweep of Christ.",
+          "videoId": "ThiLzic_I0Q",
+          "startSeconds": 6480,
+          "clipEnd": 6535,
+          "lessonId": "som-hermeneutics",
+          "pathId": "som-2026",
+          "themes": [
+            "Exegesis & Context",
+            "Christological Lens"
+          ]
+        },
         {
           "id": "moment-moment-cp9SZEJlEd0-08-acts-17-11-11",
           "chapterId": "acts-17",
@@ -10497,7 +10727,7 @@
           "teacher": "Daniel Ogidi",
           "teacherFull": "Apostle Daniel Ogidi",
           "title": "Context, Literary Genre & Covenant Continuity",
-          "summary": "Honoring immediate paragraph flow, book-level structure, and distinct genres—poetry, narrative, epistle, and apocalyptic prophecy.",
+          "summary": "Examining Acts 19:20 across the Greek New Testament: Ephesus saw awakening only as the word of God grew mightily in accuracy and prevailed over superstition.",
           "videoId": "3ydkKSYEU2g",
           "startSeconds": 6480,
           "clipEnd": 6535,
@@ -10505,7 +10735,8 @@
           "pathId": "som-2026",
           "themes": [
             "Exegesis & Context",
-            "Biblical Hermeneutics"
+            "Biblical Hermeneutics",
+            "Greek Interlinear"
           ]
         },
         {
@@ -10570,7 +10801,7 @@
       ]
     },
     "acts-20": {
-      "summary": "Taught across 5 passages (Doctrinal Soundness · Exegesis & Context · Calling & Commissioning) by Daniel Ogidi.",
+      "summary": "Taught across 6 passages (Doctrinal Soundness · Exegesis & Context · Calling & Commissioning) by Daniel Ogidi.",
       "passages": [
         {
           "id": "moment-moment-3ydkKSYEU2g-09-acts-20-27-27",
@@ -10655,6 +10886,28 @@
           "themes": [
             "Guarding the Flock",
             "Endurance in Ministry"
+          ]
+        },
+        {
+          "id": "moment-moment-9k331eez8ig-01-acts-20-28-31",
+          "chapterId": "acts-20",
+          "verseStart": 28,
+          "verseEnd": 31,
+          "label": "20:28-31",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Feed the Church of God Purchased With His Own Blood (Acts 20:28)",
+          "summary": "Shepherds tend the flock out of reverence for the blood price Christ paid, watching first over themselves and then over every lamb.",
+          "videoId": "9k331eez8ig",
+          "startSeconds": 1500,
+          "clipEnd": 1555,
+          "lessonId": "som-day-09-guarding-flock",
+          "pathId": "som-2026",
+          "themes": [
+            "Guarding the Flock",
+            "Church Governance"
           ]
         },
         {
@@ -12353,6 +12606,28 @@
           ]
         },
         {
+          "id": "moment-moment-NEp8qfDJoII-04-romans-12-11-11",
+          "chapterId": "romans-12",
+          "verseStart": 11,
+          "verseEnd": 11,
+          "label": "12:11",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Sustaining Fervency Without Hollow Performance",
+          "summary": "Guarding inward life in Christ and steady prayerfulness beneath every public ministry assignment.",
+          "videoId": "NEp8qfDJoII",
+          "startSeconds": 24000,
+          "clipEnd": 24055,
+          "lessonId": "som-day-03-apostolic-character",
+          "pathId": "som-2026",
+          "themes": [
+            "Endurance in Ministry",
+            "Consecration"
+          ]
+        },
+        {
           "id": "moment-moment-l98r4sLXB90-02-romans-12-11-11",
           "chapterId": "romans-12",
           "verseStart": 11,
@@ -12610,6 +12885,28 @@
           "themes": [
             "Celebrity Culture",
             "Humility in Leadership"
+          ]
+        },
+        {
+          "id": "moment-moment-aim-I66sWNY-02-1-corinthians-3-5-11",
+          "chapterId": "1-corinthians-3",
+          "verseStart": 5,
+          "verseEnd": 11,
+          "label": "3:5-11",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Counseling Integrity, Confidentiality & Relational Guardrails",
+          "summary": "Refusing emotional manipulation, isolated private counseling, or spiritualized control over vulnerable members.",
+          "videoId": "aim-I66sWNY",
+          "startSeconds": 2400,
+          "clipEnd": 2455,
+          "lessonId": "som-ministerial-ethics",
+          "pathId": "som-2026",
+          "themes": [
+            "Counseling Boundaries",
+            "Accountability"
           ]
         },
         {
@@ -12893,8 +13190,30 @@
       ]
     },
     "1-corinthians-4": {
-      "summary": "Taught across 2 passages (Ministerial Ethics · Calling & Commissioning) by Daniel Ogidi.",
+      "summary": "Taught across 3 passages (Kingdom Stewardship · Blameless Character · Ministerial Ethics) by Daniel Ogidi.",
       "passages": [
+        {
+          "id": "moment-moment-AgPpjy1OQ6E-01-1-corinthians-4-1-2",
+          "chapterId": "1-corinthians-4",
+          "verseStart": 1,
+          "verseEnd": 2,
+          "label": "4:1-2",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Stewards of the Mysteries: Faithfulness Required (1 Cor 4:1-2)",
+          "summary": "Measuring ministerial success by quiet fidelity to entrusted truth and people rather than public applause.",
+          "videoId": "AgPpjy1OQ6E",
+          "startSeconds": 1200,
+          "clipEnd": 1255,
+          "lessonId": "som-day-07-covenant-stewardship",
+          "pathId": "som-2026",
+          "themes": [
+            "Kingdom Stewardship",
+            "Blameless Character"
+          ]
+        },
         {
           "id": "moment-moment-iMbw2PiD31A-12-1-corinthians-4-1-2",
           "chapterId": "1-corinthians-4",
@@ -13207,6 +13526,33 @@
         }
       ]
     },
+    "1-corinthians-11": {
+      "summary": "Taught across 1 passage (Accountability · Impartation) by Daniel Ogidi.",
+      "passages": [
+        {
+          "id": "moment-moment-qvWI6wDW4xo-03-1-corinthians-11-1-1",
+          "chapterId": "1-corinthians-11",
+          "verseStart": 1,
+          "verseEnd": 1,
+          "label": "11:1",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Honoring Spiritual Patterns Without Personality Worship",
+          "summary": "Distinguishing filial honor for spiritual fathers from unbiblical dependency or partisan celebrity loyalty.",
+          "videoId": "qvWI6wDW4xo",
+          "startSeconds": 15600,
+          "clipEnd": 15655,
+          "lessonId": "som-day-10-apostolic-alignment",
+          "pathId": "som-2026",
+          "themes": [
+            "Accountability",
+            "Impartation"
+          ]
+        }
+      ]
+    },
     "1-corinthians-12": {
       "summary": "Taught across 1 passage (Discernment) by Arome Osayi.",
       "passages": [
@@ -13266,7 +13612,7 @@
       ]
     },
     "1-corinthians-14": {
-      "summary": "Taught across 9 passages (The Life of Prayer · Praying in Tongues · Cycle of Prayer) by Arome Osayi, Gideon Odoma +1.",
+      "summary": "Taught across 10 passages (The Life of Prayer · Praying in Tongues · Cycle of Prayer) by Arome Osayi, Gideon Odoma +1.",
       "passages": [
         {
           "id": "core-core-life-of-prayer-02-1-corinthians-14-2-2-267",
@@ -13429,6 +13775,28 @@
           "themes": [
             "Prophetic Posture",
             "Accountability"
+          ]
+        },
+        {
+          "id": "moment-moment-jYCs9P815Aw-03-1-corinthians-14-29-33",
+          "chapterId": "1-corinthians-14",
+          "verseStart": 29,
+          "verseEnd": 33,
+          "label": "14:29-33",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Submitting Prophetic Utterance to Judgment (1 Cor 14:29)",
+          "summary": "Why healthy local church order subjects prophetic words to weighed discernment for edification, exhortation, and comfort.",
+          "videoId": "jYCs9P815Aw",
+          "startSeconds": 15000,
+          "clipEnd": 15055,
+          "lessonId": "som-day-04-prophetic-discernment",
+          "pathId": "som-2026",
+          "themes": [
+            "Church Governance",
+            "Discernment"
           ]
         },
         {
@@ -13670,8 +14038,30 @@
       ]
     },
     "2-corinthians-4": {
-      "summary": "Taught across 7 passages (Pulpit Stewardship · Blameless Character · Personal Deliverance) by Daniel Ogidi, Ezekiel Oiganji +2.",
+      "summary": "Taught across 8 passages (Kingdom Stewardship · Humility in Leadership · Pulpit Stewardship) by Daniel Ogidi, Ezekiel Oiganji +2.",
       "passages": [
+        {
+          "id": "moment-moment-AgPpjy1OQ6E-02-2-corinthians-4-1-16",
+          "chapterId": "2-corinthians-4",
+          "verseStart": 1,
+          "verseEnd": 16,
+          "label": "4:1-16",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Treasure in Earthen Vessels & Refusal of Craftiness (2 Cor 4:1-7)",
+          "summary": "Renouncing hidden dishonesty and handling the word of God openly so the excellency of power belongs plainly to God.",
+          "videoId": "AgPpjy1OQ6E",
+          "startSeconds": 7800,
+          "clipEnd": 7855,
+          "lessonId": "som-day-07-covenant-stewardship",
+          "pathId": "som-2026",
+          "themes": [
+            "Kingdom Stewardship",
+            "Humility in Leadership"
+          ]
+        },
         {
           "id": "expanded-som-day-07-covenant-stewardship-2-corinthians-4-1-16-159",
           "chapterId": "2-corinthians-4",
@@ -13901,8 +14291,30 @@
       ]
     },
     "2-corinthians-8": {
-      "summary": "Taught across 2 passages (Accountability · Church Governance · Ministerial Ethics) by Daniel Ogidi.",
+      "summary": "Taught across 3 passages (Kingdom Stewardship · Accountability · Church Governance) by Daniel Ogidi.",
       "passages": [
+        {
+          "id": "moment-moment-aim-I66sWNY-04-2-corinthians-8-20-21",
+          "chapterId": "2-corinthians-8",
+          "verseStart": 20,
+          "verseEnd": 21,
+          "label": "8:20-21",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Financial Transparency & Finishing Blameless",
+          "summary": "Establishing plural oversight and clean auditing habits in both local assemblies and itinerant ministry.",
+          "videoId": "aim-I66sWNY",
+          "startSeconds": 4800,
+          "clipEnd": 4855,
+          "lessonId": "som-ministerial-ethics",
+          "pathId": "som-2026",
+          "themes": [
+            "Kingdom Stewardship",
+            "Accountability"
+          ]
+        },
         {
           "id": "moment-moment-iMbw2PiD31A-08-2-corinthians-8-21-21",
           "chapterId": "2-corinthians-8",
@@ -15029,7 +15441,7 @@
       ]
     },
     "galatians-6": {
-      "summary": "Taught across 3 passages (Guarding the Flock · Church Governance · Mastery over the Flesh) by Daniel Ogidi & Arome Osayi.",
+      "summary": "Taught across 4 passages (Guarding the Flock · Church Governance · Endurance in Ministry) by Daniel Ogidi & Arome Osayi.",
       "passages": [
         {
           "id": "moment-moment-iMbw2PiD31A-11-galatians-6-1-2",
@@ -15051,6 +15463,28 @@
           "themes": [
             "Guarding the Flock",
             "Church Governance"
+          ]
+        },
+        {
+          "id": "moment-moment-AgPpjy1OQ6E-04-galatians-6-9-9",
+          "chapterId": "galatians-6",
+          "verseStart": 9,
+          "verseEnd": 9,
+          "label": "6:9",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Reaping in Due Season If We Faint Not (Galatians 6:9)",
+          "summary": "Anchoring long-term obedience in the faithfulness of the Lord of harvest during dry or unnoticed seasons.",
+          "videoId": "AgPpjy1OQ6E",
+          "startSeconds": 25200,
+          "clipEnd": 25255,
+          "lessonId": "som-day-07-covenant-stewardship",
+          "pathId": "som-2026",
+          "themes": [
+            "Endurance in Ministry",
+            "Faith & Obedience"
           ]
         },
         {
@@ -15361,7 +15795,7 @@
           "teacher": "Tony George Audu",
           "teacherFull": "Rev. Tony George Audu",
           "title": "Day 10 Evening Worship & Prophetic Alignment",
-          "summary": "Rev. Tony George Audu opens the Day 10 evening convocation ushering ministers into fresh alignment with heaven’s agenda.",
+          "summary": "Aligning local works with the foundational blueprint in Christ Jesus the chief cornerstone rather than isolated individualism.",
           "videoId": "FapH1pEqRUc",
           "startSeconds": 900,
           "clipEnd": 955,
@@ -15369,7 +15803,8 @@
           "pathId": "som-2026",
           "themes": [
             "Alignment with Heaven",
-            "Impartation"
+            "Impartation",
+            "Apostolic Blueprint"
           ]
         },
         {
@@ -15438,7 +15873,7 @@
       ]
     },
     "ephesians-4": {
-      "summary": "Taught across 13 passages (The Life of Prayer · Apostolic Blueprint · Behold the Man) by Arome Osayi, Gideon Odoma +2.",
+      "summary": "Taught across 14 passages (The Life of Prayer · Apostolic Blueprint · Behold the Man) by Arome Osayi, Gideon Odoma +2.",
       "passages": [
         {
           "id": "core-core-life-of-prayer-03-ephesians-4-3-3-277",
@@ -15483,6 +15918,28 @@
           "themes": [
             "Apostolic Blueprint",
             "Behold the Man"
+          ]
+        },
+        {
+          "id": "moment-moment-9k331eez8ig-04-ephesians-4-11-16",
+          "chapterId": "ephesians-4",
+          "verseStart": 11,
+          "verseEnd": 16,
+          "label": "4:11-16",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Building Healthy, Doctrinally Unified Teaching Teams",
+          "summary": "Aligning co-laborers around shared Christocentric doctrine and loving accountability to protect assembly health.",
+          "videoId": "9k331eez8ig",
+          "startSeconds": 25800,
+          "clipEnd": 25855,
+          "lessonId": "som-day-09-guarding-flock",
+          "pathId": "som-2026",
+          "themes": [
+            "Guarding the Flock",
+            "Church Governance"
           ]
         },
         {
@@ -17147,7 +17604,7 @@
       ]
     },
     "1-thessalonians-5": {
-      "summary": "Taught across 6 passages (Workplace Presence · Cycle of Prayer · Alignment with Heaven) by Daniel Ogidi, Gideon Odoma +1.",
+      "summary": "Taught across 7 passages (Workplace Presence · Cycle of Prayer · Alignment with Heaven) by Daniel Ogidi, Gideon Odoma +1.",
       "passages": [
         {
           "id": "moment-moment-jd5eEUoym20-03-1-thessalonians-5-17-17",
@@ -17235,6 +17692,28 @@
           "pathId": "life-of-prayer",
           "themes": [
             "The Life of Prayer"
+          ]
+        },
+        {
+          "id": "moment-moment-jYCs9P815Aw-02-1-thessalonians-5-19-21",
+          "chapterId": "1-thessalonians-5",
+          "verseStart": 19,
+          "verseEnd": 21,
+          "label": "5:19-21",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Prove All Things Without Despising Prophecy",
+          "summary": "Holding the balance of 1 Thessalonians 5:19-21: welcoming authentic Spirit ministry while testing every word against written Scripture.",
+          "videoId": "jYCs9P815Aw",
+          "startSeconds": 7500,
+          "clipEnd": 7555,
+          "lessonId": "som-day-04-prophetic-discernment",
+          "pathId": "som-2026",
+          "themes": [
+            "Discernment",
+            "Hearing God"
           ]
         },
         {
@@ -17335,7 +17814,7 @@
           ]
         },
         {
-          "id": "moment-moment-iMbw2PiD31A-01-1-timothy-3-1-7",
+          "id": "moment-moment-aim-I66sWNY-01-1-timothy-3-1-7",
           "chapterId": "1-timothy-3",
           "verseStart": 1,
           "verseEnd": 7,
@@ -17344,17 +17823,18 @@
           "sourceLabel": "Sermon Moment",
           "teacher": "Daniel Ogidi",
           "teacherFull": "Apostle Daniel Ogidi",
-          "title": "Why Ministerial Ethics Protects the Anointing",
+          "title": "Clinical & Medical Referral Boundaries in Pastoral Care",
           "summary": "Knowing when to refer a hurting believer for clinical or medical care is not unbelief—it is pastoral integrity and reverence for human life.",
-          "videoId": "iMbw2PiD31A",
-          "startSeconds": 480,
-          "clipEnd": 535,
+          "videoId": "aim-I66sWNY",
+          "startSeconds": 1200,
+          "clipEnd": 1255,
           "lessonId": "som-ministerial-ethics",
           "pathId": "som-2026",
           "themes": [
+            "Clinical Referral Boundaries",
+            "Church Governance",
             "Ministerial Ethics",
-            "Blameless Character",
-            "Clinical Referral Boundaries"
+            "Blameless Character"
           ]
         },
         {
@@ -17637,7 +18117,7 @@
       ]
     },
     "1-timothy-4": {
-      "summary": "Taught across 6 passages (Mastery over the Flesh · Impartation · Consecration) by Arome Osayi, Daniel Ogidi +1.",
+      "summary": "Taught across 8 passages (Mastery over the Flesh · Character vs Charisma · Holiness & Purity) by Arome Osayi, Daniel Ogidi +1.",
       "passages": [
         {
           "id": "core-core-mastery-over-flesh-02-1-timothy-4-4-5-511",
@@ -17661,6 +18141,28 @@
           "pathId": "mastery-over-flesh",
           "themes": [
             "Mastery over the Flesh"
+          ]
+        },
+        {
+          "id": "moment-moment-NEp8qfDJoII-03-1-timothy-4-12-16",
+          "chapterId": "1-timothy-4",
+          "verseStart": 12,
+          "verseEnd": 16,
+          "label": "4:12-16",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Take Heed Unto Thyself and Unto the Doctrine",
+          "summary": "Holding both personal holiness and faithful teaching together so private character never contradicts public confession.",
+          "videoId": "NEp8qfDJoII",
+          "startSeconds": 16200,
+          "clipEnd": 16255,
+          "lessonId": "som-day-03-apostolic-character",
+          "pathId": "som-2026",
+          "themes": [
+            "Character vs Charisma",
+            "Holiness & Purity"
           ]
         },
         {
@@ -17692,7 +18194,7 @@
           "teacher": "Tony George Audu",
           "teacherFull": "Rev. Tony George Audu",
           "title": "Impartation Without Compromise",
-          "summary": "Why spiritual impartation demands clean vessels and continued obedience long after hands are laid.",
+          "summary": "Distinguishing filial honor for spiritual fathers from unbiblical dependency or partisan celebrity loyalty.",
           "videoId": "FapH1pEqRUc",
           "startSeconds": 9300,
           "clipEnd": 9355,
@@ -17700,7 +18202,8 @@
           "pathId": "som-2026",
           "themes": [
             "Impartation",
-            "Consecration"
+            "Consecration",
+            "Accountability"
           ]
         },
         {
@@ -17720,6 +18223,28 @@
           "clipEnd": 9355,
           "lessonId": "som-day-10-apostolic-alignment",
           "pathId": "som-2026"
+        },
+        {
+          "id": "moment-moment-NEp8qfDJoII-04-1-timothy-4-15-15",
+          "chapterId": "1-timothy-4",
+          "verseStart": 15,
+          "verseEnd": 15,
+          "label": "4:15",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Sustaining Fervency Without Hollow Performance",
+          "summary": "Guarding inward life in Christ and steady prayerfulness beneath every public ministry assignment.",
+          "videoId": "NEp8qfDJoII",
+          "startSeconds": 24000,
+          "clipEnd": 24055,
+          "lessonId": "som-day-03-apostolic-character",
+          "pathId": "som-2026",
+          "themes": [
+            "Endurance in Ministry",
+            "Consecration"
+          ]
         },
         {
           "id": "moment-moment-3ydkKSYEU2g-01-1-timothy-4-16-16",
@@ -17763,6 +18288,33 @@
           "themes": [
             "Ministerial Ethics",
             "Blameless Character"
+          ]
+        }
+      ]
+    },
+    "1-timothy-5": {
+      "summary": "Taught across 1 passage (Counseling Boundaries · Accountability) by Daniel Ogidi.",
+      "passages": [
+        {
+          "id": "moment-moment-aim-I66sWNY-02-1-timothy-5-1-2",
+          "chapterId": "1-timothy-5",
+          "verseStart": 1,
+          "verseEnd": 2,
+          "label": "5:1-2",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Counseling Integrity, Confidentiality & Relational Guardrails",
+          "summary": "Refusing emotional manipulation, isolated private counseling, or spiritualized control over vulnerable members.",
+          "videoId": "aim-I66sWNY",
+          "startSeconds": 2400,
+          "clipEnd": 2455,
+          "lessonId": "som-ministerial-ethics",
+          "pathId": "som-2026",
+          "themes": [
+            "Counseling Boundaries",
+            "Accountability"
           ]
         }
       ]
@@ -17827,7 +18379,7 @@
           "teacher": "Tony George Audu",
           "teacherFull": "Rev. Tony George Audu",
           "title": "Evening Impartation & Ministry Activation",
-          "summary": "Corporate prayer and ministry session stirring dormant gifts and deepening ministerial boldness.",
+          "summary": "Stirring up ministerial grace with disciplined sobriety ahead of the Evening Impartation session.",
           "videoId": "FapH1pEqRUc",
           "startSeconds": 12900,
           "clipEnd": 12955,
@@ -18015,6 +18567,28 @@
           "pathId": "power-of-words",
           "themes": [
             "The Power of Your Words"
+          ]
+        },
+        {
+          "id": "moment-moment-NEp8qfDJoII-01-2-timothy-1-13-14",
+          "chapterId": "2-timothy-1",
+          "verseStart": 13,
+          "verseEnd": 14,
+          "label": "1:13-14",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Deepening Doctrinal Roots in the Apostles’ Doctrine (Acts 2:42)",
+          "summary": "Why early-church power rested on steadfast continuation in apostolic doctrine, fellowship, breaking of bread, and prayers rather than novelty.",
+          "videoId": "NEp8qfDJoII",
+          "startSeconds": 1200,
+          "clipEnd": 1255,
+          "lessonId": "som-day-03-apostolic-character",
+          "pathId": "som-2026",
+          "themes": [
+            "Doctrinal Soundness",
+            "Apostolic Blueprint"
           ]
         },
         {
@@ -18208,6 +18782,28 @@
           "pathId": "som-2026"
         },
         {
+          "id": "moment-moment-AgPpjy1OQ6E-03-2-timothy-2-3-6",
+          "chapterId": "2-timothy-2",
+          "verseStart": 3,
+          "verseEnd": 6,
+          "label": "2:3-6",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Enduring Hardness as Good Soldiers & Husbandmen",
+          "summary": "Embracing unseen toil, lawful discipline, and patient labor according to 2 Timothy 2:3-6.",
+          "videoId": "AgPpjy1OQ6E",
+          "startSeconds": 16800,
+          "clipEnd": 16855,
+          "lessonId": "som-day-07-covenant-stewardship",
+          "pathId": "som-2026",
+          "themes": [
+            "Endurance in Ministry",
+            "Adamic Rank"
+          ]
+        },
+        {
           "id": "expanded-som-day-07-covenant-stewardship-2-timothy-2-3-6-160",
           "chapterId": "2-timothy-2",
           "verseStart": 3,
@@ -18308,7 +18904,7 @@
           "teacher": "Daniel Ogidi",
           "teacherFull": "Apostle Daniel Ogidi",
           "title": "Why Every Minister Needs Hermeneutical Discipline",
-          "summary": "Hermeneutics is a science governed by objective linguistic and contextual rules, and an art requiring Spirit-led skill in faithful application.",
+          "summary": "Examining Acts 19:20 across the Greek New Testament: Ephesus saw awakening only as the word of God grew mightily in accuracy and prevailed over superstition.",
           "videoId": "3ydkKSYEU2g",
           "startSeconds": 900,
           "clipEnd": 955,
@@ -18319,7 +18915,8 @@
             "Doctrinal Soundness",
             "Acts 6:4 Order",
             "Exegesis & Context",
-            "Bible Study Habits"
+            "Bible Study Habits",
+            "Greek Interlinear"
           ]
         },
         {
@@ -18757,6 +19354,28 @@
           "pathId": "the-strong-man"
         },
         {
+          "id": "moment-moment-aim-I66sWNY-03-2-timothy-2-24-25",
+          "chapterId": "2-timothy-2",
+          "verseStart": 24,
+          "verseEnd": 25,
+          "label": "2:24-25",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Pulpit Stewardship & Sacred Restraint",
+          "summary": "Keeping the sacred desk free from ego, sarcasm, score-settling, and unverified stories.",
+          "videoId": "aim-I66sWNY",
+          "startSeconds": 3600,
+          "clipEnd": 3655,
+          "lessonId": "som-ministerial-ethics",
+          "pathId": "som-2026",
+          "themes": [
+            "Blameless Character",
+            "Idle Words"
+          ]
+        },
+        {
           "id": "moment-moment-UKZ1gGTjgUU-04-2-timothy-2-24-25",
           "chapterId": "2-timothy-2",
           "verseStart": 24,
@@ -18799,7 +19418,7 @@
       ]
     },
     "2-timothy-3": {
-      "summary": "Taught across 3 passages (Product-Based Christianity · Cross & Self-Denial · Bible Study Habits) by Tolu Agboola & Gideon Odoma.",
+      "summary": "Taught across 4 passages (Product-Based Christianity · Cross & Self-Denial · Biblical Hermeneutics) by Tolu Agboola, Daniel Ogidi +1.",
       "passages": [
         {
           "id": "moment-moment-jx_OeSdhcGI-06-2-timothy-3-12-12",
@@ -18821,6 +19440,28 @@
           "themes": [
             "Product-Based Christianity",
             "Cross & Self-Denial"
+          ]
+        },
+        {
+          "id": "moment-moment-ThiLzic_I0Q-03-2-timothy-3-16-17",
+          "chapterId": "2-timothy-3",
+          "verseStart": 16,
+          "verseEnd": 17,
+          "label": "3:16-17",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "The Science & Art of Biblical Interpretation",
+          "summary": "How objective grammatical-historical rules pair with Spirit-illuminated reverence when interpreting Scripture faithfully.",
+          "videoId": "ThiLzic_I0Q",
+          "startSeconds": 5100,
+          "clipEnd": 5155,
+          "lessonId": "som-hermeneutics",
+          "pathId": "som-2026",
+          "themes": [
+            "Biblical Hermeneutics",
+            "Exegesis & Context"
           ]
         },
         {
@@ -18867,7 +19508,7 @@
       ]
     },
     "2-timothy-4": {
-      "summary": "Taught across 7 passages (Calling & Commissioning · Impartation · Pulpit Stewardship) by Tony George Audu, Daniel Ogidi +1.",
+      "summary": "Taught across 8 passages (Calling & Commissioning · Impartation · Pulpit Stewardship) by Tony George Audu, Daniel Ogidi +1.",
       "passages": [
         {
           "id": "moment-moment-HiSN6lkirCk-01-2-timothy-4-1-5",
@@ -18929,6 +19570,28 @@
           "themes": [
             "Pulpit Stewardship",
             "Biblical Hermeneutics"
+          ]
+        },
+        {
+          "id": "moment-moment-9k331eez8ig-03-2-timothy-4-2-4",
+          "chapterId": "2-timothy-4",
+          "verseStart": 2,
+          "verseEnd": 4,
+          "label": "4:2-4",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Guardrails Against Itching-Ears Teaching (2 Tim 4:2-4)",
+          "summary": "Preaching the word in season and out of season without tailoring biblical truth for cultural applause.",
+          "videoId": "9k331eez8ig",
+          "startSeconds": 17400,
+          "clipEnd": 17455,
+          "lessonId": "som-day-09-guarding-flock",
+          "pathId": "som-2026",
+          "themes": [
+            "Cultural Compromise",
+            "Doctrinal Soundness"
           ]
         },
         {
@@ -19018,8 +19681,30 @@
       ]
     },
     "titus-1": {
-      "summary": "Taught across 1 passage by Daniel Ogidi.",
+      "summary": "Taught across 2 passages (Doctrinal Soundness · Guarding the Flock) by Daniel Ogidi.",
       "passages": [
+        {
+          "id": "moment-moment-9k331eez8ig-02-titus-1-9-9",
+          "chapterId": "titus-1",
+          "verseStart": 9,
+          "verseEnd": 9,
+          "label": "1:9",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Holding Fast the Faithful Word to Convince Gainsayers",
+          "summary": "Elders nurture healthy congregations through whole-counsel exposition and gracious refutation of destructive teaching.",
+          "videoId": "9k331eez8ig",
+          "startSeconds": 8400,
+          "clipEnd": 8455,
+          "lessonId": "som-day-09-guarding-flock",
+          "pathId": "som-2026",
+          "themes": [
+            "Doctrinal Soundness",
+            "Guarding the Flock"
+          ]
+        },
         {
           "id": "expanded-som-day-09-guarding-flock-titus-1-9-9-163",
           "chapterId": "titus-1",
@@ -19041,7 +19726,7 @@
       ]
     },
     "titus-2": {
-      "summary": "Taught across 3 passages (Pulpit Stewardship · Blameless Character · Mastery over the Flesh) by Daniel Ogidi & Arome Osayi.",
+      "summary": "Taught across 4 passages (Pulpit Stewardship · Blameless Character · Character vs Charisma) by Daniel Ogidi & Arome Osayi.",
       "passages": [
         {
           "id": "moment-moment-iMbw2PiD31A-07-titus-2-7-8",
@@ -19063,6 +19748,28 @@
           "themes": [
             "Pulpit Stewardship",
             "Blameless Character"
+          ]
+        },
+        {
+          "id": "moment-moment-NEp8qfDJoII-02-titus-2-7-8",
+          "chapterId": "titus-2",
+          "verseStart": 7,
+          "verseEnd": 8,
+          "label": "2:7-8",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Gravity, Sincerity & Uncorruptness in Sound Teaching",
+          "summary": "Paul’s charge in Titus 2:7-8 uniting incorrupt doctrine with visible gravity and personal pattern of good works.",
+          "videoId": "NEp8qfDJoII",
+          "startSeconds": 7200,
+          "clipEnd": 7255,
+          "lessonId": "som-day-03-apostolic-character",
+          "pathId": "som-2026",
+          "themes": [
+            "Blameless Character",
+            "Character vs Charisma"
           ]
         },
         {
@@ -19297,8 +20004,30 @@
       ]
     },
     "hebrews-5": {
-      "summary": "Taught across 4 passages (Discernment · Faith & Obedience) by Daniel Ogidi & Arome Osayi.",
+      "summary": "Taught across 5 passages (Discernment · Bible Study Habits · Faith & Obedience) by Daniel Ogidi & Arome Osayi.",
       "passages": [
+        {
+          "id": "moment-moment-jYCs9P815Aw-04-hebrews-5-14-14",
+          "chapterId": "hebrews-5",
+          "verseStart": 14,
+          "verseEnd": 14,
+          "label": "5:14",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Senses Exercised to Discern Good and Evil (Hebrews 5:14)",
+          "summary": "Developing mature spiritual discrimination through steady obedience to Scripture rather than chasing sensational signs.",
+          "videoId": "jYCs9P815Aw",
+          "startSeconds": 22800,
+          "clipEnd": 22855,
+          "lessonId": "som-day-04-prophetic-discernment",
+          "pathId": "som-2026",
+          "themes": [
+            "Discernment",
+            "Bible Study Habits"
+          ]
+        },
         {
           "id": "moment-moment-qfidaD8ta5s-10-hebrews-5-14-14",
           "chapterId": "hebrews-5",
@@ -19925,8 +20654,30 @@
       ]
     },
     "james-3": {
-      "summary": "Taught across 6 passages (Pulpit Stewardship · Doctrinal Soundness · Ministerial Ethics) by Daniel Ogidi & Arome Osayi.",
+      "summary": "Taught across 7 passages (Blameless Character · Idle Words · Pulpit Stewardship) by Daniel Ogidi & Arome Osayi.",
       "passages": [
+        {
+          "id": "moment-moment-aim-I66sWNY-03-james-3-1-1",
+          "chapterId": "james-3",
+          "verseStart": 1,
+          "verseEnd": 1,
+          "label": "3:1",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Pulpit Stewardship & Sacred Restraint",
+          "summary": "Keeping the sacred desk free from ego, sarcasm, score-settling, and unverified stories.",
+          "videoId": "aim-I66sWNY",
+          "startSeconds": 3600,
+          "clipEnd": 3655,
+          "lessonId": "som-ministerial-ethics",
+          "pathId": "som-2026",
+          "themes": [
+            "Blameless Character",
+            "Idle Words"
+          ]
+        },
         {
           "id": "expanded-som-ministerial-ethics-james-3-1-1-114",
           "chapterId": "james-3",
@@ -20127,6 +20878,33 @@
           "clipEnd": 535,
           "lessonId": "som-personal-deliverance",
           "pathId": "som-2026"
+        }
+      ]
+    },
+    "james-5": {
+      "summary": "Taught across 1 passage (Clinical Referral Boundaries · Church Governance) by Daniel Ogidi.",
+      "passages": [
+        {
+          "id": "moment-moment-aim-I66sWNY-01-james-5-14-16",
+          "chapterId": "james-5",
+          "verseStart": 14,
+          "verseEnd": 16,
+          "label": "5:14-16",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Clinical & Medical Referral Boundaries in Pastoral Care",
+          "summary": "Wisdom for collaborating with qualified physicians and licensed counselors while maintaining clear spiritual accountability.",
+          "videoId": "aim-I66sWNY",
+          "startSeconds": 1200,
+          "clipEnd": 1255,
+          "lessonId": "som-ministerial-ethics",
+          "pathId": "som-2026",
+          "themes": [
+            "Clinical Referral Boundaries",
+            "Church Governance"
+          ]
         }
       ]
     },
@@ -20433,7 +21211,7 @@
           "pathId": "som-2026"
         },
         {
-          "id": "moment-moment-iMbw2PiD31A-05-1-peter-5-2-4",
+          "id": "moment-moment-aim-I66sWNY-04-1-peter-5-2-4",
           "chapterId": "1-peter-5",
           "verseStart": 2,
           "verseEnd": 4,
@@ -20442,14 +21220,16 @@
           "sourceLabel": "Sermon Moment",
           "teacher": "Daniel Ogidi",
           "teacherFull": "Apostle Daniel Ogidi",
-          "title": "Refusing Emotional Dependency & Spiritual Manipulation",
+          "title": "Financial Transparency & Finishing Blameless",
           "summary": "How godly counselors point hurting believers toward Christ and healthy community rather than cultivating unhealthy loyalty to a human leader.",
-          "videoId": "iMbw2PiD31A",
-          "startSeconds": 2940,
-          "clipEnd": 2995,
+          "videoId": "aim-I66sWNY",
+          "startSeconds": 4800,
+          "clipEnd": 4855,
           "lessonId": "som-ministerial-ethics",
           "pathId": "som-2026",
           "themes": [
+            "Kingdom Stewardship",
+            "Accountability",
             "Counseling Boundaries",
             "Humility in Leadership"
           ]
@@ -20908,8 +21688,30 @@
       ]
     },
     "1-john-4": {
-      "summary": "Taught across 6 passages (Discernment · Faith & Obedience · Rank, Law & Warfare) by Daniel Ogidi & Arome Osayi.",
+      "summary": "Taught across 7 passages (Discernment · Doctrinal Soundness · Faith & Obedience) by Daniel Ogidi & Arome Osayi.",
       "passages": [
+        {
+          "id": "moment-moment-jYCs9P815Aw-01-1-john-4-1-1",
+          "chapterId": "1-john-4",
+          "verseStart": 1,
+          "verseEnd": 1,
+          "label": "4:1",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Try the Spirits: Apostolic Testing Standard (1 John 4:1)",
+          "summary": "Establishing Scriptural Christology and fruit inspection as mandatory before receiving any spiritual utterance or ministry claim.",
+          "videoId": "jYCs9P815Aw",
+          "startSeconds": 1500,
+          "clipEnd": 1555,
+          "lessonId": "som-day-04-prophetic-discernment",
+          "pathId": "som-2026",
+          "themes": [
+            "Discernment",
+            "Doctrinal Soundness"
+          ]
+        },
         {
           "id": "moment-moment-qfidaD8ta5s-10-1-john-4-1-1",
           "chapterId": "1-john-4",
@@ -21104,8 +21906,30 @@
       ]
     },
     "jude-1": {
-      "summary": "Taught across 6 passages (Apologetics · Doctrinal Soundness · Blameless Character) by Daniel Ogidi, Gideon Odoma +1.",
+      "summary": "Taught across 7 passages (Guarding the Flock · Church Governance · Apologetics) by Daniel Ogidi, Gideon Odoma +1.",
       "passages": [
+        {
+          "id": "moment-moment-9k331eez8ig-04-jude-1-3-3",
+          "chapterId": "jude-1",
+          "verseStart": 3,
+          "verseEnd": 3,
+          "label": "1:3",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Building Healthy, Doctrinally Unified Teaching Teams",
+          "summary": "Aligning co-laborers around shared Christocentric doctrine and loving accountability to protect assembly health.",
+          "videoId": "9k331eez8ig",
+          "startSeconds": 25800,
+          "clipEnd": 25855,
+          "lessonId": "som-day-09-guarding-flock",
+          "pathId": "som-2026",
+          "themes": [
+            "Guarding the Flock",
+            "Church Governance"
+          ]
+        },
         {
           "id": "moment-moment-UKZ1gGTjgUU-01-jude-1-3-3",
           "chapterId": "jude-1",
@@ -21407,6 +22231,29 @@
           ]
         },
         {
+          "id": "moment-moment-I0wM8bUA6Xk-02-revelation-2-4-5",
+          "chapterId": "revelation-2",
+          "verseStart": 4,
+          "verseEnd": 5,
+          "label": "2:4-5",
+          "sourceKind": "moment",
+          "sourceLabel": "Sermon Moment",
+          "teacher": "Daniel Ogidi",
+          "teacherFull": "Apostle Daniel Ogidi",
+          "title": "Guarding First Love Amid Heavy Ministry (Rev 2:4-5)",
+          "summary": "Preventing busy service from cooling bridal devotion: remembering, repenting quickly, and doing first works.",
+          "videoId": "I0wM8bUA6Xk",
+          "startSeconds": 6600,
+          "clipEnd": 6655,
+          "lessonId": "som-day-11-fire-on-altar",
+          "pathId": "som-2026",
+          "themes": [
+            "First Love",
+            "Holiness & Purity",
+            "Revival & Intensity"
+          ]
+        },
+        {
           "id": "moment-moment-jx_OeSdhcGI-11-revelation-2-4-5",
           "chapterId": "revelation-2",
           "verseStart": 4,
@@ -21426,28 +22273,6 @@
           "themes": [
             "First Love",
             "Consecration"
-          ]
-        },
-        {
-          "id": "moment-moment-yLB9J4_2324-02-revelation-2-4-5",
-          "chapterId": "revelation-2",
-          "verseStart": 4,
-          "verseEnd": 5,
-          "label": "2:4-5",
-          "sourceKind": "moment",
-          "sourceLabel": "Sermon Moment",
-          "teacher": "Tony George Audu",
-          "teacherFull": "Rev. Tony George Audu",
-          "title": "Guarding Spiritual Hunger When Crowds Disperse",
-          "summary": "How ministers maintain private passion and sharp Word devotion once convocation excitement fades.",
-          "videoId": "yLB9J4_2324",
-          "startSeconds": 5700,
-          "clipEnd": 5755,
-          "lessonId": "som-day-11-fire-on-altar",
-          "pathId": "som-2026",
-          "themes": [
-            "First Love",
-            "Revival & Intensity"
           ]
         },
         {

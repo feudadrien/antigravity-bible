@@ -313,7 +313,7 @@ const AppContent: React.FC = () => {
   const handleOpenWatch = (
     videoId: string,
     t?: number,
-    origin?: { from?: 'ask' | 'bible' | 'explore'; threadId?: string },
+    origin?: { from?: 'ask' | 'bible' | 'explore' | 'som'; threadId?: string },
   ) => {
     setDockedVideo(null);
     navigate({
@@ -421,8 +421,19 @@ const AppContent: React.FC = () => {
                 onOpenPlans={(tab) => navigate({ name: 'plans', tab })}
                 onOpenScripture={(ref) => setScriptureModalRef(ref)}
                 onAskPrompt={handleAskPrompt}
-                onDockVideo={(vid) => setDockedVideo(vid)}
-                onOpenWatch={handleOpenWatch}
+                onDockVideo={(vid) =>
+                  setDockedVideo({
+                    ...vid,
+                    from: route.pathId === 'som-2026' ? 'som' : vid.from,
+                  })
+                }
+                onOpenWatch={(vid, sec) =>
+                  handleOpenWatch(
+                    vid,
+                    sec,
+                    route.pathId === 'som-2026' ? { from: 'som' } : undefined,
+                  )
+                }
                 onOpenCertificate={(cert) => setCertificateModal(cert)}
               />
             )}
@@ -430,7 +441,7 @@ const AppContent: React.FC = () => {
             {route.name === 'som' && (
               <SchoolOfMinistryView
                 initialDayNum={route.dayNum}
-                onOpenWatch={handleOpenWatch}
+                onOpenWatch={(vid, sec) => handleOpenWatch(vid, sec, { from: 'som' })}
                 onOpenLesson={(pathId, lessonId) =>
                   navigate({ name: 'lesson', pathId, lessonId, step: 'learn' })
                 }
@@ -488,7 +499,9 @@ const AppContent: React.FC = () => {
                 initialSeconds={route.t}
                 originFrom={route.from}
                 onBackOrigin={() => {
-                  if (route.from === 'ask') {
+                  if (route.from === 'som') {
+                    navigate({ name: 'som' });
+                  } else if (route.from === 'ask') {
                     navigate({
                       name: 'ask',
                       threadId: route.threadId || state.activeChatId || undefined,

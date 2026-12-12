@@ -81,14 +81,16 @@ export const LessonView: React.FC<LessonViewProps> = ({
     : LEARNING_PATHS.find((p) => p.id === (pathId || lesson.pathId));
   const isCompleted = state.completedLessons.includes(lesson.id);
 
-  // Reading-first default: collapse inline video embeds on SOM lessons (expand on demand)
+  // Reading-first default: collapse inline video embeds on SOM lessons (expand & play in 1 click on demand)
   const [showAllClips, setShowAllClips] = useState<boolean>(!isSomLesson);
   const [expandedClips, setExpandedClips] = useState<Record<number, boolean>>({});
+  const [autoplayClips, setAutoplayClips] = useState<Record<number, boolean>>({});
   const [mobileSyllabusOpen, setMobileSyllabusOpen] = useState<boolean>(false);
 
   useEffect(() => {
     setShowAllClips(!isSomLesson);
     setExpandedClips({});
+    setAutoplayClips({});
     setMobileSyllabusOpen(false);
   }, [lesson.id, isSomLesson]);
 
@@ -456,7 +458,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
               type="button"
               className="link-btn"
               style={{ fontSize: 12.5 }}
-              onClick={() => onOpenWatch(lesson.companionVideo!.videoId)}
+              onClick={() => onOpenWatch(lesson.companionVideo!.videoId, lesson.defaultStart || undefined)}
             >
               Companion Message: {lesson.companionVideo.title} ›
             </button>
@@ -520,10 +522,19 @@ export const LessonView: React.FC<LessonViewProps> = ({
                       className="btn secondary sm"
                       data-testid="lesson-toggle-clips-btn"
                       aria-pressed={showAllClips}
-                      onClick={() => setShowAllClips((prev) => !prev)}
+                      onClick={() =>
+                        setShowAllClips((prev) => {
+                          const next = !prev;
+                          if (!next) {
+                            setExpandedClips({});
+                            setAutoplayClips({});
+                          }
+                          return next;
+                        })
+                      }
                     >
                       <Play size={12} aria-hidden="true" />
-                      <span>{showAllClips ? 'Hide video clips' : 'Show video clips'}</span>
+                      <span>{showAllClips ? 'Hide video clips' : 'Show all clips'}</span>
                     </button>
                   )}
                   {audio && (
@@ -563,11 +574,65 @@ export const LessonView: React.FC<LessonViewProps> = ({
               <p style={{ fontSize: 15.5, marginTop: 6 }}>{lesson.keyIdea}</p>
             </div>
 
+            {isSomLesson && lesson.timestamps.length > 0 && (
+              <div
+                className="card som-timestamps-strip"
+                data-testid="lesson-timestamps-strip"
+                role="region"
+                aria-label="Preselected Video Timestamps"
+              >
+                <div className="som-timestamps-head">
+                  <span className="eyebrow" style={{ color: 'var(--gold)' }}>
+                    Preselected Video Timestamps ({lesson.timestamps.length} clips)
+                  </span>
+                  <span className="mono" style={{ fontSize: 11.5, color: 'var(--muted)' }}>
+                    1-tap jump to exact teaching moment
+                  </span>
+                </div>
+                <div className="som-timestamps-row">
+                  {lesson.timestamps.map((ts, tIdx) => (
+                    <button
+                      key={`${ts.seconds}-${tIdx}`}
+                      type="button"
+                      className="chip som-ts-chip"
+                      data-testid={`lesson-ts-chip-${tIdx}`}
+                      onClick={() => {
+                        if (activePlayerMode === 'top') {
+                          playSegment(ts.seconds, ts.clipEnd, ts.topic || lesson.title);
+                        } else {
+                          setExpandedClips((prev) => ({ ...prev, [tIdx]: true }));
+                          setAutoplayClips((prev) => ({ ...prev, [tIdx]: true }));
+                        }
+                        if (typeof document !== 'undefined') {
+                          const targetEl = document.getElementById(`lesson-sec-${tIdx}`);
+                          if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+                            targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                          }
+                        }
+                      }}
+                    >
+                      <Play size={11} aria-hidden="true" />
+                      <span className="mono" style={{ fontWeight: 600 }}>
+                        {formatSeconds(ts.seconds)}
+                      </span>
+                      <span className="som-ts-topic">{ts.topic}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {lesson.learnSections.map((sec, idx) => {
               const clipVisible = showAllClips || Boolean(expandedClips[idx]);
+              const clipTitle =
+                sec.momentTitle || lesson.timestamps[idx]?.topic || 'Watch source clip';
+              const clipRange = `${formatSeconds(sec.seconds)}${
+                sec.clipEnd ? `–${formatSeconds(sec.clipEnd)}` : ''
+              }`;
               return (
                 <section
                   key={idx}
+                  id={`lesson-sec-${idx}`}
                   className={`learn-section spoken-block ${activeSectionKey === `sec-${idx}` ? 'spoken-block--active' : ''}`}
                   data-section-key={`sec-${idx}`}
                 >
@@ -598,29 +663,37 @@ export const LessonView: React.FC<LessonViewProps> = ({
                       className="btn secondary sm lesson-clip-pill"
                       data-testid={`lesson-clip-toggle-${idx}`}
                       aria-expanded={false}
-                      onClick={() =>
+                      aria-label={`Watch source clip at ${clipRange}: ${clipTitle}`}
+                      onClick={() => {
                         setExpandedClips((prev) => ({
                           ...prev,
                           [idx]: true,
-                        }))
-                      }
+                        }));
+                        setAutoplayClips((prev) => ({
+                          ...prev,
+                          [idx]: true,
+                        }));
+                      }}
                     >
                       <Play size={12} aria-hidden="true" />
-                      <span>
-                        Watch source clip · {formatSeconds(sec.seconds)}
-                        {sec.momentTitle ? ` — ${sec.momentTitle}` : ''}
+                      <span className="mono som-clip-pill-time">{clipRange}</span>
+                      <span className="som-clip-pill-sep" aria-hidden="true">
+                        ·
                       </span>
+                      <span className="som-clip-pill-title">{clipTitle}</span>
                     </button>
                   ) : (
                     <div>
                       <VideoPlayer
+                        key={`${lesson.id}-${idx}`}
                         videoId={lesson.videoId}
                         startSeconds={sec.seconds}
                         clipEnd={sec.clipEnd}
+                        initiallyExpanded={Boolean(autoplayClips[idx])}
                         title={`${sec.companionTitle || lesson.title} (${sec.companionTeacher || lesson.teacherFull})`}
                         posterLabel={
-                          sec.momentTitle
-                            ? `Watch moment (${formatSeconds(sec.seconds)}): ${sec.momentTitle}`
+                          sec.momentTitle || lesson.timestamps[idx]?.topic
+                            ? `Watch moment (${formatSeconds(sec.seconds)}): ${sec.momentTitle || lesson.timestamps[idx]?.topic}`
                             : `Play teaching moment at ${formatSeconds(sec.seconds)}`
                         }
                         onDockToTop={() =>
@@ -640,12 +713,16 @@ export const LessonView: React.FC<LessonViewProps> = ({
                           type="button"
                           className="link-btn"
                           style={{ fontSize: 12.5, marginTop: 4 }}
-                          onClick={() =>
+                          onClick={() => {
                             setExpandedClips((prev) => ({
                               ...prev,
                               [idx]: false,
-                            }))
-                          }
+                            }));
+                            setAutoplayClips((prev) => ({
+                              ...prev,
+                              [idx]: false,
+                            }));
+                          }}
                         >
                           Hide source clip
                         </button>

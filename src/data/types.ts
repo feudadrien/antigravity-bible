@@ -168,6 +168,7 @@ export interface SomModule {
   title: string;
   videoId: string;
   duration: string;
+  startSeconds?: number;
   readMinutes: number;
   scripture: string;
   lessonId: string;
@@ -517,7 +518,7 @@ export interface ActiveVideoState {
   lessonId?: string | null;
   autoplay?: boolean;
   loop?: boolean;
-  from?: 'ask' | 'bible' | 'explore';
+  from?: 'ask' | 'bible' | 'explore' | 'som';
   threadId?: string;
 }
 

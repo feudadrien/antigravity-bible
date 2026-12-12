@@ -74,4 +74,27 @@ describe('History API Router', () => {
     });
     expect(serializeRoute(parsed)).toBe('/watch/qfidaD8ta5s?t=830&from=ask&thread=chat-42');
   });
+
+  it('round-trips from=som and explicit t=0 while keeping Watch from=som under SOM tab', () => {
+    const somWatch = parseRoute('/watch/x9wEFMq9hCc', '?t=1200&from=som');
+    expect(somWatch).toEqual({
+      name: 'watch',
+      videoId: 'x9wEFMq9hCc',
+      t: 1200,
+      from: 'som',
+      threadId: undefined,
+    });
+    expect(getActiveNavTab(somWatch)).toBe('som');
+    expect(serializeRoute(somWatch)).toBe('/watch/x9wEFMq9hCc?t=1200&from=som');
+
+    const explicitZero = parseRoute('/watch/x9wEFMq9hCc', '?t=0&from=som');
+    expect(explicitZero).toEqual({
+      name: 'watch',
+      videoId: 'x9wEFMq9hCc',
+      t: 0,
+      from: 'som',
+      threadId: undefined,
+    });
+    expect(serializeRoute(explicitZero)).toBe('/watch/x9wEFMq9hCc?t=0&from=som');
+  });
 });

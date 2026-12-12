@@ -81,6 +81,7 @@ interface VideoPlayerProps {
   initiallyExpanded?: boolean;
   showAbLoop?: boolean;
   onTimeUpdate?: (seconds: number) => void;
+  onResetToStart?: () => void;
   onDockToTop?: () => void;
   onOpenWatch?: () => void;
 }
@@ -94,6 +95,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   initiallyExpanded = false,
   showAbLoop = false,
   onTimeUpdate,
+  onResetToStart,
   onDockToTop,
   onOpenWatch,
 }) => {
@@ -108,7 +110,28 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const [reloadNonce, setReloadNonce] = useState(0);
   const [currentTime, setCurrentTime] = useState(startSeconds);
   const playerRef = useRef<YTPlayerInstance | null>(null);
+  const playerReadyRef = useRef(false);
+  const pendingSeekRef = useRef<number | null>(null);
+  const initialMountStartRef = useRef(startSeconds);
+  const lastAppliedStartRef = useRef(startSeconds);
+  const prevExpandedRef = useRef(initiallyExpanded);
+  const prevVideoIdRef = useRef(videoId);
+  const prevReloadRef = useRef(reloadNonce);
   const frameId = useId().replace(/:/g, '_');
+
+  // Lock iframe initial ?start= per (videoId, expand-open, reloadNonce) so clicking Key Moments
+  // uses smooth playerRef.seekTo() without tearing down and reloading the iframe.
+  if (
+    prevVideoIdRef.current !== videoId ||
+    prevReloadRef.current !== reloadNonce ||
+    (!prevExpandedRef.current && expanded)
+  ) {
+    initialMountStartRef.current = startSeconds;
+    lastAppliedStartRef.current = startSeconds;
+    prevVideoIdRef.current = videoId;
+    prevReloadRef.current = reloadNonce;
+  }
+  prevExpandedRef.current = expanded;
 
   const callbacksRef = useRef({
     onTimeUpdate,
@@ -142,12 +165,27 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   useEffect(() => {
     setCurrentTime(startSeconds);
     setEmbedUnavailable(false);
-    if (playerRef.current && expanded) {
-      try {
-        playerRef.current.seekTo(startSeconds, true);
-        playerRef.current.playVideo();
-      } catch {
-        // ignore seek errors before player ready
+    if (!expanded) {
+      initialMountStartRef.current = startSeconds;
+      lastAppliedStartRef.current = startSeconds;
+      return;
+    }
+    if (lastAppliedStartRef.current !== startSeconds) {
+      lastAppliedStartRef.current = startSeconds;
+      if (playerRef.current && playerReadyRef.current) {
+        try {
+          playerRef.current.seekTo(startSeconds, true);
+          playerRef.current.playVideo();
+          return;
+        } catch {
+          // ignore seek errors
+        }
+      } else if (playerRef.current) {
+        pendingSeekRef.current = startSeconds;
+      } else {
+        // YT IFrame API not attached yet: remount iframe directly at requested ?start=
+        initialMountStartRef.current = startSeconds;
+        setReloadNonce((n) => n + 1);
       }
     }
   }, [startSeconds, videoId, expanded]);
@@ -156,6 +194,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     if (!expanded) return;
     let cancelled = false;
     let pollTimer: number | null = null;
+    playerReadyRef.current = false;
 
     loadYouTubeIframeApi().then((YT) => {
       if (cancelled || !YT?.Player) return;
@@ -164,6 +203,22 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       try {
         playerRef.current = new YT.Player(frameId, {
           events: {
+            onReady: (ev) => {
+              if (cancelled) return;
+              playerReadyRef.current = true;
+              const target = pendingSeekRef.current ?? callbacksRef.current.startSeconds;
+              pendingSeekRef.current = null;
+              if (target > 0) {
+                try {
+                  const now = ev.target.getCurrentTime?.() ?? 0;
+                  if (Math.abs(now - target) > 3) {
+                    ev.target.seekTo(target, true);
+                  }
+                } catch {
+                  // ignore initial seek failure
+                }
+              }
+            },
             onError: () => {
               if (!cancelled) setEmbedUnavailable(true);
             },
@@ -204,6 +259,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
     return () => {
       cancelled = true;
+      playerReadyRef.current = false;
+      pendingSeekRef.current = null;
       if (pollTimer !== null) window.clearInterval(pollTimer);
       try {
         playerRef.current?.destroy?.();
@@ -216,8 +273,9 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
   const originParam =
     typeof window !== 'undefined' ? `&origin=${encodeURIComponent(window.location.origin)}` : '';
-  const endParam = clipEnd && clipEnd > startSeconds && !showAbLoop ? `&end=${Math.floor(clipEnd)}` : '';
-  const embedUrl = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?start=${Math.max(0, Math.floor(startSeconds))}${endParam}&autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1${originParam}`;
+  const mountStart = Math.max(0, Math.floor(initialMountStartRef.current));
+  const endParam = clipEnd && clipEnd > mountStart && !showAbLoop ? `&end=${Math.floor(clipEnd)}` : '';
+  const embedUrl = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?start=${mountStart}${endParam}&autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1${originParam}`;
   const externalUrl = buildYoutubeWatchUrl(videoId, currentTime || startSeconds);
 
   if (!expanded) {
@@ -284,11 +342,23 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
       <div className="cp-bar">
         <div className="cp-actions">
+          {(startSeconds > 0 || (clipEnd && clipEnd > startSeconds)) && (
+            <span
+              className="pill-badge mono"
+              data-testid="video-player-timestamp-badge"
+              title="Preselected teaching timestamp"
+            >
+              {clipEnd && clipEnd > startSeconds && !showAbLoop
+                ? `${formatSeconds(startSeconds)}–${formatSeconds(clipEnd)}`
+                : `Start @ ${formatSeconds(startSeconds)}`}
+            </span>
+          )}
+
           <button
             type="button"
             className="btn secondary sm"
             onClick={() => {
-              if (playerRef.current) {
+              if (playerRef.current && playerReadyRef.current) {
                 try {
                   playerRef.current.seekTo(startSeconds, true);
                   playerRef.current.playVideo();
@@ -302,6 +372,17 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           >
             <RotateCcw size={13} /> Watch again
           </button>
+
+          {showAbLoop && startSeconds > 0 && onResetToStart && (
+            <button
+              type="button"
+              className="btn secondary sm"
+              data-testid="video-start-zero-btn"
+              onClick={onResetToStart}
+            >
+              Start from 0:00
+            </button>
+          )}
 
           <button
             type="button"
