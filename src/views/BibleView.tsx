@@ -7,6 +7,9 @@ import {
   ChevronRight,
   ChevronUp,
   Compass,
+  GraduationCap,
+  Image as ImageIcon,
+  Languages,
   Headphones,
   MapPin,
   MessageSquare,
@@ -14,7 +17,7 @@ import {
   Play,
   RotateCcw,
   Search,
-  Settings,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Type,
@@ -858,6 +861,33 @@ export const BibleView: React.FC<BibleViewProps> = ({
   const pickerSelectedBook = pickerBookSlug ? BOOK_BY_SLUG.get(pickerBookSlug) : null;
 
   const derivationRootCode = strongsEntry?.derivation?.match(/\b([GH]\d{1,5})\b/)?.[1];
+
+  const overlayToggles = [
+    {
+      key: 'teachings',
+      label: "Apostles' Teachings",
+      short: 'Teachings',
+      on: state.showTeachings,
+      Icon: GraduationCap,
+      toggle: () => setBiblePreferences({ showTeachings: !state.showTeachings }),
+    },
+    {
+      key: 'visuals',
+      label: 'Study visuals',
+      short: 'Visuals',
+      on: state.showStudyVisuals,
+      Icon: ImageIcon,
+      toggle: () => setBiblePreferences({ showStudyVisuals: !state.showStudyVisuals }),
+    },
+    {
+      key: 'word-study',
+      label: 'Word study',
+      short: 'Word study',
+      on: state.showWordStudy,
+      Icon: Languages,
+      toggle: () => setBiblePreferences({ showWordStudy: !state.showWordStudy }),
+    },
+  ];
 
   const inspectorBody = (
     <div className="card" style={{ padding: 18 }}>
@@ -1710,7 +1740,30 @@ export const BibleView: React.FC<BibleViewProps> = ({
       ) : (
         /* WORD STUDY (STRONG'S LEXICON) */
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {loadingStrongs ? (
+          <button
+            type="button"
+            id="bb-word-study-panel-toggle"
+            data-testid="bb-word-study-panel-toggle"
+            className={`bb-overlay-toggle bb-overlay-toggle--row ${state.showWordStudy ? 'is-on' : ''}`}
+            aria-pressed={state.showWordStudy}
+            aria-label={`Word study links in verses: ${state.showWordStudy ? 'On' : 'Off'}`}
+            onClick={() => setBiblePreferences({ showWordStudy: !state.showWordStudy })}
+          >
+            <Languages size={14} aria-hidden="true" />
+            <span className="bb-overlay-toggle-text">
+              Word study links in verses · {state.showWordStudy ? 'On' : 'Off'}
+            </span>
+            <span className="bb-overlay-switch" aria-hidden="true">
+              <span className="bb-overlay-switch-knob" />
+            </span>
+          </button>
+          {!state.showWordStudy && !strongsEntry && (
+            <p style={{ color: 'var(--muted)', fontSize: 14, margin: 0 }}>
+              Word study is off. Turn it on to tap dotted-underlined KJV words for their Greek or
+              Hebrew roots.
+            </p>
+          )}
+          {!state.showWordStudy && !strongsEntry ? null : loadingStrongs ? (
             <p style={{ color: 'var(--muted)' }}>Loading Strong&apos;s {selectedStrongs}…</p>
           ) : strongsError ? (
             <div role="alert" style={{ color: 'var(--bad)', fontSize: 13.5 }}>
@@ -1915,7 +1968,7 @@ export const BibleView: React.FC<BibleViewProps> = ({
           </button>
 
           {audio && (
-            <div className="chip-row" style={{ gap: 4 }}>
+            <div className="chip-row bb-audio-controls">
               <button
                 type="button"
                 className={`btn secondary sm bb-listen-btn ${isAudioPlayingHere ? 'is-playing' : ''}`}
@@ -1942,12 +1995,15 @@ export const BibleView: React.FC<BibleViewProps> = ({
               </button>
               <button
                 type="button"
-                className="icon-btn"
+                id="bible-audio-settings-btn"
+                className="btn secondary sm audio-settings-entry-btn"
+                data-testid="bible-audio-settings-btn"
                 aria-label="Audio Studio settings"
                 title="Audio Studio settings (Voice cast, Music, Speed)"
                 onClick={() => audio.setDrawerOpen(true)}
               >
-                <Settings size={15} aria-hidden="true" />
+                <SlidersHorizontal size={14} aria-hidden="true" />
+                <span>Audio</span>
               </button>
             </div>
           )}
@@ -2069,6 +2125,37 @@ export const BibleView: React.FC<BibleViewProps> = ({
               </div>
             )}
           </div>
+        </div>
+
+        {/* Always-visible Study Overlay toggles (1 tap ON/OFF on phones and desktop) */}
+        <div
+          className="bb-overlay-strip"
+          role="group"
+          aria-label="Study overlays"
+          data-testid="bb-overlay-strip"
+        >
+          <span className="bb-overlay-strip-label eyebrow" aria-hidden="true">
+            Overlays
+          </span>
+          {overlayToggles.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              id={`bb-overlay-toggle-${t.key}`}
+              data-testid={`bb-overlay-toggle-${t.key}`}
+              className={`bb-overlay-toggle ${t.on ? 'is-on' : ''}`}
+              aria-pressed={t.on}
+              aria-label={`${t.label}: ${t.on ? 'On' : 'Off'}`}
+              title={`${t.on ? 'Hide' : 'Show'} ${t.label.toLowerCase()}`}
+              onClick={t.toggle}
+            >
+              <t.Icon size={14} aria-hidden="true" />
+              <span className="bb-overlay-toggle-text">{t.short}</span>
+              <span className="bb-overlay-switch" aria-hidden="true">
+                <span className="bb-overlay-switch-knob" />
+              </span>
+            </button>
+          ))}
         </div>
       </div>
 
@@ -2294,7 +2381,7 @@ export const BibleView: React.FC<BibleViewProps> = ({
         >
           <BookOpen size={15} aria-hidden="true" />
           <span>
-            Study {bookMeta.name} {safeChapter}:{activeVerseNum}
+            Study {safeChapter}:{activeVerseNum}
           </span>
         </button>
       )}
@@ -2312,15 +2399,10 @@ export const BibleView: React.FC<BibleViewProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label={`Study inspector for ${bookMeta.name} ${safeChapter}:${activeVerseNum}`}
+            data-testid="bb-mobile-sheet"
           >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: 10,
-              }}
-            >
+            <div className="bb-mobile-sheet-handle" aria-hidden="true" />
+            <div className="bb-mobile-sheet-head">
               <span className="eyebrow">
                 Study Inspector · {bookMeta.name} {safeChapter}:{activeVerseNum}
               </span>
@@ -2333,7 +2415,7 @@ export const BibleView: React.FC<BibleViewProps> = ({
                 <X size={16} aria-hidden="true" />
               </button>
             </div>
-            {inspectorBody}
+            <div className="bb-mobile-sheet-body">{inspectorBody}</div>
           </div>
         </div>
       )}

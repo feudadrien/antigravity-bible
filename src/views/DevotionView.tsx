@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, CheckCircle2, Headphones, MessageSquare, Pause, Settings, Volume2 } from 'lucide-react';
+import { BookOpen, CheckCircle2, Headphones, MessageSquare, Pause, SlidersHorizontal, Volume2 } from 'lucide-react';
 import { DEVOTIONS, buildYoutubeWatchUrl, getLessonById } from '../data';
 import { parseScriptureRef } from '../data/bibleLoader';
 import type { ActiveVideoState } from '../data/types';
@@ -130,7 +130,7 @@ export const DevotionView: React.FC<DevotionViewProps> = ({
       >
         <h1 style={{ fontSize: 'clamp(30px, 4vw, 40px)', margin: 0 }}>{devotion.title}</h1>
         {audio && (
-          <div className="chip-row" style={{ gap: 6 }}>
+          <div className="chip-row" style={{ gap: 8 }}>
             <button
               type="button"
               className={`btn sm bb-listen-btn ${isThisDevotionPlaying ? 'is-playing' : ''}`}
@@ -163,12 +163,14 @@ export const DevotionView: React.FC<DevotionViewProps> = ({
             </button>
             <button
               type="button"
-              className="icon-btn"
+              className="btn secondary sm audio-settings-entry-btn"
+              data-testid="devotion-audio-settings-btn"
               aria-label="Open Audio Studio settings"
               title="Audio Studio settings (Voice cast, Music, Speed)"
               onClick={() => audio.setDrawerOpen(true)}
             >
-              <Settings size={15} aria-hidden="true" />
+              <SlidersHorizontal size={14} aria-hidden="true" />
+              <span>Audio</span>
             </button>
           </div>
         )}
@@ -283,7 +285,7 @@ export const DevotionView: React.FC<DevotionViewProps> = ({
           href={buildYoutubeWatchUrl(devotion.clip.videoId, devotion.clip.startSeconds)}
           target="_blank"
           rel="noopener noreferrer"
-          className="mono"
+          className="mono devotion-watch-link"
           style={{ fontSize: 12.5 }}
         >
           ▶ Watch full moment on YouTube

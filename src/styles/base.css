@@ -11,6 +11,13 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Guard against accidental horizontal scroll on phones. `clip` (unlike
+   `hidden`) does not create a scroll container, so sticky headers still work. */
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   background: var(--ground);
@@ -19,6 +26,7 @@ body {
   font-size: 15px;
   line-height: 1.55;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 h1,

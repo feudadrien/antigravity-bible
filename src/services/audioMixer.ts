@@ -237,6 +237,7 @@ export class BibleAudioStudioMixer {
 
     if (!this.ctx) {
       this.ctx = new AudioCtx();
+      this.bindContextLifecycle(this.ctx);
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = 1;
       this.masterGain.connect(this.ctx.destination);
@@ -489,6 +490,7 @@ export class BibleAudioStudioMixer {
     buffer: AudioBuffer,
     playbackRate: number,
     onEnded: () => void,
+    onInterrupted?: () => void,
   ): { stop: () => void; setRate: (rate: number) => void } {
     this.stopActiveVoiceBuffer();
     const ctx = this.ensureContext();
@@ -503,16 +505,25 @@ export class BibleAudioStudioMixer {
 
     const src = ctx.createBufferSource();
     src.buffer = buffer;
-    src.playbackRate.value = Math.max(0.5, Math.min(2, playbackRate));
+    let currentRate = Math.max(0.5, Math.min(2, playbackRate));
+    src.playbackRate.value = currentRate;
     src.connect(this.voiceComp);
     this.activeVoiceBufferSource = src;
     this.setSpeechActive(true);
 
     let finished = false;
     let started = false;
+    let watchdog: number | null = null;
+    let lastCtxTime = 0;
+    let progressedSeconds = 0;
+    let stalledTicks = 0;
+    let interruptReported = false;
+
     const finish = (fireCallback: boolean) => {
       if (finished) return;
       finished = true;
+      if (watchdog != null) window.clearInterval(watchdog);
+      watchdog = null;
       if (this.activeVoiceBufferSource === src) {
         this.activeVoiceBufferSource = null;
       }
@@ -525,22 +536,54 @@ export class BibleAudioStudioMixer {
       if (fireCallback) onEnded();
     };
 
+    const startNow = () => {
+      if (finished || started || this.activeVoiceBufferSource !== src) return;
+      try {
+        started = true;
+        lastCtxTime = ctx.currentTime;
+        src.start(ctx.currentTime);
+      } catch {
+        finish(true);
+      }
+    };
+
     src.onended = () => finish(true);
 
     const state = ctx.state as AudioContextState | 'interrupted';
     if (state === 'suspended' || state === 'interrupted') {
-      void this.resumeContextIfNeeded(ctx).then(() => {
-        if (finished || this.activeVoiceBufferSource !== src) return;
-        try {
-          started = true;
-          src.start(ctx.currentTime);
-        } catch {
+      void this.resumeContextIfNeeded(ctx).then(startNow);
+    } else {
+      startNow();
+    }
+
+    // Watchdog: (1) force-start if resume() never settles, (2) complete the turn if the
+    // browser drops `onended`, (3) surface long interruptions (phone call, Siri, BT switch).
+    if (typeof window !== 'undefined') {
+      watchdog = window.setInterval(() => {
+        if (finished) return;
+        const ctxState = ctx.state as AudioContextState | 'interrupted';
+        if (ctxState !== 'running') {
+          stalledTicks += 1;
+          void this.resumeContextIfNeeded(ctx);
+          if (stalledTicks >= 3 && !interruptReported) {
+            interruptReported = true;
+            onInterrupted?.();
+          }
+          return;
+        }
+        stalledTicks = 0;
+        interruptReported = false;
+        if (!started) {
+          startNow();
+          return;
+        }
+        const t = ctx.currentTime;
+        progressedSeconds += Math.max(0, t - lastCtxTime) * currentRate;
+        lastCtxTime = t;
+        if (progressedSeconds > buffer.duration + 1.5) {
           finish(true);
         }
-      });
-    } else {
-      started = true;
-      src.start(now);
+      }, 1000);
     }
 
     return {
@@ -555,12 +598,42 @@ export class BibleAudioStudioMixer {
       },
       setRate: (rate: number) => {
         try {
-          src.playbackRate.value = Math.max(0.5, Math.min(2, rate));
+          currentRate = Math.max(0.5, Math.min(2, rate));
+          src.playbackRate.value = currentRate;
         } catch {
           // ignore
         }
       },
     };
+  }
+
+  /** True while a voice turn or music bed should be audible (used for auto-resume). */
+  private hasActivePlayback(): boolean {
+    return this.activeVoiceBufferSource != null || this.musicPlaying;
+  }
+
+  private lifecycleBound = false;
+
+  /**
+   * Re-resumes the AudioContext when the OS suspends/interrupts it (iOS lock screen, calls,
+   * Bluetooth route changes) or when the tab becomes visible again, as long as audio is active.
+   */
+  private bindContextLifecycle(ctx: AudioContext): void {
+    if (this.lifecycleBound || typeof document === 'undefined') return;
+    this.lifecycleBound = true;
+    const tryResume = () => {
+      const state = ctx.state as AudioContextState | 'interrupted';
+      if ((state === 'suspended' || state === 'interrupted') && this.hasActivePlayback()) {
+        void ctx.resume().catch(() => {
+          // needs a user gesture — the watchdog reports the interruption to the UI
+        });
+      }
+    };
+    ctx.addEventListener?.('statechange', tryResume);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') tryResume();
+    });
+    window.addEventListener('pageshow', tryResume);
   }
 
   public stopActiveVoiceBuffer(): void {

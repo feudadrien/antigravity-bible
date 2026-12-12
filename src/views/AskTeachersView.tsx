@@ -441,9 +441,10 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
                           </div>
                         </button>
 
-                        <div style={{ display: 'flex', gap: 4 }}>
+                        <div className="ask-thread-actions">
                           <button
                             type="button"
+                            className="ask-thread-action"
                             aria-label="Rename chat"
                             onClick={() => {
                               setRenamingId(sess.id);
@@ -454,6 +455,7 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
                           </button>
                           <button
                             type="button"
+                            className="ask-thread-action"
                             aria-label="Delete chat"
                             onClick={() => deleteChatSession(sess.id)}
                           >
@@ -771,7 +773,7 @@ export const AskTeachersView: React.FC<AskTeachersViewProps> = ({
                             <button
                               key={f}
                               type="button"
-                              className="chip"
+                              className="chip ask-followup-chip"
                               onClick={() => handleSubmitQuestion(f)}
                             >
                               {f}

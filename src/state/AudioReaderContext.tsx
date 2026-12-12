@@ -316,6 +316,20 @@ export const AudioReaderProvider: React.FC<{
   const chapterQueueRef = useRef<ReadingPlanChapterRef[]>([]);
   const hasActiveQueueRef = useRef(false);
   const onQueueCompleteRef = useRef<(() => void) | null>(null);
+  // Consecutive AI TTS turn failures in the current chapter; after 2 we stay on the browser voice.
+  const aiTurnFailuresRef = useRef(0);
+
+  // Evict legacy narration blobs (tts:v1:/tts:v2:) that may contain spoken prompt wrappers.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void import('./mediaStore')
+        .then((m) => m.purgeLegacyAudioBlobs())
+        .catch(() => {
+          // IndexedDB unavailable (private mode) — nothing to purge
+        });
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   // Keep Web Audio mixer synced with persisted audio preferences
   useEffect(() => {
@@ -462,6 +476,7 @@ export const AudioReaderProvider: React.FC<{
     runIdRef.current += 1;
     pausedTurnIdxRef.current = cur.turnIndex;
     clearTurnTimersAndVoice();
+    prefetchMapRef.current.clear();
     audioMixerModCache?.audioMixer.stopMusicBed(0.45);
     setSession((prev) => ({
       ...prev,
@@ -654,10 +669,23 @@ export const AudioReaderProvider: React.FC<{
       let synthRawError: unknown = null;
 
       try {
+        // After 2 consecutive AI failures this chapter, skip straight to the browser voice so
+        // listeners don't sit through repeated timeouts between verses.
+        const skipAi =
+          aiTurnFailuresRef.current >= 2 &&
+          typeof window !== 'undefined' &&
+          'speechSynthesis' in window;
+        if (skipAi) {
+          throw new Error('AI_VOICE_TEMPORARILY_SKIPPED');
+        }
         const prefetched = prefetchMapRef.current.get(cacheKey);
         if (prefetched) {
-          audioBlob = await prefetched;
+          audioBlob = await ttsMod
+            .withTtsTimeout(prefetched, ttsMod.TTS_REQUEST_TIMEOUT_MS + 4000, abort.signal)
+            .catch(() => null);
+          if (!audioBlob) prefetchMapRef.current.delete(cacheKey);
         }
+        if (abort.signal.aborted || runId !== runIdRef.current) return;
         if (!audioBlob) {
           setSession((prev) =>
             prev.status === 'playing' ? prev : { ...prev, status: 'synthesizing' },
@@ -700,10 +728,37 @@ export const AudioReaderProvider: React.FC<{
 
       // Primary path: decode and play Gemini 3.8 Flash TTS studio audio through Web Audio mixer
       if (audioBlob) {
-        const buffer = await audioMixer.decodeAudioBlob(audioBlob);
+        let buffer = await audioMixer.decodeAudioBlob(audioBlob);
         if (runId !== runIdRef.current) return;
 
+        if (!buffer) {
+          // Corrupt / truncated cached clip: evict it and re-synthesize this turn once.
+          const blobKey = ttsMod.buildAudioBlobCacheKey(script.chapterId, preset, engine, turn.id);
+          prefetchMapRef.current.delete(cacheKey);
+          try {
+            const { deleteAudioBlob } = await import('./mediaStore');
+            await deleteAudioBlob(blobKey);
+            if (runId !== runIdRef.current) return;
+            const fresh = await synthesizeBibleAudioTurn(
+              script.chapterId,
+              turn,
+              preset,
+              engine,
+              abort.signal,
+            );
+            if (runId !== runIdRef.current) return;
+            buffer = await audioMixer.decodeAudioBlob(fresh.blob);
+            if (!buffer) await deleteAudioBlob(blobKey);
+          } catch (err) {
+            if (abort.signal.aborted || runId !== runIdRef.current) return;
+            synthRawError = err;
+            synthError = err instanceof Error ? err.message : String(err);
+          }
+          if (runId !== runIdRef.current) return;
+        }
+
         if (buffer) {
+          aiTurnFailuresRef.current = 0;
           setSession((prev) => ({
             ...prev,
             status: 'playing',
@@ -714,9 +769,18 @@ export const AudioReaderProvider: React.FC<{
             buffer,
             prefsRef.current.playbackRate,
             advanceAfterPause,
+            () => {
+              if (runId !== runIdRef.current) return;
+              pausePlayback();
+              showToast('Audio was interrupted — tap play to resume.');
+            },
           );
           return;
         }
+      }
+
+      if (!isSpokenPassage) {
+        aiTurnFailuresRef.current += 1;
       }
 
       // Spoken passage fallback: on ANY TTS error (offline, quota, App Check 403/401, etc.),
@@ -824,7 +888,51 @@ export const AudioReaderProvider: React.FC<{
         return;
       }
 
-      // Other live TTS error: keep music gently faded down & surface 1-tap Classic KJV fallback
+      // Other live TTS error (timeout, 5xx, empty audio, corrupt clip): keep the chapter moving by
+      // reading THIS verse with the browser voice, then retry AI on the next turn.
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        if (!browserFallbackToastedRef.current) {
+          browserFallbackToastedRef.current = true;
+          showToast(
+            synthError && /daily ai audio reader limit/i.test(synthError)
+              ? 'Daily AI voice limit reached — continuing with the browser voice.'
+              : 'AI voice hiccup — using browser voice so reading continues.',
+          );
+        }
+        setSession((prev) => ({
+          ...prev,
+          status: 'playing',
+          usingBrowserFallback: true,
+          errorMessage: null,
+          errorSuggestsClassic: false,
+        }));
+        audioMixer.setSpeechActive(true);
+        activeVoiceHandleRef.current = speakTurnWithBrowserFallback(
+          turn,
+          prefsRef.current.playbackRate,
+          prefsRef.current.voiceVolume,
+          () => {
+            audioMixer.setSpeechActive(false);
+            advanceAfterPause();
+          },
+          () => {
+            audioMixer.setSpeechActive(false);
+            audioMixer.stopMusicBed(0.5);
+            setSession((prev) => ({
+              ...prev,
+              status: 'error',
+              usingBrowserFallback: false,
+              errorMessage:
+                synthError ||
+                'AI voice narration is temporarily unavailable. Switch to Classic Human KJV audio for instant playback.',
+              errorSuggestsClassic: true,
+            }));
+          },
+        );
+        return;
+      }
+
+      // No browser voice available: keep music gently faded down & surface 1-tap Classic KJV fallback
       audioMixer.stopMusicBed(0.5);
       setSession((prev) => ({
         ...prev,
@@ -836,7 +944,7 @@ export const AudioReaderProvider: React.FC<{
         errorSuggestsClassic: true,
       }));
     },
-    [handleChapterFinished, prefetchTurnBlob, showToast],
+    [handleChapterFinished, pausePlayback, prefetchTurnBlob, showToast],
   );
 
   const startClassicKjvChapter = useCallback(
@@ -1162,6 +1270,7 @@ export const AudioReaderProvider: React.FC<{
         if (myRun !== runIdRef.current) return;
 
         scriptRef.current = script;
+        aiTurnFailuresRef.current = 0;
         const targetIdx = Math.max(
           0,
           script.turns.findIndex((t) => t.verseNum >= startVerse),
@@ -1255,6 +1364,7 @@ export const AudioReaderProvider: React.FC<{
       };
 
       scriptRef.current = script;
+      aiTurnFailuresRef.current = 0;
       const startIdx = startSectionKey
         ? Math.max(
             0,
