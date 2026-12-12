@@ -268,7 +268,8 @@ async function main() {
     bibleBooks,
     curatedBibleTeachings,
     coreLessonsRaw,
-    expandedLessons,
+    expandedLessonsRaw,
+    somLessonsRaw,
     momentsByVideo,
     devotions,
     paths,
@@ -278,11 +279,13 @@ async function main() {
     readJson(path.join(EXTRACTED, 'bible-teachings.json')),
     readJson(path.join(EXTRACTED, 'core-lessons.json')),
     readJson(path.join(EXTRACTED, 'expanded-lessons.json')),
+    readJson(path.join(EXTRACTED, 'som-lessons.json')),
     readJson(path.join(EXTRACTED, 'moments.json')),
     readJson(path.join(EXTRACTED, 'devotions.json')),
     readJson(path.join(EXTRACTED, 'paths.json')),
     readJson(path.join(EXTRACTED, 'som-2026.json')),
   ]);
+  const expandedLessons = [...expandedLessonsRaw, ...somLessonsRaw];
 
   const bookBySlug = new Map(bibleBooks.map((b) => [b.slug, b]));
 

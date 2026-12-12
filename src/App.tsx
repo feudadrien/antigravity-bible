@@ -418,6 +418,7 @@ const AppContent: React.FC = () => {
                 }
                 onOpenPath={(pathId) => navigate({ name: 'path', pathId })}
                 onOpenSom={() => navigate({ name: 'som' })}
+                onOpenPlans={(tab) => navigate({ name: 'plans', tab })}
                 onOpenScripture={(ref) => setScriptureModalRef(ref)}
                 onAskPrompt={handleAskPrompt}
                 onDockVideo={(vid) => setDockedVideo(vid)}
@@ -434,6 +435,7 @@ const AppContent: React.FC = () => {
                   navigate({ name: 'lesson', pathId, lessonId, step: 'learn' })
                 }
                 onOpenCertificate={(cert) => setCertificateModal(cert)}
+                onOpenScripture={(ref) => setScriptureModalRef(ref)}
               />
             )}
 

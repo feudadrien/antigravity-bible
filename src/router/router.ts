@@ -203,10 +203,11 @@ export function getActiveNavTab(route: AppRoute): NavTab {
     case 'home':
     case 'devotion':
     case 'path':
-    case 'lesson':
     case 'plans':
     case 'not-found':
       return 'home';
+    case 'lesson':
+      return route.pathId === 'som-2026' ? 'som' : 'home';
     case 'som':
       return 'som';
     case 'bible':
@@ -240,7 +241,9 @@ export function getDocumentTitle(route: AppRoute): string {
     case 'path':
       return 'Learning Path — RCN Academy';
     case 'lesson':
-      return 'Study Lesson — RCN Academy';
+      return route.pathId === 'som-2026'
+        ? 'Study Guide — School of Ministry 2026 · RCN Academy'
+        : 'Study Lesson — RCN Academy';
     case 'som':
       return route.dayNum
         ? `Day ${route.dayNum} — School of Ministry 2026 · RCN Academy`

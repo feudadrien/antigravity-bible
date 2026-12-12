@@ -1,0 +1,1746 @@
+[
+  {
+    "id": "som-day-01-consecration",
+    "category": "School of Ministry 2026",
+    "parentLabel": "SOM Day 1 · Phase I (Oct 5)",
+    "pathId": "som-2026",
+    "somPhase": "I",
+    "somDayNum": 1,
+    "title": "Day 1: Foundations of Consecration & Calling",
+    "shortTitle": "Day 1: Consecration & Calling",
+    "teacher": "Daniel Ogidi",
+    "teacherFull": "Apostle Daniel Ogidi & Apostle Tolu Agboola",
+    "videoId": "x9wEFMq9hCc",
+    "duration": "8h 43m",
+    "minutes": 12,
+    "defaultStart": 1200,
+    "prevLessonId": null,
+    "nextLessonId": "som-hermeneutics",
+    "keyIdea": "Genuine ministerial formation begins at the altar of personal consecration, not with platform ambition. God purifies motives and establishes shared habits of Word, prayer, and accountability before entrusting public influence.",
+    "scriptures": [
+      {
+        "ref": "Romans 12:1-2",
+        "chapterId": "romans-12"
+      },
+      {
+        "ref": "2 Timothy 2:20-21",
+        "chapterId": "2-timothy-2"
+      },
+      {
+        "ref": "1 Timothy 3:1-7",
+        "chapterId": "1-timothy-3"
+      },
+      {
+        "ref": "1 Peter 5:2",
+        "chapterId": "1-peter-5"
+      }
+    ],
+    "timestamps": [
+      {
+        "seconds": 1200,
+        "clipEnd": 1255,
+        "topic": "Opening convocation & consecration charge"
+      },
+      {
+        "seconds": 7800,
+        "clipEnd": 7855,
+        "topic": "Examining motives behind the call"
+      },
+      {
+        "seconds": 18000,
+        "clipEnd": 18055,
+        "topic": "Doctrinal foundations & watchmen commitment"
+      },
+      {
+        "seconds": 27000,
+        "clipEnd": 27055,
+        "topic": "Evening word & fresh surrender"
+      }
+    ],
+    "learnSections": [
+      {
+        "heading": "1. Presenting a Living Sacrifice Before Seeking a Platform",
+        "seconds": 1200,
+        "clipStart": 1200,
+        "clipEnd": 1255,
+        "body": "Day 1 opens School of Ministry 2026 by refusing to treat calling as a spiritual career ladder. Paul's summons in [[Romans 12:1-2]] places consecration at the front door of all service: bodies presented as a living sacrifice, holy and acceptable unto God, alongside minds deliberately refused the conformities of the world. Ministry is never sustained by conference enthusiasm alone; it begins with unreserved surrender to the Lord of the harvest. When distraction, self-promotion, and competing loyalties are laid on the altar at the start, study, intercession, and public witness flow from clean reverence rather than strained human ambition."
+      },
+      {
+        "heading": "2. Examining the Motives Behind Ministerial Calling",
+        "seconds": 7800,
+        "clipStart": 7800,
+        "clipEnd": 7855,
+        "body": "Scripture draws a sharp line between desiring the good work of oversight and coveting visibility for ego's sake. In [[1 Timothy 3:1-7]] and [[1 Peter 5:2]], apostolic standards place sober temperance, domestic faithfulness, hospitality, and willing shepherding above giftedness. A minister can articulate sound doctrine while quietly pursuing status, applause, or control if secret motives go unexamined before [[Psalm 139:23-24]]. Allowing the Holy Spirit to search the threshold of our calling protects both future congregations and the messenger's own soul. Christ commits enduring authority only to servants content to remain small in their own sight while serving His flock willingly."
+      },
+      {
+        "heading": "3. Vessels of Honour Purged for the Master's Use",
+        "seconds": 18000,
+        "clipStart": 18000,
+        "clipEnd": 18055,
+        "body": "Paul reminds Timothy in [[2 Timothy 2:20-21]] that a great house contains many kinds of vessels, yet usefulness for honourable work follows intentional purging—departing from iniquity and embracing shared standards of Scripture study ([[2 Timothy 2:15]]) and watchmen prayer ([[Acts 6:4]]). Apostolic integrity requires more than good intentions; it demands predictable habits of truthfulness, financial cleanliness, doctrinal fidelity, and mutual accountability with seasoned brethren. Setting those guardrails early ensures that gifts developed in public seasons never outrun hidden character in the private chamber."
+      },
+      {
+        "heading": "4. Sustaining Daily Consecration After Convocation",
+        "seconds": 27000,
+        "clipStart": 27000,
+        "clipEnd": 27055,
+        "body": "Every evening session on Day 1 seals truth with responsive surrender in prayer. Emotions stirred during corporate worship quickly evaporate unless translated into concrete obedience back on ordinary weekdays. As Jesus taught in [[Luke 18:1]], steadfast watchfulness keeps the altar burning through quiet Tuesdays as well as grand assemblies. Treat Day 1 not as a ceremonial kickoff, but as a covenant reset: reorder your calendar around prayer, systematic reading of Scripture, and unhurried obedience to Christ before attempting to lead or counsel others."
+      }
+    ],
+    "quoteCards": [
+      {
+        "quote": "A great house holds many vessels, yet only those purged from iniquity stand sanctified and prepared unto every good work (2 Timothy 2:21).",
+        "seconds": 18000,
+        "clipStart": 18000,
+        "clipEnd": 18055,
+        "source": "SOM Day 1 Study Anchor · 2 Timothy 2:20-21"
+      },
+      {
+        "quote": "Unexamined ambition corrupts giftedness at the root; pure consecration makes a servant safe for Christ's sheep.",
+        "seconds": 7800,
+        "clipStart": 7800,
+        "clipEnd": 7855,
+        "source": "SOM Day 1 Theme · Examining Motives"
+      },
+      {
+        "quote": "Living sacrifice precedes spiritual discernment: prove God's will first on the altar of daily surrender (Romans 12:1-2).",
+        "seconds": 1200,
+        "clipStart": 1200,
+        "clipEnd": 1255,
+        "source": "SOM Day 1 Opening Charge"
+      }
+    ],
+    "takeaways": [
+      "Audit private motives for serving using 1 Timothy 3:1-7 and Psalm 139:23-24 before accepting new ministry roles.",
+      "Establish a fixed daily time for KJV Scripture and unhurried prayer that remains steady beyond conference weeks.",
+      "Invite at least one trusted, mature believer or elder to speak plainly into your character and schedule.",
+      "Refuse self-promotion or title-seeking in local service; embrace hidden faithfulness as the proving ground."
+    ],
+    "quiz": [
+      {
+        "question": "Why does Day 1 anchor ministerial formation in Romans 12:1-2 before teaching public ministry techniques?",
+        "options": [
+          "Because transformed thinking and a consecrated life are the prerequisite for discerning and executing God's will",
+          "Because believers do not need Bible study once they attend a convocation",
+          "Because public platform skills are sinful for local assembly leaders",
+          "Because Romans 12 only applies to ordained bishops"
+        ],
+        "correctIndex": 0,
+        "explanation": "Romans 12:1-2 ties renewed discernment directly to presenting ourselves as a living sacrifice rather than conforming to the world."
+      },
+      {
+        "question": "According to 2 Timothy 2:20-21, what qualifies a vessel to be sanctified and meet for the Master's use?",
+        "options": [
+          "Drawing the largest social media audience in a city",
+          "Purging oneself from iniquity and dishonourable compromise",
+          "Separating completely from local church fellowship",
+          "Waiting passively until opposition disappears"
+        ],
+        "correctIndex": 1,
+        "explanation": "Paul teaches that purging from iniquity—not platform scale—prepares a vessel as honourable unto every good work."
+      },
+      {
+        "question": "A young leader feels drawn toward public preaching mainly to be recognized after years of obscurity. Applying 1 Peter 5:2, what is the wisest response?",
+        "options": [
+          "Demand an immediate pulpit slot to overcome feelings of obscurity",
+          "Conceal personal ambition while competing quietly with existing leaders",
+          "Submit motives in repentance, serve the flock willingly in hidden duties, and seek godly accountability",
+          "Quit all ministry responsibilities permanently"
+        ],
+        "correctIndex": 2,
+        "explanation": "1 Peter 5:2 calls leaders to feed the flock willingly—not by constraint, greed, or ego—which requires honest repentance and humble service."
+      }
+    ],
+    "apply": {
+      "chargeTitle": "Renew Your Altar Before Your Assignment",
+      "chargeBody": "Set aside thirty quiet minutes today with Romans 12:1-2 and 2 Timothy 2:20-21 open. Write an honest inventory of any mixed motives or distractions competing with pure devotion to Christ.",
+      "reflectionPrompt": "What specific distraction or subtle ambition needs to be laid on the altar so your service remains clean and sustainable?"
+    }
+  },
+  {
+    "id": "som-day-03-apostolic-character",
+    "category": "School of Ministry 2026",
+    "parentLabel": "SOM Day 3 · Phase I (Oct 7)",
+    "pathId": "som-2026",
+    "somPhase": "I",
+    "somDayNum": 3,
+    "title": "Day 3: Doctrine, Witness & Apostolic Character",
+    "shortTitle": "Day 3: Doctrine & Character",
+    "teacher": "Daniel Ogidi",
+    "teacherFull": "Apostle Daniel Ogidi & Apostle Tolu Agboola",
+    "videoId": "NEp8qfDJoII",
+    "duration": "9h 41m",
+    "minutes": 12,
+    "defaultStart": 1200,
+    "prevLessonId": "som-hermeneutics",
+    "nextLessonId": "som-day-04-prophetic-discernment",
+    "keyIdea": "Sound teaching and blameless conduct rise or fall together: what a minister teaches with the mouth must be corroborated daily by speech, integrity, and unfeigned love toward the brethren.",
+    "scriptures": [
+      {
+        "ref": "Titus 2:7-8",
+        "chapterId": "titus-2"
+      },
+      {
+        "ref": "1 Timothy 4:12-16",
+        "chapterId": "1-timothy-4"
+      },
+      {
+        "ref": "Acts 2:42",
+        "chapterId": "acts-2"
+      },
+      {
+        "ref": "2 Timothy 1:13-14",
+        "chapterId": "2-timothy-1"
+      }
+    ],
+    "timestamps": [
+      {
+        "seconds": 1200,
+        "clipEnd": 1255,
+        "topic": "Deepening doctrinal roots in Acts 2:42"
+      },
+      {
+        "seconds": 7200,
+        "clipEnd": 7255,
+        "topic": "Gravity and sincerity in sound teaching"
+      },
+      {
+        "seconds": 16200,
+        "clipEnd": 16255,
+        "topic": "Take heed unto thyself and unto the doctrine"
+      },
+      {
+        "seconds": 24000,
+        "clipEnd": 24055,
+        "topic": "Sustaining fervency without hollow performance"
+      }
+    ],
+    "learnSections": [
+      {
+        "heading": "1. Continuing Steadfastly in Apostles' Doctrine (Acts 2:42)",
+        "seconds": 1200,
+        "clipStart": 1200,
+        "clipEnd": 1255,
+        "body": "Immediately after Pentecost, the early Jerusalem assembly did not drift from miracle to miracle without structure. [[Acts 2:42]] records four non-negotiable pillars: they continued steadfastly in the apostles' doctrine, fellowship, breaking of bread, and prayers. Notice what stood first—apostolic doctrine. Spiritual fervency without grounded teaching soon curdles into superstition, division, or vulnerability to every passing religious trend. Day 3 presses home the necessity of deepening doctrinal roots across Christology, salvation by grace, holiness, and the church, holding fast the form of sound words in faith and love in Christ Jesus ([[2 Timothy 1:13-14]])."
+      },
+      {
+        "heading": "2. Showing Thyself a Pattern of Good Works (Titus 2:7-8)",
+        "seconds": 7200,
+        "clipStart": 7200,
+        "clipEnd": 7255,
+        "body": "Paul instructs Titus to join clear doctrine directly to visible integrity: in all things showing himself a pattern of good works, exhibiting uncorruptness, gravity, sincerity, and sound speech that cannot be condemned ([[Titus 2:7-8]]). Why does apostolic teaching spend equal ink on a leader's tone, honesty, and daily conduct as on theology? Because hypocritical witness furnishes opponents with easy ammunition to mock the gospel, leaving gainsayers justified rather than ashamed. When character, speech, and doctrine align consistently, quiet credibility adorns the teaching of God our Saviour in homes, workplaces, and congregations alike."
+      },
+      {
+        "heading": "3. Take Heed Unto Thyself, and Unto the Doctrine",
+        "seconds": 16200,
+        "clipStart": 16200,
+        "clipEnd": 16255,
+        "body": "Few verses pack greater pastoral urgency than Paul's double command in [[1 Timothy 4:12-16]]: be an example of the believers in word, conversation, charity, spirit, faith, and purity—and \"take heed unto thyself, and unto the doctrine.\" Notice the strict order: first thyself, then the doctrine. Neglecting secret devotion while polishing sermons produces outward fluency paired with inner erosion; neglecting doctrine while tending only personal discipline leaves the church defenseless against error. Continuing faithfully in both guards your own soul and preserves those who hear you from spiritual shipwreck."
+      },
+      {
+        "heading": "4. Sustaining Spiritual Fervency Across Ordinary Seasons",
+        "seconds": 24000,
+        "clipStart": 24000,
+        "clipEnd": 24055,
+        "body": "Fervency cannot be measured by temporary volume during an inspiring gathering; true zeal endures under monotony, misunderstanding, and unapplauded obedience. Holding fast the good thing committed unto us through the Holy Ghost dwelling in us ([[2 Timothy 1:14]]) means refusing shortcuts in private prayer, speech restraint, and brotherly reconciliation. When believers walk steadily in truth between Sundays—keeping vows, blessing enemies, confessing faults promptly, and feeding daily on the Word—public ministry carries unmistakable weight because witness and message tell the exact same story."
+      }
+    ],
+    "quoteCards": [
+      {
+        "quote": "Take heed unto thyself, and unto the doctrine; continue in them: for in doing this thou shalt both save thyself, and them that hear thee (1 Timothy 4:16).",
+        "seconds": 16200,
+        "clipStart": 16200,
+        "clipEnd": 16255,
+        "source": "SOM Day 3 Study Anchor · 1 Timothy 4:16"
+      },
+      {
+        "quote": "Uncorruptness, gravity, sincerity, and sound speech leave gainsayers with no evil thing to say of Christ's witness (Titus 2:7-8).",
+        "seconds": 7200,
+        "clipStart": 7200,
+        "clipEnd": 7255,
+        "source": "SOM Day 3 Theme · Sound Witness"
+      },
+      {
+        "quote": "Post-Pentecost power was preserved because believers continued steadfastly in apostles' doctrine, fellowship, and prayers (Acts 2:42).",
+        "seconds": 1200,
+        "clipStart": 1200,
+        "clipEnd": 1255,
+        "source": "SOM Day 3 Opening Foundation"
+      }
+    ],
+    "takeaways": [
+      "Audit your life against Paul's six-part example list in 1 Timothy 4:12 (word, conversation, charity, spirit, faith, purity).",
+      "Pair every weekly hour of public teaching or small-group prep with dedicated time examining your own heart and doctrine.",
+      "Practice speech discipline grounded in Titus 2:8—refusing gossip, sarcasm, or exaggeration in ministry conversations.",
+      "Trace one core doctrine through Acts 2:42 and 2 Timothy 1:13 this week to deepen your biblical foundation."
+    ],
+    "quiz": [
+      {
+        "question": "In 1 Timothy 4:16, what two areas must a faithful minister continually guard together?",
+        "options": [
+          "Facility size and weekly offering totals",
+          "Personal life/conduct ('thyself') and faithful biblical doctrine",
+          "Choir harmonies and digital livestream bitrate",
+          "Only public sermon delivery"
+        ],
+        "correctIndex": 1,
+        "explanation": "Paul commands Timothy to 'take heed unto thyself, and unto the doctrine'—personal character and doctrinal fidelity are inseparable."
+      },
+      {
+        "question": "What result does Titus 2:7-8 promise when a teacher models integrity, gravity, and sound speech?",
+        "options": [
+          "Guaranteed applause from every opponent of the gospel",
+          "Immunity from all earthly trials and persecution",
+          "Opponents have no legitimate evil thing to charge against the believer's witness",
+          "No further need for Scripture memorization"
+        ],
+        "correctIndex": 2,
+        "explanation": "Consistent integrity silences unwarranted slander ('that he that is of the contrary part may be ashamed, having no evil thing to say of you')."
+      },
+      {
+        "question": "A gifted Bible teacher privately cuts corners in financial honesty while teaching accurately on Sunday. Why does Day 3 warn against this split?",
+        "options": [
+          "False witness undermines public doctrine and violates the command to be an example in conduct and purity",
+          "Private dishonesty is irrelevant so long as sermons remain orthodox",
+          "Acts 2:42 only requires accurate theological outlines",
+          "Integrity only applies to elderly deacons"
+        ],
+        "correctIndex": 0,
+        "explanation": "Doctrine and life form one witness; hidden compromise fractures credibility and harms those who hear."
+      }
+    ],
+    "apply": {
+      "chargeTitle": "Align Thyself & Thy Doctrine",
+      "chargeBody": "Choose one area from 1 Timothy 4:12—your speech, love, or purity—where private habits lag behind public truth, and practice concrete restitution or daily restraint this week.",
+      "reflectionPrompt": "Where is God inviting greater sincerity and weight ('gravity') in how you speak, work, and represent Christ off-stage?"
+    }
+  },
+  {
+    "id": "som-day-04-prophetic-discernment",
+    "category": "School of Ministry 2026",
+    "parentLabel": "SOM Day 4 · Phase I (Oct 8)",
+    "pathId": "som-2026",
+    "somPhase": "I",
+    "somDayNum": 4,
+    "title": "Day 4: Discernment & Prophetic Accuracy",
+    "shortTitle": "Day 4: Prophetic Discernment",
+    "teacher": "Daniel Ogidi",
+    "teacherFull": "Apostle Daniel Ogidi & Prophet Ezekiel Oiganji",
+    "videoId": "jYCs9P815Aw",
+    "duration": "8h 51m",
+    "minutes": 13,
+    "defaultStart": 1500,
+    "prevLessonId": "som-day-03-apostolic-character",
+    "nextLessonId": "som-warfare-quarry",
+    "keyIdea": "Biblical discernment avoids both cold cynicism that quenches the Spirit and gullible superstition that swallows every impression unexamined—trying every spirit against Scripture and fruit.",
+    "scriptures": [
+      {
+        "ref": "1 John 4:1",
+        "chapterId": "1-john-4"
+      },
+      {
+        "ref": "1 Thessalonians 5:19-21",
+        "chapterId": "1-thessalonians-5"
+      },
+      {
+        "ref": "1 Corinthians 14:29-33",
+        "chapterId": "1-corinthians-14"
+      },
+      {
+        "ref": "Hebrews 5:14",
+        "chapterId": "hebrews-5"
+      }
+    ],
+    "timestamps": [
+      {
+        "seconds": 1500,
+        "clipEnd": 1555,
+        "topic": "Try the spirits: apostolic testing standard"
+      },
+      {
+        "seconds": 7500,
+        "clipEnd": 7555,
+        "topic": "Prove all things without despising prophecy"
+      },
+      {
+        "seconds": 15000,
+        "clipEnd": 15055,
+        "topic": "Submitting prophetic utterance to judgment"
+      },
+      {
+        "seconds": 22800,
+        "clipEnd": 22855,
+        "topic": "Maturing senses exercised to discern good and evil"
+      }
+    ],
+    "learnSections": [
+      {
+        "heading": "1. Believe Not Every Spirit, But Try the Spirits (1 John 4:1)",
+        "seconds": 1500,
+        "clipStart": 1500,
+        "clipEnd": 1555,
+        "body": "Supernatural atmosphere never removes the believer's duty of testing. In [[1 John 4:1]], the aged apostle commands the entire church plainly: \"Beloved, believe not every spirit, but try the spirits whether they are of God.\" Impressive manifestations, bold delivery, or accurate surface details do not by themselves certify divine origin when many false prophets are gone out into the world. Day 4 establishes clear guardrails: every spiritual impression, vision, and prophetic claim must confess Jesus Christ as Lord and agree wholeheartedly with written apostolic Scripture—never elevating private sensation above the revealed word of God."
+      },
+      {
+        "heading": "2. Despise Not Prophesyings — Prove All Things (1 Thessalonians 5:19-21)",
+        "seconds": 7500,
+        "clipStart": 7500,
+        "clipEnd": 7555,
+        "body": "Two opposite ditches endanger local churches today. One extreme swallows every unverified utterance to avoid seeming 'unspiritual'; the other extreme reacts to abuse by forbidding prophetic ministry altogether. Notice how tightly Paul balances both errors in [[1 Thessalonians 5:19-21]]: \"Quench not the Spirit. Despise not prophesyings. Prove all things; hold fast that which is good.\" Refusing to quench the Holy Spirit does not mean suspending biblical judgment. We welcome true Spirit-prompted edification precisely by proving—testing carefully—every utterance, retaining what stands sound and quietly discarding whatever fails Scripture."
+      },
+      {
+        "heading": "3. Prophetic Order, Accountability & Peace (1 Corinthians 14:29-33)",
+        "seconds": 15000,
+        "clipStart": 15000,
+        "clipEnd": 15055,
+        "body": "True prophetic accuracy never acts as an unaccountable solo oracle above the local body. Paul's blueprint in [[1 Corinthians 14:29-33]] orders that prophets speak concisely while the rest judge carefully, because \"the spirits of the prophets are subject to the prophets. For God is not the author of confusion, but of peace.\" Healthy prophetic stewardship embraces elder oversight, speaks with edification, exhortation, and comfort, refuses manipulative fear or sensationalism, and remains humble when asked to wait or clarify. Submission to communal discernment is not an insult to gifting—it is the hallmark of genuine maturity."
+      },
+      {
+        "heading": "4. Steadfast Senses Exercised Through Practice (Hebrews 5:14)",
+        "seconds": 22800,
+        "clipStart": 22800,
+        "clipEnd": 22855,
+        "body": "Sharp spiritual perception is rarely downloaded overnight; [[Hebrews 5:14]] explains that strong meat belongs to those who are of full age, \"even those who by reason of use have their senses exercised to discern both good and evil.\" Notice the words \"by reason of use.\" Patiently weighing impressions against Scripture, tracking whether decisions actually yield peaceable fruit of righteousness, and receiving honest correction from seasoned believers steadily trains the conscience. Unhurried steadiness outlasts flashiness—cultivating accurate discernment that shields families, decisions, and local churches from deception."
+      }
+    ],
+    "quoteCards": [
+      {
+        "quote": "Quench not the Spirit. Despise not prophesyings. Prove all things; hold fast that which is good (1 Thessalonians 5:19-21).",
+        "seconds": 7500,
+        "clipStart": 7500,
+        "clipEnd": 7555,
+        "source": "SOM Day 4 Study Anchor · 1 Thessalonians 5:19-21"
+      },
+      {
+        "quote": "God is not the author of confusion, but of peace—genuine prophetic gifting welcomes evaluation by mature brethren (1 Corinthians 14:29-33).",
+        "seconds": 15000,
+        "clipStart": 15000,
+        "clipEnd": 15055,
+        "source": "SOM Day 4 Theme · Prophetic Order"
+      },
+      {
+        "quote": "Discernment matures 'by reason of use'—repeatedly weighing every impression against the Word of God (Hebrews 5:14).",
+        "seconds": 22800,
+        "clipStart": 22800,
+        "clipEnd": 22855,
+        "source": "SOM Day 4 Closing Charge"
+      }
+    ],
+    "takeaways": [
+      "Test every significant impression or word using three filters: Scripture fidelity, witness of the Spirit in peace, and counsel of mature elders.",
+      "Never treat 'testing the spirit' (1 John 4:1) as rebellion against spiritual gifts.",
+      "When delivering any prophetic impression, speak with humility, clarity, and explicit openness to biblical weighing.",
+      "Abstain from fear-based or sensational predictions; keep all edification anchored in Christ's lordship."
+    ],
+    "quiz": [
+      {
+        "question": "How does 1 Thessalonians 5:19-21 avoid both cynicism and gullibility regarding prophetic ministry?",
+        "options": [
+          "By commanding believers never to test anything spoken in church",
+          "By balancing 'Despise not prophesyings' with 'Prove all things; hold fast that which is good'",
+          "By ending all vocal gifts after the first century",
+          "By accepting every emotional dream at face value"
+        ],
+        "correctIndex": 1,
+        "explanation": "Paul guards both openness to the Holy Spirit and rigorous testing so believers hold fast only to what is good."
+      },
+      {
+        "question": "According to 1 Corinthians 14:29-33, what marks genuine Spirit-led prophecy in an assembly?",
+        "options": [
+          "Self-control ('the spirits of the prophets are subject to the prophets'), accountability, and peace rather than confusion",
+          "Total loss of consciousness preventing order",
+          "Refusal to let elders or peers weigh the word",
+          "Secrecy and division within the congregation"
+        ],
+        "correctIndex": 0,
+        "explanation": "True prophetic ministry operates in peaceable order and welcomes communal judgment."
+      },
+      {
+        "question": "Someone shares a dramatic personal word urging you to make an urgent financial decision that contradicts clear Scripture. What is your biblical duty?",
+        "options": [
+          "Obey immediately out of fear of offending the speaker",
+          "Reject the conflicting counsel calmly, holding written Scripture as supreme authority",
+          "Publicly shame the speaker in anger",
+          "Split the difference in secret"
+        ],
+        "correctIndex": 1,
+        "explanation": "Scripture is the final rule by which every spirit and utterance is tried (1 John 4:1)."
+      }
+    ],
+    "apply": {
+      "chargeTitle": "Exercise Your Senses in the Word",
+      "chargeBody": "Identify one decision currently weighing on your mind. Test every inner impression carefully against explicit KJV Scripture and share it with one mature, discerning counselor before acting.",
+      "reflectionPrompt": "Where do you tend to err—toward skeptical coldness that dismisses the Spirit's prompting, or hasty acceptance without testing?"
+    }
+  },
+  {
+    "id": "som-day-06-watchmen-intercession",
+    "category": "School of Ministry 2026",
+    "parentLabel": "SOM Day 6 · Phase II (Oct 10)",
+    "pathId": "som-2026",
+    "somPhase": "II",
+    "somDayNum": 6,
+    "title": "Day 6: Intercession & Watchmen Protocols",
+    "shortTitle": "Day 6: Watchmen Protocols",
+    "teacher": "Tolu Agboola",
+    "teacherFull": "Apostle Tolu Agboola & Apostle Daniel Ogidi",
+    "videoId": "y4MWsHe5D9c",
+    "duration": "10h 23m",
+    "minutes": 13,
+    "defaultStart": 1800,
+    "prevLessonId": "som-warfare-quarry",
+    "nextLessonId": "som-day-07-covenant-stewardship",
+    "keyIdea": "A watchman stands on the wall before calamity strikes—hearing God's warning first, travailing on the tower in unhurried persistence, and refusing silence until righteousness prevails.",
+    "scriptures": [
+      {
+        "ref": "Ezekiel 3:17",
+        "chapterId": "ezekiel-3"
+      },
+      {
+        "ref": "Isaiah 62:6-7",
+        "chapterId": "isaiah-62"
+      },
+      {
+        "ref": "Habakkuk 2:1",
+        "chapterId": "habakkuk-2"
+      },
+      {
+        "ref": "Luke 18:1-8",
+        "chapterId": "luke-18"
+      }
+    ],
+    "timestamps": [
+      {
+        "seconds": 1800,
+        "clipEnd": 1855,
+        "topic": "Set as watchman: hearing from the Lord first"
+      },
+      {
+        "seconds": 9000,
+        "clipEnd": 9055,
+        "topic": "Holding the tower until He replies (Habakkuk 2:1)"
+      },
+      {
+        "seconds": 18600,
+        "clipEnd": 18655,
+        "topic": "No silence until Zion's praise is established"
+      },
+      {
+        "seconds": 27000,
+        "clipEnd": 27055,
+        "topic": "Night watch endurance without fainting"
+      }
+    ],
+    "learnSections": [
+      {
+        "heading": "1. The Watchman's Commission: Hear Before You Warn (Ezekiel 3:17)",
+        "seconds": 1800,
+        "clipStart": 1800,
+        "clipEnd": 1855,
+        "body": "God's commissioning of Ezekiel sets the permanent standard for every intercessor in [[Ezekiel 3:17]]: \"Son of man, I have made thee a watchman unto the house of Israel: therefore hear the word at my mouth, and give them warning from me.\" Notice the strict order—a watchman cannot manufacture urgency from rumor, headlines, or panic. He listens first at God's mouth before delivering a single word or burden. True watchfulness bridges two realms cleanly: intimate attentive listening toward heaven, and faithful, courageous intercession and warning toward the household of faith when spiritual drift threatens."
+      },
+      {
+        "heading": "2. Standing Upon the Watchtower (Habakkuk 2:1)",
+        "seconds": 9000,
+        "clipStart": 9000,
+        "clipEnd": 9055,
+        "body": "Biblical watchmen hold a fixed post rather than drifting wherever daily mood pulls them. Listen to Habakkuk's resolve during national perplexity in [[Habakkuk 2:1]]: \"I will stand upon my watch, and set me upon the tower, and will watch to see what he will say unto me, and what I shall answer when I am reproved.\" Notice three disciplines in one verse: staying put on an appointed watch, climbing above ground-level noise to gain God's perspective, and staying alert with readiness to receive correction. Midnight watches and fixed prayer hours exist not as religious superstition, but to keep our spiritual senses poised above worldly distraction."
+      },
+      {
+        "heading": "3. Territorial Intercession That Gives Heaven No Rest (Isaiah 62:6-7)",
+        "seconds": 18600,
+        "clipStart": 18600,
+        "clipEnd": 18655,
+        "body": "When God intends to establish justice and renewal in a city or church, He recruits stubborn remembrancers rather than casual well-wishers. [[Isaiah 62:6-7]] describes watchmen set upon Jerusalem's walls who \"shall never hold their peace day nor night,\" charged to \"keep not silence, and give him no rest, till he establish, and till he make Jerusalem a praise in the earth.\" Territorial intercession is patient, long-horizon faithfulness—holding covenant promises before God across months and years when tangible fruit appears slow, until revival takes lasting root in a family line, campus, or region."
+      },
+      {
+        "heading": "4. Night-Watch Endurance & Praying Without Fainting (Luke 18:1-8)",
+        "seconds": 27000,
+        "clipStart": 27000,
+        "clipEnd": 27055,
+        "body": "Why does Jesus ask at the conclusion of the persistent widow parable in [[Luke 18:1-8]], \"Nevertheless when the Son of man cometh, shall he find faith on the earth?\" Because the heaviest enemy of watchmen intercession is quiet fatigue—gradually loosening prayer watches after initial bursts of zeal fade. Whether your watch is dawn prayer, an appointed weekly fast, or a quiet night vigil for lost neighbors and pastors, keep your station through dry seasons as well as sweet ones. The Judge who hears His elect day and night will avenge swiftly in due time."
+      }
+    ],
+    "quoteCards": [
+      {
+        "quote": "Hear the word at my mouth, and give them warning from me—a true watchman listens at heaven's gate before speaking (Ezekiel 3:17).",
+        "seconds": 1800,
+        "clipStart": 1800,
+        "clipEnd": 1855,
+        "source": "SOM Day 6 Study Anchor · Ezekiel 3:17"
+      },
+      {
+        "quote": "Keep not silence, and give him no rest, till he establish his purpose in the land (Isaiah 62:6-7).",
+        "seconds": 18600,
+        "clipStart": 18600,
+        "clipEnd": 18655,
+        "source": "SOM Day 6 Theme · Watchmen Persistence"
+      },
+      {
+        "quote": "Stand upon thy watch and set thee upon the tower to see what the Lord will say—even when correction comes first (Habakkuk 2:1).",
+        "seconds": 9000,
+        "clipStart": 9000,
+        "clipEnd": 9055,
+        "source": "SOM Day 6 Discipline · Habakkuk 2:1"
+      }
+    ],
+    "takeaways": [
+      "Establish a fixed, realistic prayer watch (early morning or evening) rather than praying only when crisis hits.",
+      "Keep a focused intercession list for your family, local assembly, and city rooted in specific KJV promises.",
+      "Listen quietly in Scripture before speaking warning or burden to others (Ezekiel 3:17).",
+      "Measure intercession by steadfast faithfulness over months (Luke 18:1-8), not passing emotional intensity."
+    ],
+    "quiz": [
+      {
+        "question": "According to Ezekiel 3:17, what precedes every legitimate warning or intercessory burden from a watchman?",
+        "options": [
+          "Polling popular cultural opinion first",
+          "Hearing the word at the Lord's mouth before speaking",
+          "Isolating permanently from local elders",
+          "Copying dramatic language from other speakers"
+        ],
+        "correctIndex": 1,
+        "explanation": "God charges Ezekiel: 'hear the word at my mouth, and give them warning from me'—listening precedes declaring."
+      },
+      {
+        "question": "In Isaiah 62:6-7, how long are watchmen upon the walls commanded to persevere?",
+        "options": [
+          "Only during annual convocation weeks",
+          "Until the first setback appears",
+          "Without holding their peace until the Lord establishes Jerusalem a praise in the earth",
+          "Until earthly applause confirms their prayers"
+        ],
+        "correctIndex": 2,
+        "explanation": "Biblical watchmen intercede persistently until God's covenant purpose visibly matures."
+      },
+      {
+        "question": "Habakkuk 2:1 mentions watching to see 'what I shall answer when I am reproved.' What attitude does this show in an intercessor?",
+        "options": [
+          "Humility—standing open to divine correction rather than demanding that God agree with one's assumptions",
+          "Refusing to pray for troubled nations",
+          "Arguing angrily with fellow believers",
+          "Abandoning the watchtower when answers delay"
+        ],
+        "correctIndex": 0,
+        "explanation": "True watchmen welcome God's clarifying correction so their burdens stay aligned with heaven."
+      }
+    ],
+    "apply": {
+      "chargeTitle": "Take Your Post on the Wall",
+      "chargeBody": "Choose one specific weekly watch (for example, a focused 30-minute early morning or night vigil) dedicated to interceding for your local church, leaders, and city using Isaiah 62:6-7.",
+      "reflectionPrompt": "What quiet weariness or schedule clutter has pulled you down from your prayer tower, and what concrete boundary will restore your watch?"
+    }
+  },
+  {
+    "id": "som-day-07-covenant-stewardship",
+    "category": "School of Ministry 2026",
+    "parentLabel": "SOM Day 7 · Phase II (Oct 12)",
+    "pathId": "som-2026",
+    "somPhase": "II",
+    "somDayNum": 7,
+    "title": "Day 7: Covenant Stewardship & Ministry Endurance",
+    "shortTitle": "Day 7: Covenant Stewardship",
+    "teacher": "Daniel Ogidi",
+    "teacherFull": "Apostle Daniel Ogidi & Prophet Ezekiel Oiganji",
+    "videoId": "AgPpjy1OQ6E",
+    "duration": "9h 39m",
+    "minutes": 12,
+    "defaultStart": 1200,
+    "prevLessonId": "som-day-06-watchmen-intercession",
+    "nextLessonId": "som-ministerial-ethics",
+    "keyIdea": "It is required in stewards that a man be found faithful—carrying earthen vessels full of resurrection treasure without fainting, compromising truth, or chasing premature applause.",
+    "scriptures": [
+      {
+        "ref": "1 Corinthians 4:1-2",
+        "chapterId": "1-corinthians-4"
+      },
+      {
+        "ref": "2 Corinthians 4:1-16",
+        "chapterId": "2-corinthians-4"
+      },
+      {
+        "ref": "Galatians 6:9",
+        "chapterId": "galatians-6"
+      },
+      {
+        "ref": "2 Timothy 2:3-6",
+        "chapterId": "2-timothy-2"
+      }
+    ],
+    "timestamps": [
+      {
+        "seconds": 1200,
+        "clipEnd": 1255,
+        "topic": "Stewards of the mysteries: faithfulness required"
+      },
+      {
+        "seconds": 7800,
+        "clipEnd": 7855,
+        "topic": "Earthen vessels & refusal of deceitful handling"
+      },
+      {
+        "seconds": 16800,
+        "clipEnd": 16855,
+        "topic": "Enduring hardness as soldiers & husbandmen"
+      },
+      {
+        "seconds": 25200,
+        "clipEnd": 25255,
+        "topic": "Reaping in due season if we faint not"
+      }
+    ],
+    "learnSections": [
+      {
+        "heading": "1. The Single Requirement of Stewardship (1 Corinthians 4:1-2)",
+        "seconds": 1200,
+        "clipStart": 1200,
+        "clipEnd": 1255,
+        "body": "Resuming Week 2 of SOM, Day 7 reframes every visible gift under a single word: stewardship. Paul defines ministers plainly in [[1 Corinthians 4:1-2]] as servants of Christ and \"stewards of the mysteries of God. Moreover it is required in stewards, that a man be found faithful.\" A steward does not own the estate, invent the rules, or measure worth by fleeting human popularity. Faithfulness means accurately guarding the Owner's Word, people, and resources long after initial novelty wears thin—serving identically when twenty watch or when two sit in the back row."
+      },
+      {
+        "heading": "2. Earthen Vessels That Renounce Dishonest Shortcuts (2 Corinthians 4:1-16)",
+        "seconds": 7800,
+        "clipStart": 7800,
+        "clipEnd": 7855,
+        "body": "Few passages unmask modern ministry pressure more vividly than [[2 Corinthians 4:1-16]]. Carrying this ministry through mercy, Paul says we faint not—specifically because we have \"renounced the hidden things of dishonesty, not walking in craftiness, nor handling the word of God deceitfully.\" Pressure often tempts leaders to exaggerate results, manipulate emotions, or bend clear texts to please crowds. God intentionally leaves treasure inside ordinary earthen vessels so the excellency of the power stands unmistakably of Him and not of us—renewing our inward man day by day even when outward strength feels pressed."
+      },
+      {
+        "heading": "3. Soldier, Athlete, Husbandman: Covenant Endurance (2 Timothy 2:3-6)",
+        "seconds": 16800,
+        "clipStart": 16800,
+        "clipEnd": 16855,
+        "body": "To cure shallow enthusiasm, Paul gives Timothy three tough metaphors in [[2 Timothy 2:3-6]]: a soldier who refuses civilian entanglements and endures hardness; an athlete who receives no crown unless he strives lawfully by the rules; and a labouring husbandman who patiently works hard soil before tasting fruit. No shortcut bypasses lawful obedience or unglamorous cultivation. Covenant endurance guards a minister from quitting when appreciation turns scarce, misunderstanding stings, or growth takes seasons instead of weeks."
+      },
+      {
+        "heading": "4. Due-Season Harvest & Finishing Steadily (Galatians 6:9)",
+        "seconds": 25200,
+        "clipStart": 25200,
+        "clipEnd": 25255,
+        "body": "Notice how [[Galatians 6:9]] refuses despair over slow external timelines: \"And let us not be weary in well doing: for in due season we shall reap, if we faint not.\" Sowing faithfully in integrity, quiet discipleship, prayerful home life, and sober teaching operates under divine harvest laws—never human impatience. Keep short accounts with God, rest humbly when fragile bodies need sleep, refuse envious comparisons with other ministries' assignments, and guard your inward man daily so you finish your race with joy."
+      }
+    ],
+    "quoteCards": [
+      {
+        "quote": "It is required in stewards, that a man be found faithful—not famous, novel, or applause-driven (1 Corinthians 4:2).",
+        "seconds": 1200,
+        "clipStart": 1200,
+        "clipEnd": 1255,
+        "source": "SOM Day 7 Study Anchor · 1 Corinthians 4:1-2"
+      },
+      {
+        "quote": "Renounce hidden things of dishonesty and deceitful handling of the Word; treasure belongs in humble earthen vessels (2 Corinthians 4:2, 7).",
+        "seconds": 7800,
+        "clipStart": 7800,
+        "clipEnd": 7855,
+        "source": "SOM Day 7 Theme · Integrity Under Pressure"
+      },
+      {
+        "quote": "Let us not be weary in well doing: for in due season we shall reap, if we faint not (Galatians 6:9).",
+        "seconds": 25200,
+        "clipStart": 25200,
+        "clipEnd": 25255,
+        "source": "SOM Day 7 Promise · Galatians 6:9"
+      }
+    ],
+    "takeaways": [
+      "Replace short-term results anxiety with faithful daily stewardship in your actual sphere of responsibility.",
+      "Examine any temptation toward exaggeration, craftiness, or audience-pleasing shortcuts under 2 Corinthians 4:2.",
+      "Practice the 'athlete strives lawfully' rule (2 Timothy 2:5): never sacrifice integrity to accelerate visible success.",
+      "Guard daily inward renewal (2 Corinthians 4:16) so outward service never hollows out your soul."
+    ],
+    "quiz": [
+      {
+        "question": "Why does 2 Corinthians 4:7 say God placed gospel treasure inside 'earthen vessels'?",
+        "options": [
+          "So observers clearly see that the excellency of the power is of God, not of human charisma",
+          "Because physical discipline does not matter to God",
+          "To excuse dishonest shortcuts in ministry",
+          "So ministers never ask mature elders for help"
+        ],
+        "correctIndex": 0,
+        "explanation": "Human frailty highlights divine grace ('that the excellency of the power may be of God, and not of us')."
+      },
+      {
+        "question": "In 2 Timothy 2:5, what does the metaphor of an athlete striving 'lawfully' warn ministers against?",
+        "options": [
+          "Physical exercise outdoors",
+          "Cutting moral or biblical corners to chase visible crowns and recognition",
+          "Studying doctrine systematically",
+          "Resting after sustained seasons of labour"
+        ],
+        "correctIndex": 1,
+        "explanation": "True reward comes only from running by God's righteous rules rather than unbiblical shortcuts."
+      },
+      {
+        "question": "You have served faithfully in an unglamorous assignment for two years with little applause or rapid numbers. Applying 1 Corinthians 4:2 and Galatians 6:9, what is your posture?",
+        "options": [
+          "Abandon the assignment for a noisier platform",
+          "Modify the gospel message to attract faster praise",
+          "Keep serving steadily without weariness, knowing faithfulness—not flashiness—is the Master's test",
+          "Grow bitter toward peers in visible roles"
+        ],
+        "correctIndex": 2,
+        "explanation": "Stewards are judged for faithfulness, and due-season reaping is promised to those who refuse to faint."
+      }
+    ],
+    "apply": {
+      "chargeTitle": "Stay Faithful in Quiet Soil",
+      "chargeBody": "Identify one thankless or slow-growing duty God entrusted to you. Renew your commitment today under 1 Corinthians 4:2 and Galatians 6:9 without seeking credit from people.",
+      "reflectionPrompt": "Where has discouragement tempted you to slacken your stewardship, and how can daily renewal in 2 Corinthians 4:16 steady your hands?"
+    }
+  },
+  {
+    "id": "som-day-09-guarding-flock",
+    "category": "School of Ministry 2026",
+    "parentLabel": "SOM Day 9 · Phase III (Oct 14)",
+    "pathId": "som-2026",
+    "somPhase": "III",
+    "somDayNum": 9,
+    "title": "Day 9: Sound Teaching & Guarding the Flock",
+    "shortTitle": "Day 9: Guarding the Flock",
+    "teacher": "Daniel Ogidi",
+    "teacherFull": "Apostle Daniel Ogidi & Apostle Tolu Agboola",
+    "videoId": "9k331eez8ig",
+    "duration": "9h 53m",
+    "minutes": 13,
+    "defaultStart": 1500,
+    "prevLessonId": "som-ministerial-ethics",
+    "nextLessonId": "som-day-10-apostolic-alignment",
+    "keyIdea": "Shepherds guard Christ's blood-bought flock against both external deception and internal doctrinal drift by teaching the whole counsel of God and training steady teams in sound doctrine.",
+    "scriptures": [
+      {
+        "ref": "Acts 20:28-31",
+        "chapterId": "acts-20"
+      },
+      {
+        "ref": "Titus 1:9",
+        "chapterId": "titus-1"
+      },
+      {
+        "ref": "2 Timothy 4:2-4",
+        "chapterId": "2-timothy-4"
+      },
+      {
+        "ref": "Jude 1:3",
+        "chapterId": "jude-1"
+      }
+    ],
+    "timestamps": [
+      {
+        "seconds": 1500,
+        "clipEnd": 1555,
+        "topic": "Feed the church of God purchased with His own blood"
+      },
+      {
+        "seconds": 8400,
+        "clipEnd": 8455,
+        "topic": "Holding fast the faithful word to convince gainsayers"
+      },
+      {
+        "seconds": 17400,
+        "clipEnd": 17455,
+        "topic": "Guardrails against itching-ears preaching"
+      },
+      {
+        "seconds": 25800,
+        "clipEnd": 25855,
+        "topic": "Building healthy, doctrinally unified teaching teams"
+      }
+    ],
+    "learnSections": [
+      {
+        "heading": "1. Taking Heed Unto All the Flock (Acts 20:28-31)",
+        "seconds": 1500,
+        "clipStart": 1500,
+        "clipEnd": 1555,
+        "body": "On Day 9, Paul's farewell charge to the Ephesian elders in [[Acts 20:28-31]] anchors every shepherd's theology of the church: \"Take heed therefore unto yourselves, and to all the flock, over the which the Holy Ghost hath made you overseers, to feed the church of God, which he hath purchased with his own blood.\" Because Christ bought believers with His own blood, careless teaching or reckless division is no small offense. Paul immediately warns that grievous wolves enter from without AND perverse speakers arise from within to draw away disciples after themselves—requiring vigilant watchfulness day and night."
+      },
+      {
+        "heading": "2. Both Feeding & Refuting Error (Titus 1:9)",
+        "seconds": 8400,
+        "clipStart": 8400,
+        "clipEnd": 8455,
+        "body": "Shepherding demands two hands rather than one: nourishing believers with wholesome Scripture and gently yet firmly correcting error. Look at Paul's standard in [[Titus 1:9]]: a teacher holds fast the faithful word as he hath been taught, so that he is able \"by sound doctrine both to exhort and to convince the gainsayers.\" Refusing to confront destructive heresy in the name of vague politeness abandons vulnerable sheep to confusion; conversely, arguing endlessly with harshness rather than clear Scripture forgets the Spirit of Christ. Sound teaching teams build constructive conviction first while standing able to answer distortions clearly."
+      },
+      {
+        "heading": "3. Preaching the Word When Ears Prefer Fables (2 Timothy 4:2-4)",
+        "seconds": 17400,
+        "clipStart": 17400,
+        "clipEnd": 17455,
+        "body": "Every generation faces seasons where congregations \"will not endure sound doctrine; but after their own lusts shall they heap to themselves teachers, having itching ears\" ([[2 Timothy 4:2-4]]). When appetite drifts toward novelty, flattering slogans, or comfort without repentance, the temptation to water down truth grows fierce. Apostolic counsel remains unchanged: preach the word in season and out of season; reprove, rebuke, exhort with all longsuffering and doctrine. Longsuffering prevents bitterness, while doctrine keeps the church anchored when fables sweep culture."
+      },
+      {
+        "heading": "4. Building Shared Alignment Across Teaching Teams (Jude 1:3)",
+        "seconds": 25800,
+        "clipStart": 25800,
+        "clipEnd": 25855,
+        "body": "Healthy local assemblies rarely rely on a single personality while leaving small-group teachers, youth mentors, and intercessors untrained. Contending earnestly for \"the faith which was once delivered unto the saints\" ([[Jude 1:3]]) calls for shared syllabi, doctrinal alignment meetings, open review of sermon notes, and humble correction inside teaching teams before private quirks fracture an assembly. When elders and younger teachers sharpen one another inside Scripture—prioritizing clarity over cleverness—Christ's flock grows sturdy, discerning, and peaceful."
+      }
+    ],
+    "quoteCards": [
+      {
+        "quote": "Feed the church of God, which he hath purchased with his own blood—no shepherd owns or trifles with Christ's sheep (Acts 20:28).",
+        "seconds": 1500,
+        "clipStart": 1500,
+        "clipEnd": 1555,
+        "source": "SOM Day 9 Study Anchor · Acts 20:28"
+      },
+      {
+        "quote": "Hold fast the faithful word that you may both exhort believers cleanly and convince gainsayers by sound doctrine (Titus 1:9).",
+        "seconds": 8400,
+        "clipStart": 8400,
+        "clipEnd": 8455,
+        "source": "SOM Day 9 Theme · Dual Shepherding Duty"
+      },
+      {
+        "quote": "Contend earnestly for the faith once delivered—with longsuffering, clear Scripture, and zero desire to draw disciples after self (Jude 1:3; Acts 20:30).",
+        "seconds": 25800,
+        "clipStart": 25800,
+        "clipEnd": 25855,
+        "source": "SOM Day 9 Leadership Charge"
+      }
+    ],
+    "takeaways": [
+      "Audit whether your Bible study covers the 'whole counsel of God' (repentance, cross, holiness, hope) rather than pet topics.",
+      "Build doctrinal alignment within your study group or team by reviewing key outlines together against KJV Scripture.",
+      "Correct misunderstanding with 'all longsuffering and doctrine' (2 Timothy 4:2)—firm in truth, patient in tone.",
+      "Guard against drawing personal loyalty ('disciples after themselves', Acts 20:30); always point people toward Christ and local fellowship."
+    ],
+    "quiz": [
+      {
+        "question": "According to Acts 20:28-30, why must overseers stay watchful both inside and outside the congregation?",
+        "options": [
+          "Because outside wolves and even internal speakers seeking personal followers can distort the faith",
+          "Because the church belongs personally to the senior pastor",
+          "So elders can suppress legitimate Bible questions",
+          "Because only visiting speakers understand Scripture"
+        ],
+        "correctIndex": 0,
+        "explanation": "Paul warns elders of both external 'grievous wolves' and internal distortion seeking personal disciples."
+      },
+      {
+        "question": "What two capabilities does Titus 1:9 require of a teacher holding fast the faithful word?",
+        "options": [
+          "Musical talent and dramatic pacing",
+          "Both exhorting in sound doctrine and refuting/convincing gainsayers clearly",
+          "Strict silence whenever false doctrine spreads",
+          "Avoiding all doctrinal passages in public"
+        ],
+        "correctIndex": 1,
+        "explanation": "Sound teachers both feed the flock constructively and defend truth reasonably against error."
+      },
+      {
+        "question": "When popular taste resists repentance and leans toward 'itching ears' (2 Timothy 4:2-4), what must guide preaching?",
+        "options": [
+          "Trimming hard verses to keep attendance comfortable",
+          "Reproving harshly without patience or grace",
+          "Preaching the full Word steadfastly with 'all longsuffering and doctrine'",
+          "Switching wholly to entertainment stories"
+        ],
+        "correctIndex": 2,
+        "explanation": "Paul unites unwavering biblical truth with patient longsuffering—never diluting doctrine or losing pastoral love."
+      }
+    ],
+    "apply": {
+      "chargeTitle": "Strengthen Your Local Teaching Circle",
+      "chargeBody": "Read Acts 20:17-35 slowly and list two practical ways you can protect doctrinal clarity and mutual care in your Bible study group, family, or ministry team.",
+      "reflectionPrompt": "What subtle 'itching-ears' theme in modern Christian culture do you need clearer biblical conviction to answer graciously?"
+    }
+  },
+  {
+    "id": "som-day-10-apostolic-alignment",
+    "category": "School of Ministry 2026",
+    "parentLabel": "SOM Day 10 · Phase III (Oct 15)",
+    "pathId": "som-2026",
+    "somPhase": "III",
+    "somDayNum": 10,
+    "title": "Day 10: Apostolic Alignment & Stewardship of Impartation",
+    "shortTitle": "Day 10: Apostolic Alignment",
+    "teacher": "Tony George Audu",
+    "teacherFull": "Rev. Tony George Audu & Apostle Daniel Ogidi",
+    "videoId": "FapH1pEqRUc",
+    "duration": "4h 11m",
+    "minutes": 12,
+    "defaultStart": 900,
+    "prevLessonId": "som-day-09-guarding-flock",
+    "nextLessonId": "som-day-11-fire-on-altar",
+    "keyIdea": "Healthy spiritual impartation never happens in isolation or rebellion; tested patterns pass faithfully across generations through humble honour, clean vessels, and active obedience.",
+    "scriptures": [
+      {
+        "ref": "Ephesians 2:20",
+        "chapterId": "ephesians-2"
+      },
+      {
+        "ref": "2 Timothy 2:2",
+        "chapterId": "2-timothy-2"
+      },
+      {
+        "ref": "1 Timothy 4:14",
+        "chapterId": "1-timothy-4"
+      },
+      {
+        "ref": "2 Timothy 1:6-7",
+        "chapterId": "2-timothy-1"
+      }
+    ],
+    "timestamps": [
+      {
+        "seconds": 900,
+        "clipEnd": 955,
+        "topic": "Day 10 Evening Worship & Prophetic Alignment"
+      },
+      {
+        "seconds": 4800,
+        "clipEnd": 4855,
+        "topic": "Stewarding apostolic grace across generations"
+      },
+      {
+        "seconds": 9300,
+        "clipEnd": 9355,
+        "topic": "Impartation without compromise"
+      },
+      {
+        "seconds": 12900,
+        "clipEnd": 12955,
+        "topic": "Stirring up the gift of God in power and love"
+      }
+    ],
+    "learnSections": [
+      {
+        "heading": "1. Built Upon the Foundation of Apostles & Prophets (Ephesians 2:20)",
+        "seconds": 900,
+        "clipStart": 900,
+        "clipEnd": 955,
+        "body": "Entering the final trio of convocation days, Day 10 lifts our eyes from individual solo effort to covenantal alignment. [[Ephesians 2:20]] declares that the household of God is \"built upon the foundation of the apostles and prophets, Jesus Christ himself being the chief corner stone.\" Notice that every living stone aligns around Christ the Cornerstone—never inventing a disconnected, self-authored gospel. Alignment means refusing lone-wolf spirituality, recognizing how God weaves generations together, and receiving tested biblical order with humility so growth builds Christ's house rather than private empires."
+      },
+      {
+        "heading": "2. Entrusting Tested Patterns Across Generations (2 Timothy 2:2)",
+        "seconds": 4800,
+        "clipStart": 4800,
+        "clipEnd": 4855,
+        "body": "Paul captures multi-generational discipleship in a single chain of four links in [[2 Timothy 2:2]]: \"And the things that thou hast heard of me among many witnesses, the same commit thou to faithful men, who shall be able to teach others also.\" Observe the qualification Paul names—not merely gifted or articulate people, but faithful men and women. Honouring spiritual fathers and mothers neither flatters personalities nor imitates quirks blindly; it studies proven walk, absorbs Christlike doctrine, preserves unity with Malachi's heart-turning spirit ([[Malachi 4:6]]), and faithfully hands sound patterns down the line."
+      },
+      {
+        "heading": "3. Guarding Clean Vessels Long After Hands Are Laid (1 Timothy 4:14)",
+        "seconds": 9300,
+        "clipStart": 9300,
+        "clipEnd": 9355,
+        "body": "Paul urges Timothy in [[1 Timothy 4:14]]: \"Neglect not the gift that is in thee, which was given thee by prophecy, with the laying on of the hands of the presbytery.\" Notice two vital truths together. First, authentic spiritual grace can indeed be imparted through ordered, scriptural presbytery and corporate prayer. Second, impartation never places a servant on autopilot! Even after hands are laid, a believer can neglect grace through sloth, unconfessed compromise, or drift away from local accountability. Clean daily obedience and uncompromised integrity preserve the vessel where imparted grace burns brightly."
+      },
+      {
+        "heading": "4. Stirring Up the Gift in Power, Love & a Sound Mind (2 Timothy 1:6-7)",
+        "seconds": 12900,
+        "clipStart": 12900,
+        "clipEnd": 12955,
+        "body": "Imparted fire must be actively stirred like coals on an altar: \"stir up the gift of God, which is in thee... For God hath not given us the spirit of fear; but of power, and of love, and of a sound mind\" ([[2 Timothy 1:6-7]]). Fear shrinks back from clear assignments, while reckless arrogance moves without love or soberness. Look at the triad God supplies whenever He activates a vessel: spiritual power to serve effectively, unfeigned love that guards motives, and a sound disciplined mind that resists fanaticism. Stir grace forward in humility, accountability, and courageous obedience."
+      }
+    ],
+    "quoteCards": [
+      {
+        "quote": "Commit tested truth to faithful men, who shall be able to teach others also—faithfulness keeps apostolic DNA intact across four generations (2 Timothy 2:2).",
+        "seconds": 4800,
+        "clipStart": 4800,
+        "clipEnd": 4855,
+        "source": "SOM Day 10 Study Anchor · 2 Timothy 2:2"
+      },
+      {
+        "quote": "God has not given us a spirit of fear; but of power, and of love, and of a sound mind—power, love, and soberness grow together (2 Timothy 1:7).",
+        "seconds": 12900,
+        "clipStart": 12900,
+        "clipEnd": 12955,
+        "source": "Rev. Tony George Audu — Day 10 Focus"
+      },
+      {
+        "quote": "Impartation demands clean vessels and active stewardship; never neglect the grace committed to you (1 Timothy 4:14).",
+        "seconds": 9300,
+        "clipStart": 9300,
+        "clipEnd": 9355,
+        "source": "SOM Day 10 Theme · Integrity of Impartation"
+      }
+    ],
+    "takeaways": [
+      "Reject lone-wolf isolation; anchor your Christian walk and service within accountable local church oversight.",
+      "Look for 'faithful men and women' (2 Timothy 2:2) you can intentionally disciple with sound Scripture habits.",
+      "Examine any spiritual impression or gift activation against all three fruits of 2 Timothy 1:7: power, love, and a sound mind.",
+      "Honour seasoned mentors rightly—learning from their tested walk while anchoring ultimate allegiance in Christ the Cornerstone."
+    ],
+    "quiz": [
+      {
+        "question": "In 2 Timothy 2:2, what primary quality does Paul look for when passing apostolic teaching down to future teachers?",
+        "options": [
+          "Youthful popularity and stage charisma",
+          "Faithfulness ('commit thou to faithful men, who shall be able to teach others also')",
+          "Complete independence from elders",
+          "Financial wealth"
+        ],
+        "correctIndex": 1,
+        "explanation": "Faithfulness preserves true teaching intact across generations rather than mutating it for applause."
+      },
+      {
+        "question": "What balanced triad characterizes the Spirit God imparts in 2 Timothy 1:7?",
+        "options": [
+          "Fear, secrecy, and rivalry",
+          "Noise, fame, and speed",
+          "Power, love, and a sound mind",
+          "Debate, wealth, and title"
+        ],
+        "correctIndex": 2,
+        "explanation": "Spiritual boldness is always anchored by Christlike love and a disciplined, sober mind."
+      },
+      {
+        "question": "After an encouraging commissioning prayer, a believer drifts from local church fellowship and private Scripture reading, assuming imparted grace requires no further diligence. What verse corrects this?",
+        "options": [
+          "1 Timothy 4:14 ('Neglect not the gift that is in thee')",
+          "Genesis 1:1",
+          "Galatians 5:22 prohibits diligence",
+          "Proverbs encourages spiritual passivity"
+        ],
+        "correctIndex": 0,
+        "explanation": "Imparted grace requires ongoing diligence, study, and holy stewardship lest a believer neglect what God entrusted."
+      }
+    ],
+    "apply": {
+      "chargeTitle": "Stir Up & Commit Faithfully",
+      "chargeBody": "Identify one older believer whose steady walk challenges you to grow—and one younger believer you can encourage in Scripture and prayer this month.",
+      "reflectionPrompt": "Where has fear or isolation slowed down your stewardship of God-given gifts, and how will 2 Timothy 1:7 reshape your step forward?"
+    }
+  },
+  {
+    "id": "som-day-11-fire-on-altar",
+    "category": "School of Ministry 2026",
+    "parentLabel": "SOM Day 11 · Phase III (Oct 16)",
+    "pathId": "som-2026",
+    "somPhase": "III",
+    "somDayNum": 11,
+    "title": "Day 11: Fire on the Altar & Sustained Hunger",
+    "shortTitle": "Day 11: Fire on the Altar",
+    "teacher": "Tony George Audu",
+    "teacherFull": "Rev. Tony George Audu & Apostle Daniel Ogidi",
+    "videoId": "yLB9J4_2324",
+    "duration": "5h 05m",
+    "minutes": 12,
+    "defaultStart": 1080,
+    "prevLessonId": "som-day-10-apostolic-alignment",
+    "nextLessonId": "som-day-12-commissioning",
+    "keyIdea": "The fire upon the altar shall ever be burning; sustained devotion depends not on conference peaks, but on priests faithfully laying fresh wood on the altar every morning.",
+    "scriptures": [
+      {
+        "ref": "Leviticus 6:12-13",
+        "chapterId": "leviticus-6"
+      },
+      {
+        "ref": "Revelation 2:4-5",
+        "chapterId": "revelation-2"
+      },
+      {
+        "ref": "Psalm 92:10",
+        "chapterId": "psalms-92"
+      },
+      {
+        "ref": "Acts 4:31",
+        "chapterId": "acts-4"
+      }
+    ],
+    "timestamps": [
+      {
+        "seconds": 1080,
+        "clipEnd": 1135,
+        "topic": "Leviticus 6 law of the perpetual altar fire"
+      },
+      {
+        "seconds": 5700,
+        "clipEnd": 5755,
+        "topic": "Guarding spiritual hunger when crowds disperse"
+      },
+      {
+        "seconds": 11400,
+        "clipEnd": 11455,
+        "topic": "Fresh oil for expanded pastoral assignments"
+      },
+      {
+        "seconds": 15900,
+        "clipEnd": 15955,
+        "topic": "Corporate prayer, boldness & sustained devotion"
+      }
+    ],
+    "learnSections": [
+      {
+        "heading": "1. The Law of Perpetual Altar Fire (Leviticus 6:12-13)",
+        "seconds": 1080,
+        "clipStart": 1080,
+        "clipEnd": 1135,
+        "body": "Standing on the penultimate day of convocation, Day 11 presses directly into a truth critical for post-conference survival. In [[Leviticus 6:12-13]], God legislated how holy fire stays alive: \"And the fire upon the altar shall be burning in it; it shall not be put out: and the priest shall burn wood on it every morning... The fire shall ever be burning upon the altar; it shall never go out.\" Notice the division of labour: heaven initially ignited the flame, yet the priest bears daily duty to clear yesterday's ashes and feed fresh wood every single morning. Neglected altars never die overnight by explosion—they cool quietly through omitted wood."
+      },
+      {
+        "heading": "2. Guarding Hunger After the Convocation Crowds Disperse",
+        "seconds": 5700,
+        "clipStart": 5700,
+        "clipEnd": 5755,
+        "body": "Anyone can feel hungry inside a packed room filled with worship and united intercession; the test arrives on ordinary weekday mornings when silence settles back over home and workplace. Echoing Jesus' warning in [[Revelation 2:4-5]], Rev. Tony George Audu confronts the quiet cooling that creeps in after mountain-top meetings unless we deliberately tend our secret life with God. Protecting first-love devotion requires pre-decided morning rhythms—putting Scripture and honest prayer ahead of phone feeds and hurried chatter—before lukewarm complacency normalizes a cold heart."
+      },
+      {
+        "heading": "3. Fresh Oil for Expanded Assignments (Psalm 92:10)",
+        "seconds": 11400,
+        "clipStart": 11400,
+        "clipEnd": 11455,
+        "body": "Yesterday's spiritual stamina cannot carry tomorrow's expanded pastoral or family pressures. As the psalmist prays in [[Psalm 92:10]]—\"I shall be anointed with fresh oil\"—and as Jesus commanded the waiting disciples to be endued with power from on high in [[Luke 24:49]], ongoing service requires continual replenishment from the Holy Spirit rather than coasting on stale memories from years past. Staleness breeds irritation, cynicism, and brittle leadership toward wounded people. Fresh oil keeps conscience tender, wisdom agile, and compassion resilient when burdens grow heavier."
+      },
+      {
+        "heading": "4. United Prayer That Shakes Ordinary Places (Acts 4:31)",
+        "seconds": 15900,
+        "clipStart": 15900,
+        "clipEnd": 15955,
+        "body": "Sustained fire is never purely solitary; the early believers kept burning under fierce threats because they gathered regularly to lift united voices to God. Notice the outcome in [[Acts 4:31]]: after praying together through real opposition, \"the place was shaken where they were assembled together; and they were all filled with the Holy Ghost, and they spake the word of God with boldness.\" Fire produces courage to proclaim truth cleanly without bitterness or retreat. Commit both to personal morning wood on the altar and faithful corporate prayer with likeminded believers."
+      }
+    ],
+    "quoteCards": [
+      {
+        "quote": "The fire shall ever be burning upon the altar; it shall never go out—yet the priest must burn fresh wood on it every morning (Leviticus 6:12-13).",
+        "seconds": 1080,
+        "clipStart": 1080,
+        "clipEnd": 1135,
+        "source": "SOM Day 11 Study Anchor · Leviticus 6:12-13"
+      },
+      {
+        "quote": "Yesterday's grace will not substitute for fresh oil; ongoing weight in ministry requires renewed communion every season (Psalm 92:10).",
+        "seconds": 11400,
+        "clipStart": 11400,
+        "clipEnd": 11455,
+        "source": "SOM Day 11 Theme · Fresh Oil"
+      },
+      {
+        "quote": "When believers pray together under pressure, the Holy Spirit fills them anew to speak the Word of God with boldness (Acts 4:31).",
+        "seconds": 15900,
+        "clipStart": 15900,
+        "clipEnd": 15955,
+        "source": "SOM Day 11 Prayer Focus"
+      }
+    ],
+    "takeaways": [
+      "Treat morning Scripture and prayer like 'burning fresh wood every morning' (Leviticus 6:12)—non-negotiable fuel, not spare-time leftovers.",
+      "Do not coast on last year's spiritual breakthrough; pray regularly for fresh oil (Psalm 92:10) and tenderness of heart.",
+      "Stay planted in corporate prayer with your local church rather than letting fervor isolate you.",
+      "Notice early signs of staleness—irritability, hurried devotion, cynicism—and turn promptly back to first works (Revelation 2:5)."
+    ],
+    "quiz": [
+      {
+        "question": "In Leviticus 6:12-13, what daily human responsibility preserves the perpetual fire upon the altar?",
+        "options": [
+          "Waiting passively for annual festivals",
+          "The priest clearing ashes and burning fresh wood upon the altar every morning",
+          "Hiding the altar away from public view",
+          "Adding unfamiliar fire during crises"
+        ],
+        "correctIndex": 1,
+        "explanation": "While God initiates holy fire, daily priestly devotion ('burn wood on it every morning') keeps it from dying out."
+      },
+      {
+        "question": "What immediate effect followed the believers' corporate prayer in Acts 4:31?",
+        "options": [
+          "They ceased speaking publicly about Jesus",
+          "All earthly persecution ended forever",
+          "They were filled with the Holy Spirit and spoke the word of God with boldness",
+          "They abandoned local teaching completely"
+        ],
+        "correctIndex": 2,
+        "explanation": "Fresh filling from corporate prayer specifically fueled bold proclamation of the Word of God."
+      },
+      {
+        "question": "What warning sign shows a minister is trying to live off 'yesterday's oil' rather than fresh devotion?",
+        "options": [
+          "Growing dry, impatient, and mechanical in ordinary weekdays while leaning on old sermons or emotional memories",
+          "Reading a chapter of KJV Scripture every morning",
+          "Seeking prayer fellowship with elders",
+          "Keeping humble accountability"
+        ],
+        "correctIndex": 0,
+        "explanation": "Stale reliance on past encounters often reveals itself in cold weekdays and brittle impatience toward people."
+      }
+    ],
+    "apply": {
+      "chargeTitle": "Put Fresh Wood on the Morning Altar",
+      "chargeBody": "Design your 'first 20 minutes' morning rhythm for ordinary weekdays—before screens or work email—clearing yesterday's ashes through confession, Scripture, and expectant prayer.",
+      "reflectionPrompt": "What daily habit most quietly smothers your morning spiritual fire once the excitement of special meetings fades?"
+    }
+  },
+  {
+    "id": "som-day-12-commissioning",
+    "category": "School of Ministry 2026",
+    "parentLabel": "SOM Day 12 · Phase III Grand Finale (Oct 17)",
+    "pathId": "som-2026",
+    "somPhase": "III",
+    "somDayNum": 12,
+    "title": "Day 12: Commissioning, Synthesis & Fulfilling Your Ministry",
+    "shortTitle": "Day 12: Commissioning & Charge",
+    "teacher": "Daniel Ogidi",
+    "teacherFull": "SOM 2026 Faculty & Rev. Tony George Audu",
+    "videoId": "Ts8mBsPh1qo",
+    "duration": "8h 59m",
+    "minutes": 14,
+    "defaultStart": 1500,
+    "prevLessonId": "som-day-11-fire-on-altar",
+    "nextLessonId": "trends-and-threats",
+    "keyIdea": "Consecration, hermeneutics, character, prayer, ethics, and fire converge on one mandate: take heed to the ministry you have received in the Lord, that you fulfill it cleanly.",
+    "scriptures": [
+      {
+        "ref": "2 Timothy 4:1-5",
+        "chapterId": "2-timothy-4"
+      },
+      {
+        "ref": "Acts 20:27-28",
+        "chapterId": "acts-20"
+      },
+      {
+        "ref": "Colossians 4:17",
+        "chapterId": "colossians-4"
+      },
+      {
+        "ref": "Matthew 28:18-20",
+        "chapterId": "matthew-28"
+      }
+    ],
+    "timestamps": [
+      {
+        "seconds": 1500,
+        "clipEnd": 1555,
+        "topic": "Synthesizing twelve days of doctrine & formation"
+      },
+      {
+        "seconds": 9600,
+        "clipEnd": 9655,
+        "topic": "Uniting character, Word & power on field"
+      },
+      {
+        "seconds": 19800,
+        "clipEnd": 19855,
+        "topic": "Faculty charge to guard Christ's flock faithfully"
+      },
+      {
+        "seconds": 28200,
+        "clipEnd": 28255,
+        "topic": "Grand Finale commissioning & full proof of ministry"
+      }
+    ],
+    "learnSections": [
+      {
+        "heading": "1. The Apostolic DNA: Uniting Word, Character & Fire",
+        "seconds": 1500,
+        "clipStart": 1500,
+        "clipEnd": 1555,
+        "body": "Day 12 draws all twelve days of School of Ministry 2026 into one coherent blueprint. Phase I anchored consecration, rigorous hermeneutics ([[2 Timothy 2:15]]), apostolic character, and scriptural discernment. Phase II forged endurance in hidden quarry-site warfare, watchmen prayer, covenant stewardship, and non-negotiable pastoral ethics. Phase III united flock guardianship, generational honour, and perpetual altar fire. Never sever these three strands: fire without doctrine turns wild; doctrine without integrity breeds pride; ethics without spiritual power yields hollow moralism. True apostolic ministry carries all three intact onto local ground."
+      },
+      {
+        "heading": "2. Watch, Endure Afflictions & Make Full Proof (2 Timothy 4:1-5)",
+        "seconds": 9600,
+        "clipStart": 9600,
+        "clipEnd": 9655,
+        "body": "Paul's final solemn charge before the Judge of quick and dead leaves zero room for half-hearted drifting in [[2 Timothy 4:1-5]]: \"watch thou in all things, endure afflictions, do the work of an evangelist, make full proof of thy ministry.\" Every phrase guards a common blind spot. Watching keeps us alert to subtle compromise; enduring afflictions steadies us when obedience proves costly; doing the work of an evangelist prevents theological study from locking us inside comfortable Christian bubbles; making full proof calls us to complete the concrete work God actually assigned rather than borrowing someone else's spotlight."
+      },
+      {
+        "heading": "3. Take Heed to the Ministry Received in the Lord (Colossians 4:17)",
+        "seconds": 19800,
+        "clipStart": 19800,
+        "clipEnd": 19855,
+        "body": "Why did Paul single out Archippus in a brief personal closing line in [[Colossians 4:17]]—\"Take heed to the ministry which thou hast received in the Lord, that thou fulfil it\"? Because even sincere believers begin well, absorb good teaching, and still risk leaving specific assignments half-finished due to busyness, fear, or quiet neglect. Just as [[Acts 20:27]] shows Paul unashamedly declaring all the counsel of God without shrinking back, fulfilling your ministry requires steady, unglamorous week-by-week execution in the specific church, family, campus, and city where Christ placed you."
+      },
+      {
+        "heading": "4. Sent Forth Under the Great Commission Promise (Matthew 28:18-20)",
+        "seconds": 28200,
+        "clipStart": 28200,
+        "clipEnd": 28255,
+        "body": "School of Ministry never ends inside a conference hall; it sends disciples outward under the explicit authority and presence of Jesus in [[Matthew 28:18-20]]. Notice the full scope of our Master's commission: go and make disciples of all nations, baptizing them and \"teaching them to observe all things whatsoever I have commanded you.\" Not merely gathering crowds or dispensing tips, but patiently forming obedient followers of Jesus—sustained every hour by His unfailing promise: \"lo, I am with you alway, even unto the end of the world.\" Carry light cleanly onto your local field and finish well."
+      }
+    ],
+    "quoteCards": [
+      {
+        "quote": "Watch thou in all things, endure afflictions, do the work of an evangelist, make full proof of thy ministry (2 Timothy 4:5).",
+        "seconds": 9600,
+        "clipStart": 9600,
+        "clipEnd": 9655,
+        "source": "SOM Day 12 Study Anchor · 2 Timothy 4:5"
+      },
+      {
+        "quote": "Take heed to the ministry which thou hast received in the Lord, that thou fulfil it (Colossians 4:17).",
+        "seconds": 19800,
+        "clipStart": 19800,
+        "clipEnd": 19855,
+        "source": "SOM Day 12 Personal Charge"
+      },
+      {
+        "quote": "Teaching them to observe all things whatsoever I have commanded you: and, lo, I am with you alway (Matthew 28:20).",
+        "seconds": 28200,
+        "clipStart": 28200,
+        "clipEnd": 28255,
+        "source": "SOM Day 12 Great Commission"
+      }
+    ],
+    "takeaways": [
+      "Keep all three SOM strands bound together: sound KJV doctrine, blameless ethical character, and continual prayer fire.",
+      "Name the specific ministry 'received in the Lord' (Colossians 4:17) in your local church, home, or workplace and draft 90-day next steps.",
+      "Do the work of an evangelist actively (2 Timothy 4:5)—never allow study to replace loving outreach to lost neighbors.",
+      "Consider exploring the 6 Faculty Seminars next for deeper mastery in apologetics, mapping, and personal freedom."
+    ],
+    "quiz": [
+      {
+        "question": "In 2 Timothy 4:5, what four duties define 'making full proof' of a believer's ministry?",
+        "options": [
+          "Platform size, merch sales, dramatic predictions, and novelty",
+          "Watching in all things, enduring afflictions, doing the work of an evangelist, and fulfilling the assigned work",
+          "Retiring early from local fellowship to focus solely on personal comfort",
+          "Imitating another leader's personality without study"
+        ],
+        "correctIndex": 1,
+        "explanation": "Paul unites vigilance, endurance, evangelistic faithfulness, and thorough completion of one's God-given duty."
+      },
+      {
+        "question": "Why does Day 12 warn against isolating fire, doctrine, and ethics from one another?",
+        "options": [
+          "Each guards the others: fire without doctrine drifts, doctrine without character breeds pride, and ethics without power becomes hollow",
+          "Because Scripture prohibits spiritual gifts whenever hermeneutics is practiced",
+          "Because only apostles need sound ethics",
+          "Because doctrine is optional in evangelism"
+        ],
+        "correctIndex": 0,
+        "explanation": "Healthy apostolic formation holds Word accuracy, holy ethics, and fervent Spirit-dependence together."
+      },
+      {
+        "question": "What does Colossians 4:17 call believers to do regarding their God-given assignment?",
+        "options": [
+          "Compare themselves constantly with famous speakers",
+          "Wait until all personal struggles disappear forever",
+          "Take heed to the ministry received in the Lord so they actually fulfill it",
+          "Avoid serving until every friend understands their calling"
+        ],
+        "correctIndex": 2,
+        "explanation": "Archippus is reminded to stay attentive and intentional until the work entrusted by the Lord is completed."
+      }
+    ],
+    "apply": {
+      "chargeTitle": "Sign Your Post-SOM 90-Day Covenant",
+      "chargeBody": "Summarize in your Journal the one conviction from Days 1–12 that searched you deepest, plus three concrete practices (Word, prayer, service/outreach) you will sustain over the next 90 days.",
+      "reflectionPrompt": "What specific ministry have you received in the Lord right where you live (Colossians 4:17), and what next obedient step makes full proof of it this week?"
+    }
+  },
+  {
+    "id": "som-christian-apologetics",
+    "category": "School of Ministry 2026",
+    "parentLabel": "Faculty Seminar · Apostle Daniel Ogidi",
+    "pathId": "som-2026",
+    "somPhase": "elective",
+    "title": "Christian Apologetics: Defending the Hope with Meekness",
+    "shortTitle": "Christian Apologetics",
+    "teacher": "Daniel Ogidi",
+    "teacherFull": "Apostle Daniel Ogidi",
+    "videoId": "UKZ1gGTjgUU",
+    "duration": "4h 59m",
+    "minutes": 16,
+    "defaultStart": 900,
+    "prevLessonId": "prayer-ministry-word",
+    "nextLessonId": "spiritual-mapping",
+    "keyIdea": "Biblical apologetics sanctifies Christ as Lord in the heart first, then gives every seeker an intellectually honest, historically grounded reason for Christian hope with meekness and fear.",
+    "scriptures": [
+      {
+        "ref": "1 Peter 3:15",
+        "chapterId": "1-peter-3"
+      },
+      {
+        "ref": "Jude 1:3",
+        "chapterId": "jude-1"
+      },
+      {
+        "ref": "1 Corinthians 15:3-8",
+        "chapterId": "1-corinthians-15"
+      },
+      {
+        "ref": "Acts 17:22-31",
+        "chapterId": "acts-17"
+      },
+      {
+        "ref": "2 Timothy 2:24-25",
+        "chapterId": "2-timothy-2"
+      }
+    ],
+    "timestamps": [
+      {
+        "seconds": 900,
+        "clipEnd": 955,
+        "topic": "Ready to give a reasoned defense (1 Peter 3:15)"
+      },
+      {
+        "seconds": 4800,
+        "clipEnd": 4855,
+        "topic": "Historical reliability & eyewitness resurrection"
+      },
+      {
+        "seconds": 10200,
+        "clipEnd": 10255,
+        "topic": "Engaging suffering, skepticism & cultural questions"
+      },
+      {
+        "seconds": 15000,
+        "clipEnd": 15055,
+        "topic": "Contending earnestly without becoming contentious"
+      }
+    ],
+    "learnSections": [
+      {
+        "heading": "1. Sanctifying Christ Before Answering Questions (1 Peter 3:15)",
+        "seconds": 900,
+        "clipStart": 900,
+        "clipEnd": 955,
+        "body": "Christian apologetics does not mean winning clever verbal sparring matches to embarrass skeptics; it begins on the inside. Look at the order inside [[1 Peter 3:15]]: \"But sanctify the Lord God in your hearts: and be ready always to give an answer to every man that asketh you a reason of the hope that is in you with meekness and fear.\" Notice two things often reversed today. First, heartfelt reverence for Christ precedes intellectual answers; visible hope prompts honest neighbors to ask questions. Second, the word 'answer' (apologia) denotes a clear, reasoned defense—never anti-intellectual evasion or fearful silence—delivered in genuine humility."
+      },
+      {
+        "heading": "2. Grounded in Testable Eyewitness History (1 Corinthians 15:3-8)",
+        "seconds": 4800,
+        "clipStart": 4800,
+        "clipEnd": 4855,
+        "body": "Biblical faith never demands believing fairy tales in the dark; it stands squarely in public, verifiable history. Writing within two decades of Calvary, Paul roots the entire gospel in [[1 Corinthians 15:3-8]]: Christ died for our sins according to the Scriptures, was buried, rose again the third day, and appeared alive to Cephas, the twelve, and over five hundred brethren at once—most of whom remained alive to be questioned! Likewise [[Luke 1:1-4]] models careful historical investigation of eyewitness testimony. Knowing why Scripture's manuscript preservation and resurrection evidence stand up under honest scrutiny frees believers from defensive anxiety."
+      },
+      {
+        "heading": "3. Answering Skepticism Without Caricature (Acts 17:22-31)",
+        "seconds": 10200,
+        "clipStart": 10200,
+        "clipEnd": 10255,
+        "body": "Watch Paul address skeptical philosophers in Athens in [[Acts 17:22-31]]. He neither insults listeners nor dilutes exclusive truth to earn polite applause; instead, he listens attentively to their altar inscriptions and poets, builds a clear bridge from common creation truth to the living Creator, exposes idolatry gracefully, and points squarely to repentance and Christ's resurrection judgment. Faithful apologists today take hard questions seriously—human suffering, evil, moral meaning, historical reliability—refusing lazy stereotypes while pointing broken intellects and restless hearts toward the crucified and risen Saviour."
+      },
+      {
+        "heading": "4. Contending Earnestly Without Strife (2 Timothy 2:24-25)",
+        "seconds": 15000,
+        "clipStart": 15000,
+        "clipEnd": 15055,
+        "body": "Contending earnestly for the faith ([[Jude 1:3]]) never permits arrogant sarcasm or toxic online quarrels. Paul sets an uncompromising standard for apologetic tone in [[2 Timothy 2:24-25]]: \"And the servant of the Lord must not strive; but be gentle unto all men, apt to teach, patient, in meekness instructing those that oppose themselves; if God peradventure will give them repentance to the acknowledging of the truth.\" You can crush someone's bad argument and still push their soul further from Christ if pride rules your spirit. Unite sharp biblical clarity with patient kindness so doors of repentance remain open."
+      }
+    ],
+    "quoteCards": [
+      {
+        "quote": "Sanctify the Lord God in your hearts: and be ready always to give an answer of the hope in you with meekness and fear (1 Peter 3:15).",
+        "seconds": 900,
+        "clipStart": 900,
+        "clipEnd": 955,
+        "source": "Apostle Daniel Ogidi · Christian Apologetics Anchor"
+      },
+      {
+        "quote": "Christianity stands squarely in testable history—Christ appeared to over five hundred eyewitnesses who could still be questioned (1 Corinthians 15:6).",
+        "seconds": 4800,
+        "clipStart": 4800,
+        "clipEnd": 4855,
+        "source": "Christian Apologetics · Eyewitness Evidence"
+      },
+      {
+        "quote": "The servant of the Lord must not strive; in meekness instruct opponents, keeping hearts open for God-given repentance (2 Timothy 2:24-25).",
+        "seconds": 15000,
+        "clipStart": 15000,
+        "clipEnd": 15055,
+        "source": "Christian Apologetics · Posture of Defense"
+      }
+    ],
+    "takeaways": [
+      "Sanctify Christ in daily holiness first—hope-filled character invites genuine questions from skeptics (1 Peter 3:15).",
+      "Be able to articulate cleanly why Christ's death, burial, and eyewitness resurrection stand in public history (1 Corinthians 15:3-8).",
+      "Practice listening to a questioner's actual doubt—like Paul at Mars Hill (Acts 17)—before offering a scripture-grounded answer.",
+      "Eliminate mockery, condescending memes, and personal strife from every theological discussion (2 Timothy 2:24-25)."
+    ],
+    "quiz": [
+      {
+        "question": "What inner posture and outward manner does 1 Peter 3:15 require before giving a rational defense of the gospel?",
+        "options": [
+          "Mocking unbelievers publicly until they feel foolish",
+          "Sanctifying Christ as Lord in the heart and answering with meekness and fear",
+          "Avoiding all reasoned evidence as unspiritual",
+          "Speaking only when provoked into anger"
+        ],
+        "correctIndex": 1,
+        "explanation": "1 Peter 3:15 anchors apologetics in reverence toward Christ and respectful meekness toward listeners."
+      },
+      {
+        "question": "How does 1 Corinthians 15:3-8 demonstrate that apostolic faith did not rest on private myth?",
+        "options": [
+          "By appealing to public prophecies kept secret from everyone",
+          "By claiming the resurrection was strictly symbolic",
+          "By citing specific, named eyewitnesses and over 500 living witnesses who could be verified",
+          "By avoiding historical dates and locations"
+        ],
+        "correctIndex": 2,
+        "explanation": "Paul explicitly invokes named witnesses and 500 brethren—most still alive—anchoring the gospel in verifiable history."
+      },
+      {
+        "question": "A skeptical friend raises a hard objection about evil and suffering. Applying Acts 17 and 2 Timothy 2:24-25, what is the wisest first move?",
+        "options": [
+          "Listen honestly to the pain behind the question, refuse strife, build common-ground clarity, and point gently toward Christ",
+          "Accuse the friend of dishonesty before hearing them finish",
+          "Change the subject permanently because Christians never face doubts",
+          "Debate louder to win points in front of onlookers"
+        ],
+        "correctIndex": 0,
+        "explanation": "Patient listening, gracious clarity, and non-contentious instruction reflect both Paul in Athens and 2 Timothy 2:24-25."
+      }
+    ],
+    "apply": {
+      "chargeTitle": "Prepare One Clear Reasoned Answer",
+      "chargeBody": "Write a concise, jargon-free 150-word explanation of why you trust Christ's resurrection (1 Corinthians 15:3-8) that you could share gently over coffee with an honest questioning friend.",
+      "reflectionPrompt": "What common question from coworkers, friends, or family do you still tend to dodge rather than preparing a gentle, informed answer?"
+    }
+  },
+  {
+    "id": "som-personal-deliverance",
+    "category": "School of Ministry 2026",
+    "parentLabel": "Faculty Seminar · Prophet Ezekiel Oiganji",
+    "pathId": "som-2026",
+    "somPhase": "elective",
+    "title": "How to Do Personal Deliverance",
+    "shortTitle": "Personal Deliverance",
+    "teacher": "Ezekiel Oiganji",
+    "teacherFull": "Prophet Ezekiel Oiganji",
+    "videoId": "Vbx6_9sCi-c",
+    "duration": "1h 32m",
+    "minutes": 14,
+    "defaultStart": 480,
+    "prevLessonId": "spiritual-mapping",
+    "nextLessonId": null,
+    "keyIdea": "Every believer seated in Christ can walk through grounded personal deliverance—honestly shutting open doors of sin, enforcing Calvary's victory by faith, and sealing freedom through daily consecration.",
+    "scriptures": [
+      {
+        "ref": "Obadiah 1:17",
+        "chapterId": "obadiah-1"
+      },
+      {
+        "ref": "Matthew 12:29",
+        "chapterId": "matthew-12"
+      },
+      {
+        "ref": "Ephesians 4:27",
+        "chapterId": "ephesians-4"
+      },
+      {
+        "ref": "Colossians 2:15",
+        "chapterId": "colossians-2"
+      },
+      {
+        "ref": "Luke 11:24-26",
+        "chapterId": "luke-11"
+      }
+    ],
+    "timestamps": [
+      {
+        "seconds": 480,
+        "clipEnd": 535,
+        "topic": "Biblical grounding: deliverance and holiness (Obadiah 1:17)"
+      },
+      {
+        "seconds": 1800,
+        "clipEnd": 1855,
+        "topic": "Auditing and renouncing open doors honestly"
+      },
+      {
+        "seconds": 3360,
+        "clipEnd": 3415,
+        "topic": "Binding the strong man & enforcing Christ's victory"
+      },
+      {
+        "seconds": 4680,
+        "clipEnd": 4735,
+        "topic": "Sealing freedom: no-vacancy consecration & community"
+      }
+    ],
+    "learnSections": [
+      {
+        "heading": "1. Deliverance & Holiness Upon Mount Zion (Obadiah 1:17)",
+        "seconds": 480,
+        "clipStart": 480,
+        "clipEnd": 535,
+        "body": "Personal deliverance is neither exotic superstition nor passive dependence waiting exclusively for celebrity conferences. [[Obadiah 1:17]] pairs two realities inseparably: \"But upon mount Zion shall be deliverance, and there shall be holiness; and the house of Jacob shall possess their possessions.\" Under the New Covenant, every believer who submits to God and resists the devil ([[James 4:7]]) stands on legal ground purchased by Jesus' blood. Notice carefully how deliverance leads immediately into holiness and possessing one's spiritual inheritance—liberty is not granted so we wander back to idols, but so we walk in wholehearted obedience."
+      },
+      {
+        "heading": "2. Honest Repentance: Shutting Open Footholds (Ephesians 4:27)",
+        "seconds": 1800,
+        "clipStart": 1800,
+        "clipEnd": 1855,
+        "body": "Loud declarations achieve very little while deliberate compromise stays hidden inside the house. Paul warns plainly in [[Ephesians 4:27]], \"Neither give place to the devil\"—speaking inside a concrete chapter addressing deceit, simmering anger, bitterness, unwholesome speech, and unrepented sin! Before engaging spiritual warfare, grounded personal deliverance walks honestly before God in repentance ([[2 Corinthians 4:2]]): confessing known sins by name, forgiving offenders from the heart, destroying occult or idolatrous objects/agreements, and severing unholy patterns. Removing legal footholds strips darkness of its foothold."
+      },
+      {
+        "heading": "3. Binding the Strong Man on Calvary's Authority (Colossians 2:15)",
+        "seconds": 3360,
+        "clipStart": 3360,
+        "clipEnd": 3415,
+        "body": "Notice why believers speak in Christ's victory rather than fighting as terrified victims. Jesus illustrates spiritual authority in [[Matthew 12:29]]—binding the strong man first before spoiling his goods—while [[Colossians 2:15]] announces that at the cross Christ already \"spoiled principalities and powers, he made a shew of them openly, triumphing over them in it.\" Standing consciously on finished Calvary triumph, pray plainly and soberly in Jesus' name: renounce specific bondages verbally, break unbiblical covenants or habitual lies, command unclean oppression to depart, and assert the rightful rule of Christ over body, mind, and household."
+      },
+      {
+        "heading": "4. Sealing Breakthrough With No-Vacancy Obedience (Luke 11:24-26)",
+        "seconds": 4680,
+        "clipStart": 4680,
+        "clipEnd": 4735,
+        "body": "Jesus' sober parable in [[Luke 11:24-26]] reveals why empty houses invite sevenfold worse trouble: deliverance is only half finished until the cleared territory fills with the Holy Spirit and daily obedience! Guard liberty through consistent Word intake, guarded speech, accountability with trustworthy Christian fellowship, and—whenever heavy oppression or clinical needs exceed solitary endurance—humble openness to seasoned pastors and qualified care without shame. Holiness, community, and steady prayer leave zero vacant rooms where defeated strongholds can return."
+      }
+    ],
+    "quoteCards": [
+      {
+        "quote": "Upon mount Zion shall be deliverance, and there shall be holiness; and the house of Jacob shall possess their possessions (Obadiah 1:17).",
+        "seconds": 480,
+        "clipStart": 480,
+        "clipEnd": 535,
+        "source": "Prophet Ezekiel Oiganji · Personal Deliverance Anchor"
+      },
+      {
+        "quote": "Neither give place to the devil—closing footholds of bitterness, sin, and occult agreements removes hidden legal ground (Ephesians 4:27).",
+        "seconds": 1800,
+        "clipStart": 1800,
+        "clipEnd": 1855,
+        "source": "Personal Deliverance · Closing Open Doors"
+      },
+      {
+        "quote": "A swept but empty house invites sevenfold return; fill every cleansed area with Scripture, prayer, and active obedience (Luke 11:24-26).",
+        "seconds": 4680,
+        "clipStart": 4680,
+        "clipEnd": 4735,
+        "source": "Personal Deliverance · Sealing Liberty"
+      }
+    ],
+    "takeaways": [
+      "Always pair James 4:7's two commands in order: submit honestly to God (repentance & forgiveness) before resisting the enemy.",
+      "Examine practical 'place-giving' habits in Ephesians 4 (unforgiving anger, secrecy, occult/idolatrous entanglement).",
+      "Replace cleared habits immediately with daily Scripture, worship, and accountability—refusing an 'empty house' (Luke 11:24-26).",
+      "Remember wise humility: walk closely with mature local elders (and appropriate clinical/medical support) when deep burdens persist."
+    ],
+    "quiz": [
+      {
+        "question": "Why does James 4:7 put 'Submit yourselves therefore to God' directly before 'Resist the devil'?",
+        "options": [
+          "Because authority over darkness rests on genuine submission and repentance rather than loud volume alone",
+          "Because believers never actively resist sin or temptation",
+          "Because resistance is reserved strictly for televised conferences",
+          "So people will conceal unconfessed sin"
+        ],
+        "correctIndex": 0,
+        "explanation": "Rebuke without submission leaves open doors untouched; shutting legal ground in repentance empowers faithful resistance."
+      },
+      {
+        "question": "What critical warning does Luke 11:24-26 give immediately after an unclean spirit departs?",
+        "options": [
+          "Victory stays permanent automatically even if nothing replaces old habits",
+          "A cleansed yet spiritually unoccupied life invites worse return unless filled with Christ's Spirit and holiness",
+          "Believers should isolate from all local church community",
+          "Scripture reading becomes unnecessary once relief arrives"
+        ],
+        "correctIndex": 1,
+        "explanation": "True freedom requires filling the house with Scripture, prayer, holiness, and healthy fellowship so there is 'no vacancy.'"
+      },
+      {
+        "question": "What does Colossians 2:15 establish about Jesus' victory prior to any believer engaging spiritual warfare?",
+        "options": [
+          "The cross already triumphed openly over principalities and powers, giving believers lawful authority in Christ's name",
+          "Warfare depends primarily on earning enough human good deeds first",
+          "Believers must negotiate equal compromises with dark powers",
+          "Cross-centered gospel truth is unrelated to deliverance"
+        ],
+        "correctIndex": 0,
+        "explanation": "Christ's finished triumph at the cross—not human performance or superstition—is the anchor of lawful deliverance."
+      }
+    ],
+    "apply": {
+      "chargeTitle": "Close Open Doors & Fill the House",
+      "chargeBody": "Read Ephesians 4:22-32 prayerfully. Confess any bitter grudge or hidden compromise cleanly to the Lord, renounce any lingering stronghold in Jesus' name, and establish one daily 'filling' habit of Scripture and worship.",
+      "reflectionPrompt": "What concrete obedience—forgiving someone, removing a stumbling block, or seeking wise pastoral counsel—seals lasting freedom in your walk today?"
+    }
+  }
+]

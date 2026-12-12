@@ -435,7 +435,7 @@
     "minutes": 14,
     "defaultStart": 540,
     "prevLessonId": "apostolic-blueprint",
-    "nextLessonId": "som-hermeneutics",
+    "nextLessonId": null,
     "keyIdea": "Accurate Bible study reads every book through a Christological lens (John 5:39), distinguishes prescription from historical description, and rests on three disciplined reading habits.",
     "scriptures": [
       {
@@ -570,8 +570,8 @@
     "duration": "6h 06m",
     "minutes": 18,
     "defaultStart": 5100,
-    "prevLessonId": "how-to-study-bible",
-    "nextLessonId": "som-warfare-quarry",
+    "prevLessonId": "som-day-01-consecration",
+    "nextLessonId": "som-day-03-apostolic-character",
     "keyIdea": "Hermeneutics is both the science (governed by objective rules of grammar, context, and original languages) and the art of interpreting Scripture—shielding the church from \"anointed ignorance.\"",
     "scriptures": [
       {
@@ -693,7 +693,16 @@
       "chargeTitle": "Verify One Key Verse at the Source",
       "chargeBody": "Take a verse you frequently quote (like Acts 19:20 or 2 Tim 2:15), read its surrounding paragraph, and verify two key words in our Study Bible lexicon before sharing it with anyone else.",
       "reflectionPrompt": "Where do you need greater discipline in systematic study so spiritual zeal and accurate doctrine reinforce each other?"
-    }
+    },
+    "pathId": "som-2026",
+    "somPhase": "I",
+    "somDayNum": 2,
+    "takeaways": [
+      "Verify at least two key terms in an original Greek or Hebrew lexicon before teaching any familiar verse publicly.",
+      "Filter every sermon claim through three concentric contexts: paragraph flow, book purpose, and whole-Bible covenant unity.",
+      "Pair spiritual zeal cleanly with disciplined exegesis (2 Timothy 2:15)—rejecting the myth that unction replaces careful study.",
+      "Ask first what the inspired text meant to its original hearers before drawing modern personal application."
+    ]
   },
   {
     "id": "som-warfare-quarry",
@@ -706,8 +715,8 @@
     "duration": "9h 29m",
     "minutes": 16,
     "defaultStart": 4951,
-    "prevLessonId": "som-hermeneutics",
-    "nextLessonId": "som-ministerial-ethics",
+    "prevLessonId": "som-day-04-prophetic-discernment",
+    "nextLessonId": "som-day-06-watchmen-intercession",
     "keyIdea": "Like Solomon’s temple stones cut at the quarry before reaching Jerusalem, God shapes ministers in hidden warfare and watches—demanding unyielding vigilance in prayer.",
     "scriptures": [
       {
@@ -829,7 +838,16 @@
       "chargeTitle": "Embrace the Quarry Instead of Resisting It",
       "chargeBody": "Identify one current season of hidden friction or testing and commit a focused 20-minute watch of prayer asking God to complete His shaping work in you.",
       "reflectionPrompt": "What rough edge might God be chiseling at your current \"quarry site,\" and where must your vigilance in prayer increase?"
-    }
+    },
+    "pathId": "som-2026",
+    "somPhase": "II",
+    "somDayNum": 5,
+    "takeaways": [
+      "Accept hidden seasons of testing and correction as God’s quarry workshop preparing you for silent temple precision (1 Kings 6:7).",
+      "Maintain vigilant prayer watches before open crisis hits rather than waiting for spiritual exhaustion (Luke 18:1).",
+      "Review every piece of Ephesians 6:10-18—truth, righteousness, gospel peace, faith, salvation, Word—as daily standing armor.",
+      "Refuse to abandon obscured obedience prematurely for premature public platforms."
+    ]
   },
   {
     "id": "som-ministerial-ethics",
@@ -842,8 +860,8 @@
     "duration": "10h 02m",
     "minutes": 16,
     "defaultStart": 1200,
-    "prevLessonId": "som-warfare-quarry",
-    "nextLessonId": "trends-and-threats",
+    "prevLessonId": "som-day-07-covenant-stewardship",
+    "nextLessonId": "som-day-09-guarding-flock",
     "keyIdea": "Godly ministry respects wisdom boundaries: knowing when to refer clinical or medical cases to qualified professionals, keeping strict counseling integrity, and stewarding the pulpit in reverence.",
     "scriptures": [
       {
@@ -965,7 +983,16 @@
       "chargeTitle": "Set Clear Stewardship Boundaries",
       "chargeBody": "Whether serving in formal ministry, a small group, or workplace mentorship, write down two concrete boundaries you will uphold regarding confidentiality, wise referrals, and honest speech.",
       "reflectionPrompt": "Which area of ethics—referral humility, confidential care, or restraint in speech—needs stronger guardrails in your sphere of influence?"
-    }
+    },
+    "pathId": "som-2026",
+    "somPhase": "II",
+    "somDayNum": 8,
+    "takeaways": [
+      "Separate spiritual care from clinical medical or psychiatric practice—refer promptly to qualified professionals when acute needs arise.",
+      "Enforce transparent counseling rooms, gender prudence, and strict confidentiality that never turns grief into pulpit anecdotes.",
+      "Steward the pulpit with sacred restraint: never vent personal grievances, exaggerate testimonies, or pressure offerings through fear.",
+      "Keep ministry accounts strictly separated from personal funds and welcome independent elder/financial accountability."
+    ]
   },
   {
     "id": "trends-and-threats",
@@ -978,7 +1005,7 @@
     "duration": "1h 28m",
     "minutes": 15,
     "defaultStart": 1600,
-    "prevLessonId": "som-ministerial-ethics",
+    "prevLessonId": "som-day-12-commissioning",
     "nextLessonId": "prayer-ministry-word",
     "keyIdea": "Modern church threats rarely arrive announcing heresy; they slip in through \"consistently inconsistent\" love (Rev 2:2-4), product-based Christianity, celebrity culture, and cultural compromise.",
     "scriptures": [
@@ -1101,7 +1128,15 @@
       "chargeTitle": "Return to First-Love Purity",
       "chargeBody": "Examine one subtle place where cultural compromise or consumer expectations crept into your devotion, and renew wholehearted first-love obedience today.",
       "reflectionPrompt": "Where do you notice \"consistently inconsistent\" patterns or cultural compromise trying to normalize itself, and how will you confront it honestly?"
-    }
+    },
+    "pathId": "som-2026",
+    "somPhase": "elective",
+    "takeaways": [
+      "Reject \"consistently inconsistent\" cycles—build quiet weekday obedience matching conference-night devotion (Revelation 2:2-4).",
+      "Confront consumer/product-based expectations in your own heart; treasure Christ Himself rather than only His perks (Luke 9:23).",
+      "Remember: we cannot confront sin in a culture while tolerating the exact same compromise privately (Romans 12:2).",
+      "Practice Jesus’ three-step renewal in Revelation 2:5: remember, repent cleanly, and redo the first works."
+    ]
   },
   {
     "id": "prayer-ministry-word",
@@ -1115,7 +1150,7 @@
     "minutes": 14,
     "defaultStart": 1030,
     "prevLessonId": "trends-and-threats",
-    "nextLessonId": "spiritual-mapping",
+    "nextLessonId": "som-christian-apologetics",
     "keyIdea": "From Enos in Genesis 4:26 to the apostles in Acts 6:4, prayerlessness is spiritual fainting—while true prayer works as bridge technology aligning heaven’s will with daily obedience.",
     "scriptures": [
       {
@@ -1241,7 +1276,15 @@
       "chargeTitle": "Restore the Acts 6:4 Order",
       "chargeBody": "Start tomorrow morning with 15 minutes of focused prayer before checking messages, deliberately asking: \"Lord, what would you have me do today?\"",
       "reflectionPrompt": "What practical distraction most threatens your Acts 6:4 priority of prayer and the Word, and how will you guard that bridge this week?"
-    }
+    },
+    "pathId": "som-2026",
+    "somPhase": "elective",
+    "takeaways": [
+      "Honor the Acts 6:4 order: anchor continual prayer ahead of busy ministry administration and teaching delivery.",
+      "Guard against spiritual fainting (Luke 18:1) by treating unhurried communion as vital breath, not an optional extra.",
+      "Begin ordinary workdays using prayer as heaven’s bridge: \"Lord, what would you have me do today?\"",
+      "Delegate practical logistics responsibly so neither the altar of prayer nor accurate Word preparation is crowded out."
+    ]
   },
   {
     "id": "spiritual-mapping",
@@ -1254,8 +1297,8 @@
     "duration": "1h 33m",
     "minutes": 16,
     "defaultStart": 870,
-    "prevLessonId": "prayer-ministry-word",
-    "nextLessonId": null,
+    "prevLessonId": "som-christian-apologetics",
+    "nextLessonId": "som-personal-deliverance",
     "keyIdea": "Strategic territorial intercession does not shadow-box blindly; like Ezekiel 8 and Judges 6:25-27, it sees a land accurately across historical, physical, and spiritual factors before taking targeted prophetic action.",
     "scriptures": [
       {
@@ -1381,6 +1424,14 @@
       "chargeTitle": "Pray Informed Over Your Sphere",
       "chargeBody": "Map the spiritual history and recurring patterns of your family line, campus, or city—then replace fruitless complaining with informed, Scripture-anchored intercession.",
       "reflectionPrompt": "What historical or recurring spiritual pattern in your community or family calls for targeted, Judges 6-style obedience and intercession?"
-    }
+    },
+    "pathId": "som-2026",
+    "somPhase": "elective",
+    "takeaways": [
+      "Seek Spirit-guided clarity on a family, congregation, or city rather than shadow-boxing with vague religious slogans (Ezekiel 8).",
+      "Weigh Historical, Physical, and Spiritual patterns soberly through verified history and Scripture—never fearful rumor.",
+      "Follow Gideon’s pattern (Judges 6:25-27): dismantle compromise close to home before attempting sweeping territorial intercession.",
+      "Pair watchful prayer with clean gospel witness and long-term local discipleship (Acts 19:20)."
+    ]
   }
 ]

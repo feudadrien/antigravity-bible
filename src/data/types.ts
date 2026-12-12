@@ -112,11 +112,22 @@ export interface Lesson {
   timestamps: { seconds: number; clipEnd?: number; topic: string }[];
   learnSections: LessonLearnSection[];
   quoteCards: LessonQuoteCard[];
+  takeaways?: string[];
+  somPhase?: 'I' | 'II' | 'III' | 'elective';
+  somDayNum?: number;
   companionVideo?: PathSupplement;
   quiz: LessonQuizQuestion[];
   apply: LessonApply;
   nextLessonId: string | null;
   prevLessonId: string | null;
+}
+
+export interface SomPhase {
+  id: 'I' | 'II' | 'III';
+  label: string;
+  title: string;
+  daysRange: string;
+  description: string;
 }
 
 export interface SomStream {
@@ -125,14 +136,18 @@ export interface SomStream {
   duration: string;
   teacher: string;
   startSeconds?: number;
+  jumpNote?: string;
 }
 
 export interface SomDay {
   day: number;
   date: string;
+  phase: 'I' | 'II' | 'III';
   title: string;
   isSplit: boolean;
-  lessonId?: string;
+  lessonId: string;
+  readMinutes: number;
+  keyScriptures: string[];
   teachers: string[];
   summary: string;
   streams: SomStream[];
@@ -153,8 +168,10 @@ export interface SomModule {
   title: string;
   videoId: string;
   duration: string;
+  readMinutes: number;
   scripture: string;
-  lessonId?: string;
+  lessonId: string;
+  sharedWithDay?: number;
   summary: string;
 }
 

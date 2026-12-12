@@ -2,7 +2,7 @@
   "meta": {
     "title": "RCN School of Ministry 2026",
     "dates": "October 5 – 17, 2026",
-    "subtitle": "Twelve intensive days of ministerial formation—covering Biblical Hermeneutics, Spiritual Warfare & Quarry Site Shaping, Ministerial Ethics, Trends & Threats, and Strategic Spiritual Mapping."
+    "subtitle": "Twelve-day reading-first Seminary Curriculum (17 complete 3-step Study Guides) with KJV scripture links, audio briefings, Ministerial Field Checklists, and optional source broadcasts."
   },
   "faculty": [
     {
@@ -64,6 +64,14 @@
           "duration": "1h 55m",
           "teacher": "Tolu Agboola"
         }
+      ],
+      "phase": "I",
+      "lessonId": "som-day-01-consecration",
+      "readMinutes": 12,
+      "keyScriptures": [
+        "Romans 12:1-2",
+        "2 Timothy 2:20-21",
+        "1 Timothy 3:1-7"
       ]
     },
     {
@@ -96,6 +104,12 @@
           "duration": "3h 36m",
           "teacher": "Tolu Agboola"
         }
+      ],
+      "phase": "I",
+      "readMinutes": 18,
+      "keyScriptures": [
+        "Acts 19:20",
+        "2 Timothy 2:15"
       ]
     },
     {
@@ -121,6 +135,14 @@
           "duration": "9h 38m",
           "teacher": "Daniel Ogidi"
         }
+      ],
+      "phase": "I",
+      "lessonId": "som-day-03-apostolic-character",
+      "readMinutes": 12,
+      "keyScriptures": [
+        "Titus 2:7-8",
+        "1 Timothy 4:12-16",
+        "Acts 2:42"
       ]
     },
     {
@@ -146,6 +168,14 @@
           "duration": "Highlight",
           "teacher": "Daniel Ogidi"
         }
+      ],
+      "phase": "I",
+      "lessonId": "som-day-04-prophetic-discernment",
+      "readMinutes": 13,
+      "keyScriptures": [
+        "1 John 4:1",
+        "1 Thessalonians 5:19-21",
+        "Hebrews 5:14"
       ]
     },
     {
@@ -180,6 +210,12 @@
           "duration": "Recap",
           "teacher": "Ezekiel Oiganji"
         }
+      ],
+      "phase": "II",
+      "readMinutes": 16,
+      "keyScriptures": [
+        "Ephesians 6:10-18",
+        "Luke 18:1"
       ]
     },
     {
@@ -205,6 +241,14 @@
           "duration": "10h 21m",
           "teacher": "Daniel Ogidi"
         }
+      ],
+      "phase": "II",
+      "lessonId": "som-day-06-watchmen-intercession",
+      "readMinutes": 13,
+      "keyScriptures": [
+        "Ezekiel 3:17",
+        "Isaiah 62:6-7",
+        "Habakkuk 2:1"
       ]
     },
     {
@@ -230,6 +274,14 @@
           "duration": "9h 37m",
           "teacher": "Daniel Ogidi"
         }
+      ],
+      "phase": "II",
+      "lessonId": "som-day-07-covenant-stewardship",
+      "readMinutes": 12,
+      "keyScriptures": [
+        "1 Corinthians 4:1-2",
+        "2 Corinthians 4:1-16",
+        "Galatians 6:9"
       ]
     },
     {
@@ -255,6 +307,12 @@
           "duration": "10h 02m",
           "teacher": "Daniel Ogidi"
         }
+      ],
+      "phase": "II",
+      "readMinutes": 16,
+      "keyScriptures": [
+        "1 Timothy 3:1-7",
+        "1 Corinthians 3:5-11"
       ]
     },
     {
@@ -280,6 +338,14 @@
           "duration": "9h 57m",
           "teacher": "Daniel Ogidi"
         }
+      ],
+      "phase": "III",
+      "lessonId": "som-day-09-guarding-flock",
+      "readMinutes": 13,
+      "keyScriptures": [
+        "Acts 20:28-31",
+        "Titus 1:9",
+        "2 Timothy 4:2-4"
       ]
     },
     {
@@ -311,6 +377,14 @@
           "duration": "4h 11m",
           "teacher": "Tony George Audu"
         }
+      ],
+      "phase": "III",
+      "lessonId": "som-day-10-apostolic-alignment",
+      "readMinutes": 12,
+      "keyScriptures": [
+        "Ephesians 2:20",
+        "2 Timothy 2:2",
+        "2 Timothy 1:6-7"
       ]
     },
     {
@@ -342,6 +416,14 @@
           "duration": "5h 05m",
           "teacher": "Tony George Audu"
         }
+      ],
+      "phase": "III",
+      "lessonId": "som-day-11-fire-on-altar",
+      "readMinutes": 12,
+      "keyScriptures": [
+        "Leviticus 6:12-13",
+        "Revelation 2:4-5",
+        "Acts 4:31"
       ]
     },
     {
@@ -375,6 +457,14 @@
           "duration": "2h 52m",
           "teacher": "Tony George Audu"
         }
+      ],
+      "phase": "III",
+      "lessonId": "som-day-12-commissioning",
+      "readMinutes": 14,
+      "keyScriptures": [
+        "2 Timothy 4:1-5",
+        "Colossians 4:17",
+        "Matthew 28:18-20"
       ]
     }
   ],
@@ -388,7 +478,8 @@
       "duration": "1h 28m",
       "scripture": "Rev 2:2-4",
       "lessonId": "trends-and-threats",
-      "summary": "Diagnosing \"consistently inconsistent\" devotion, product-based Christianity, celebrity culture, and cultural compromise."
+      "summary": "Diagnosing \"consistently inconsistent\" devotion, product-based Christianity, celebrity culture, and cultural compromise.",
+      "readMinutes": 15
     },
     {
       "id": "mod-prayer-ministry-word",
@@ -399,7 +490,8 @@
       "duration": "1h 08m",
       "scripture": "Gen 4:26; Luke 18:1; Acts 6:4",
       "lessonId": "prayer-ministry-word",
-      "summary": "Enos calling upon the Lord, why prayerlessness equals fainting, Acts 6:4 priority order, and prayer as bridge technology."
+      "summary": "Enos calling upon the Lord, why prayerlessness equals fainting, Acts 6:4 priority order, and prayer as bridge technology.",
+      "readMinutes": 14
     },
     {
       "id": "mod-biblical-hermeneutics",
@@ -410,7 +502,9 @@
       "duration": "6h 06m",
       "scripture": "Acts 19:20; 2 Tim 2:15",
       "lessonId": "som-hermeneutics",
-      "summary": "The science and art of biblical interpretation, Greek interlinear verification, and why systematic study guards the anointed minister."
+      "summary": "The science and art of biblical interpretation, Greek interlinear verification, and why systematic study guards the anointed minister.",
+      "readMinutes": 18,
+      "sharedWithDay": 2
     },
     {
       "id": "mod-christian-apologetics",
@@ -420,7 +514,9 @@
       "videoId": "UKZ1gGTjgUU",
       "duration": "4h 59m",
       "scripture": "1 Pet 3:15; Jude 1:3",
-      "summary": "Giving a reasoned, faithful defense of the Christian hope across historical, philosophical, and cultural questions."
+      "summary": "Giving a reasoned, faithful defense of the Christian hope across historical, philosophical, and cultural questions.",
+      "lessonId": "som-christian-apologetics",
+      "readMinutes": 16
     },
     {
       "id": "mod-spiritual-mapping",
@@ -431,7 +527,8 @@
       "duration": "1h 33m",
       "scripture": "Ezek 8; Judg 6:25-27",
       "lessonId": "spiritual-mapping",
-      "summary": "Seeing a territory as it truly is—auditing historical, physical, and spiritual factors before targeted prophetic action."
+      "summary": "Seeing a territory as it truly is—auditing historical, physical, and spiritual factors before targeted prophetic action.",
+      "readMinutes": 16
     },
     {
       "id": "mod-personal-deliverance",
@@ -441,7 +538,32 @@
       "videoId": "Vbx6_9sCi-c",
       "duration": "1h 32m",
       "scripture": "Obad 1:17; Matt 12:29",
-      "summary": "Grounded biblical steps for self-deliverance, closing ancestral or behavioral footholds, and walking in liberty."
+      "summary": "Grounded biblical steps for self-deliverance, closing ancestral or behavioral footholds, and walking in liberty.",
+      "lessonId": "som-personal-deliverance",
+      "readMinutes": 14
+    }
+  ],
+  "phases": [
+    {
+      "id": "I",
+      "label": "Phase I",
+      "title": "Calling, Word & Discernment",
+      "daysRange": "Days 1–4",
+      "description": "Personal consecration on the altar, disciplined biblical hermeneutics, apostolic character, and scriptural discernment."
+    },
+    {
+      "id": "II",
+      "label": "Phase II",
+      "title": "Warfare, Watchmen & Pastoral Ethics",
+      "daysRange": "Days 5–8",
+      "description": "Enduring hidden quarry shaping, watchtower intercession, faithful covenant stewardship, and holy pulpit and clinical boundaries."
+    },
+    {
+      "id": "III",
+      "label": "Phase III",
+      "title": "Shepherding, Fire & Commissioning",
+      "daysRange": "Days 9–12",
+      "description": "Guarding Christ’s flock in sound doctrine, generational alignment, perpetual altar fire, and full-proof commissioning."
     }
   ]
 }
